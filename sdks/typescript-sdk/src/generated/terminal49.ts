@@ -891,7 +891,7 @@ export interface paths {
         };
         /**
          * List custom fields
-         * @description The list is not paginated. The API ignores `page[number]` and `page[size]` and returns every row, but still sends pagination `links`. Do not follow `links.next`.
+         * @description Pagination is optional. Send `page[number]` or `page[size]` to page through the results, oldest value first. The response then includes `meta` and pagination `links`. If you send neither, the API returns every matching value in one response, with no `meta`. Ignore its `links` in that case. On accounts with many values, paginate or filter so each request stays fast.
          */
         get: operations["get-custom-fields"];
         put?: never;
@@ -8268,6 +8268,16 @@ export interface operations {
     "get-custom-fields": {
         parameters: {
             query?: {
+                /**
+                 * @description Page to return, starting at 1. Sending `page[number]` or `page[size]` turns on pagination. If you send only `page[number]`, pages hold 30 records.
+                 * @example 1
+                 */
+                "page[number]"?: number;
+                /**
+                 * @description Records per page. Sending `page[number]` or `page[size]` turns on pagination. Without either, the response holds every matching value.
+                 * @example 100
+                 */
+                "page[size]"?: number;
                 /** @description Filter by entity type. The value must match exactly: `Shipment`, `Cargo` (containers) or `TrackingRequest`. */
                 "filter[entity_type]"?: "Shipment" | "Cargo" | "TrackingRequest";
                 /** @description Filter by entity ID */
@@ -8289,6 +8299,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data?: components["schemas"]["custom_field"][];
+                        meta?: components["schemas"]["meta"];
                         links?: components["schemas"]["links"];
                     };
                 };
