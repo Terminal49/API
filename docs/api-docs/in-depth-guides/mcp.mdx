@@ -215,7 +215,7 @@ printf '%s\n' \
 
 | Tool | Description | Parameters |
 |------|-------------|------------|
-| `search_container` | Find containers by number, BL, booking, or ref | `query: string` |
+| `search_container` | Find containers by number, BL, booking, or ref, one identifier or a list in one call | `query?: string` or `queries?: string[]` (up to 50); pass one of them |
 | `track_container` | Start tracking a container | `number`, `numberType?`, `scac?`, `refNumbers?` |
 | `identify_tracking_number` | Predict a number's type and carrier, and check whether it is already tracked, without tracking it | `number: string` |
 | `get_container` | Get container with optional includes | `id: uuid`, `include?: ['shipment', 'pod_terminal', 'transport_events', 'custom_fields', 'party_roles']` |
