@@ -469,6 +469,7 @@ describe('MCP protocol compatibility', () => {
             'track_container',
             'set_party_role',
             'set_custom_field',
+            'create_custom_field_definition',
             'stop_shipment_tracking',
             'resume_shipment_tracking',
             'cancel_tracking_request',
