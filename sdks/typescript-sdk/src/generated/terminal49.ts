@@ -2208,6 +2208,11 @@ export interface components {
                  */
                 failed_reason?: "booking_cancelled" | "duplicate" | "expired" | "internal_processing_error" | "invalid_number" | "not_found" | "retries_exhausted" | "shipping_line_unreachable" | "unrecognized_response" | "data_unavailable" | "scac_auto_detect_failed" | "awaiting_manifest" | "shipping_line_not_supported" | "Cancelled by user" | null;
                 /**
+                 * @description A sentence for your users when `failed_reason` alone would mislead. Null otherwise. Currently set only on a `failed` request with `failed_reason` `duplicate` whose carrier is still returning a journey that a stopped shipment on your account already holds. The container is usually being reused for a new move that the carrier has not published yet; `failed_reason` stays `duplicate`. The wording may change, so show it as text and branch on `failed_reason`, not on this message.
+                 * @example COSCO is still returning data for a journey of this container that is already on your account. Try again once COSCO shows the new move, check that COSCO is the right shipping line, or track the bill of lading or booking number instead.
+                 */
+                failed_reason_message?: string | null;
+                /**
                  * @example bill_of_lading
                  * @enum {string}
                  */
