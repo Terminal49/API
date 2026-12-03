@@ -55,6 +55,19 @@ Temporary reasons can become permanent when the `status` changes to `failed`:
 - `booking_cancelled` if the shipping line indicates that the booking has been cancelled.
 - `data_unavailable` if the number is valid but the shipping line will not provide the data. Examples include shipments that are flagged as private or results that are removed due to data retention policies.
 
+### Failed reason message
+
+Some failures carry a `failed_reason_message`: a sentence you can show your users when `failed_reason` alone would mislead. It is `null` otherwise, and it is also sent in the `tracking_request.failed` webhook.
+
+Today it is set only for one kind of `duplicate`. The shipping line is still returning a journey of the container that a stopped shipment on your account already holds, usually because the container is being reused for a new move the shipping line has not published yet. `failed_reason` stays `duplicate`, and the message suggests what to do:
+
+```json
+"failed_reason": "duplicate",
+"failed_reason_message": "COSCO is still returning data for a journey of this container that is already on your account. Try again once COSCO shows the new move, check that COSCO is the right shipping line, or track the bill of lading or booking number instead."
+```
+
+The wording may change. Branch your logic on `failed_reason`, and treat `failed_reason_message` as display text.
+
 [Failed Reasons when tracking request through dashboard](https://help.terminal49.com/en/articles/6116676-what-happens-after-i-add-a-shipment-to-terminal49-recently-added-shipments#h_ac9b93504f)
 
 ## Cancelled

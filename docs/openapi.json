@@ -18291,6 +18291,12 @@
                 "description": "If the tracking request has failed, or is currently failing, the last reason we were unable to complete the request. `scac_auto_detect_failed` means `auto_detect_vocc_scac` was set but no supported carrier SCAC could be inferred from the request number. A request waiting for the carrier to publish the shipment or its containers has status `awaiting_manifest` and failed_reason null. Only older records carry the `awaiting_manifest` failed_reason value. `shipping_line_not_supported` means Terminal49 cannot track that shipping line. A request cancelled through `PATCH /tracking_requests/{id}/cancel` has status `cancelled` and failed_reason `Cancelled by user`.",
                 "nullable": true
               },
+              "failed_reason_message": {
+                "type": "string",
+                "nullable": true,
+                "description": "A sentence for your users when `failed_reason` alone would mislead. Null otherwise. Currently set only on a `failed` request with `failed_reason` `duplicate` whose carrier is still returning a journey that a stopped shipment on your account already holds. The container is usually being reused for a new move that the carrier has not published yet; `failed_reason` stays `duplicate`. The wording may change, so show it as text and branch on `failed_reason`, not on this message.",
+                "example": "COSCO is still returning data for a journey of this container that is already on your account. Try again once COSCO shows the new move, check that COSCO is the right shipping line, or track the bill of lading or booking number instead."
+              },
               "request_type": {
                 "type": "string",
                 "enum": [
