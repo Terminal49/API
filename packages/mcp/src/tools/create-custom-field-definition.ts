@@ -27,6 +27,27 @@ import {
 const ENTITY_TYPES = { container: 'Cargo', shipment: 'Shipment' } as const;
 const OPTION_DATA_TYPES = new Set(['enum', 'enum_multi']);
 
+/**
+ * Rails requires an api_slug and never derives one, so build it the way the
+ * dashboard form does (Ember's `underscore`, then only [a-zA-Z0-9_]).
+ */
+export function apiSlugFor(name: string): string {
+  return name
+    .trim()
+    .replace(/([a-z\d])([A-Z]+)/g, '$1_$2')
+    .replace(/-|\s+/g, '_')
+    .toLowerCase()
+    .replace(/[^a-zA-Z0-9_]/g, '');
+}
+
+/**
+ * Rails requires each option's value, unique per field, and keeps only
+ * [a-zA-Z0-9 _-] of it, trimmed. The dashboard derives it from the label.
+ */
+export function optionValueFor(label: string): string {
+  return label.replace(/[^a-zA-Z0-9\s_-]/g, '').trim();
+}
+
 export const createCustomFieldDefinitionInputSchema = z
   .object({
     entity_type: z
@@ -50,6 +71,14 @@ export const createCustomFieldDefinitionInputSchema = z
       ])
       .describe(
         'short_text, number, date, datetime, boolean, enum (one option) or enum_multi (several options).',
+      ),
+    api_slug: z
+      .string()
+      .trim()
+      .max(100)
+      .optional()
+      .describe(
+        'Optional key for the field in exports and the API. Leave out to derive it from display_name (e.g. "Team Motto" → team_motto); set it only if the user asks or that slug is taken.',
       ),
     options: z
       .array(z.string().trim().min(1).max(100))
@@ -108,11 +137,20 @@ const createdSchema = z.object({
   }),
 });
 
+const apiErrorsSchema = z.object({
+  details: z.object({
+    errors: z.array(z.object({ detail: z.string().optional() }).passthrough()),
+  }),
+});
+
+/** Rails's reasons from an SDK error's JSON:API body, e.g. "Api slug has already been taken". */
 function apiErrorDetail(error: unknown): string | undefined {
-  const body = (error as { body?: { errors?: { detail?: unknown }[] } })?.body;
-  const detail = body?.errors?.find((item) => typeof item.detail === 'string')
-    ?.detail as string | undefined;
-  return detail;
+  const parsed = apiErrorsSchema.safeParse(error);
+  if (!parsed.success) return undefined;
+  const details = parsed.data.details.errors.flatMap((item) =>
+    item.detail ? [item.detail] : [],
+  );
+  return details.length ? details.join('; ') : undefined;
 }
 
 export async function executeCreateCustomFieldDefinition(
@@ -120,8 +158,25 @@ export async function executeCreateCustomFieldDefinition(
   client: Terminal49Client,
   context: ToolContext,
 ): Promise<CreateCustomFieldDefinitionResult> {
-  const { entity_type, display_name, data_type, options, description } =
-    createCustomFieldDefinitionInputSchema.parse(args);
+  const {
+    entity_type,
+    display_name,
+    data_type,
+    options,
+    description,
+    ...rest
+  } = createCustomFieldDefinitionInputSchema.parse(args);
+  const api_slug = rest.api_slug
+    ? rest.api_slug.replace(/[^a-zA-Z0-9_]/g, '')
+    : apiSlugFor(display_name);
+  if (!api_slug) {
+    return {
+      status: 'not_created',
+      message: rest.api_slug
+        ? 'api_slug needs at least one letter, digit or underscore.'
+        : 'Cannot make an api_slug from that name; pass api_slug (letters, digits and underscores).',
+    };
+  }
   const wantsOptions = OPTION_DATA_TYPES.has(data_type);
   if (wantsOptions && options.length === 0) {
     return {
@@ -133,6 +188,24 @@ export async function executeCreateCustomFieldDefinition(
     return {
       status: 'not_created',
       message: 'Options apply only to enum and enum_multi fields.',
+    };
+  }
+
+  const optionValues = options.map(optionValueFor);
+  const blank = options.filter((_, i) => !optionValues[i]);
+  if (blank.length) {
+    return {
+      status: 'not_created',
+      message: `Each option needs a letter or digit: ${blank.map((l) => `"${l}"`).join(', ')}.`,
+    };
+  }
+  const clashing = options.filter(
+    (_, i) => optionValues.indexOf(optionValues[i] as string) !== i,
+  );
+  if (clashing.length) {
+    return {
+      status: 'not_created',
+      message: `Options must differ in their letters, digits, spaces, - and _: ${clashing.map((l) => `"${l}"`).join(', ')} repeat an earlier option.`,
     };
   }
 
@@ -153,6 +226,7 @@ export async function executeCreateCustomFieldDefinition(
                 type: 'custom_field_definition',
                 attributes: {
                   entity_type: ENTITY_TYPES[entity_type],
+                  api_slug,
                   display_name,
                   data_type,
                   ...(description ? { description } : {}),
@@ -195,7 +269,11 @@ export async function executeCreateCustomFieldDefinition(
           await client.customFieldOptions.create(id, {
             data: {
               type: 'custom_field_option',
-              attributes: { label, position },
+              attributes: {
+                label,
+                value: optionValues[position],
+                position,
+              },
             },
           });
           saved.push(label);
