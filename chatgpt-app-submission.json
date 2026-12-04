@@ -356,6 +356,18 @@
         "destructive_justification": "Setting a field overwrites its previous value, and null clears it. A call that would overwrite or clear a value never changes anything on its first call: it builds a preview of every record that changes, and the user approves it before the change is made, either in a confirmation dialog the client shows (MCP form elicitation) or by approving the preview in the chat so the client can call again with the confirmation token from that preview. A call that only fills empty fields runs at once. The container or shipment is not deleted."
       }
     },
+    "create_custom_field_definition": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Creates a new custom field definition, with its options, on the user's own account when the user asks; it adds account configuration.",
+        "open_world_justification": "Changes only the user's own Terminal49 account; does not publish content or change public or third-party systems.",
+        "destructive_justification": "It only adds a new field. It does not change, overwrite, or delete any existing field or value."
+      }
+    },
     "update_record": {
       "annotations": {
         "readOnlyHint": false,
