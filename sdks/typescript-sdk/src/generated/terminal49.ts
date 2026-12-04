@@ -506,6 +506,8 @@ export interface paths {
          * @description Get a list of past transport events (canonical) for a container. All data has been normalized across all carriers. These are a verified subset of the raw events may also be sent as Webhook Notifications to a webhook endpoint.
          *
          *     This does not provide any estimated future events. See `container/:id/raw_events` endpoint for that.
+         *
+         *     The list includes events Terminal49 has withdrawn, with `invalidated_at` set. When an event corrects an earlier one, its `previous_version` relationship points to the withdrawn event.
          */
         get: operations["get-containers-id-transport_events"];
         put?: never;
@@ -2375,6 +2377,11 @@ export interface components {
                  * @enum {string}
                  */
                 data_source?: "shipping_line" | "terminal" | "ais";
+                /**
+                 * Format: date-time
+                 * @description When Terminal49 withdrew this event, for example because the carrier or terminal corrected it. `null` for a current event. The container transport events endpoint also returns withdrawn events; a webhook is only sent when an event is created, so this is always `null` in webhook payloads.
+                 */
+                invalidated_at?: string | null;
             };
             relationships?: {
                 shipment?: {
@@ -2416,6 +2423,15 @@ export interface components {
                         /** @enum {string} */
                         type?: "container";
                     };
+                };
+                /** @description The transport event this one replaces. `data` is `null` for a new milestone. When `data` is set, this event corrects an earlier one you may already hold, for example with a different time, location, or vessel: replace the earlier event rather than treating this as a new milestone. */
+                previous_version?: {
+                    data?: {
+                        /** Format: uuid */
+                        id?: string;
+                        /** @enum {string} */
+                        type?: "transport_event";
+                    } | null;
                 };
             };
         };
