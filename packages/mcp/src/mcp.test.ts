@@ -401,11 +401,13 @@ describe('MCP server wiring', () => {
     expect(prompts).toContain('analyze-delays');
 
     expect(resources).toHaveLength(3);
-    expect(resourceTemplates).toHaveLength(1);
+    expect(resourceTemplates).toHaveLength(2);
     expect(resources).toContain('terminal49://docs/milestone-glossary');
     expect(resources).toContain('terminal49://docs/mcp-query-guidance');
     expect(resources).toContain('terminal49://docs/list-display-columns');
     expect(resourceTemplates).toContain('container');
+    // The Skills extension serves SKILL.md files through one template.
+    expect(resourceTemplates).toContain('io.modelcontextprotocol/skills');
   });
 
   it('does not advertise intent, strips it from legacy read arguments and rejects it on writes', () => {
