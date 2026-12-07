@@ -506,6 +506,8 @@ export interface paths {
          * @description Get a list of past transport events (canonical) for a container. All data has been normalized across all carriers. These are a verified subset of the raw events may also be sent as Webhook Notifications to a webhook endpoint.
          *
          *     This does not provide any estimated future events. See `container/:id/raw_events` endpoint for that.
+         *
+         *     The list includes events Terminal49 has withdrawn, with `invalidated_at` set. When an event corrects an earlier one, its `previous_version` relationship points to the withdrawn event.
          */
         get: operations["get-containers-id-transport_events"];
         put?: never;
@@ -891,7 +893,7 @@ export interface paths {
         };
         /**
          * List custom fields
-         * @description The list is not paginated. The API ignores `page[number]` and `page[size]` and returns every row, but still sends pagination `links`. Do not follow `links.next`.
+         * @description Pagination is optional. Send `page[number]` or `page[size]` to page through the results, oldest value first. The response then includes `meta` and pagination `links`. If you send neither, the API returns every matching value in one response, with no `meta`. Ignore its `links` in that case. On accounts with many values, paginate or filter so each request stays fast.
          */
         get: operations["get-custom-fields"];
         put?: never;
@@ -2208,6 +2210,11 @@ export interface components {
                  */
                 failed_reason?: "booking_cancelled" | "duplicate" | "expired" | "internal_processing_error" | "invalid_number" | "not_found" | "retries_exhausted" | "shipping_line_unreachable" | "unrecognized_response" | "data_unavailable" | "scac_auto_detect_failed" | "awaiting_manifest" | "shipping_line_not_supported" | "Cancelled by user" | null;
                 /**
+                 * @description A sentence for your users when `failed_reason` alone would mislead. Null otherwise. Currently set only on a `failed` request with `failed_reason` `duplicate` whose carrier is still returning a journey that a stopped shipment on your account already holds. The container is usually being reused for a new move that the carrier has not published yet; `failed_reason` stays `duplicate`. The wording may change, so show it as text and branch on `failed_reason`, not on this message.
+                 * @example COSCO is still returning data for a journey of this container that is already on your account. Try again once COSCO shows the new move, check that COSCO is the right shipping line, or track the bill of lading or booking number instead.
+                 */
+                failed_reason_message?: string | null;
+                /**
                  * @example bill_of_lading
                  * @enum {string}
                  */
@@ -2370,6 +2377,11 @@ export interface components {
                  * @enum {string}
                  */
                 data_source?: "shipping_line" | "terminal" | "ais";
+                /**
+                 * Format: date-time
+                 * @description When Terminal49 withdrew this event, for example because the carrier or terminal corrected it. `null` for a current event. The container transport events endpoint also returns withdrawn events; a webhook is only sent when an event is created, so this is always `null` in webhook payloads.
+                 */
+                invalidated_at?: string | null;
             };
             relationships?: {
                 shipment?: {
@@ -2411,6 +2423,15 @@ export interface components {
                         /** @enum {string} */
                         type?: "container";
                     };
+                };
+                /** @description The transport event this one replaces. `data` is `null` for a new milestone. When `data` is set, this event corrects an earlier one you may already hold, for example with a different time, location, or vessel: replace the earlier event rather than treating this as a new milestone. */
+                previous_version?: {
+                    data?: {
+                        /** Format: uuid */
+                        id?: string;
+                        /** @enum {string} */
+                        type?: "transport_event";
+                    } | null;
                 };
             };
         };
@@ -8268,6 +8289,16 @@ export interface operations {
     "get-custom-fields": {
         parameters: {
             query?: {
+                /**
+                 * @description Page to return, starting at 1. Sending `page[number]` or `page[size]` turns on pagination. If you send only `page[number]`, pages hold 30 records.
+                 * @example 1
+                 */
+                "page[number]"?: number;
+                /**
+                 * @description Records per page. Sending `page[number]` or `page[size]` turns on pagination. Without either, the response holds every matching value.
+                 * @example 100
+                 */
+                "page[size]"?: number;
                 /** @description Filter by entity type. The value must match exactly: `Shipment`, `Cargo` (containers) or `TrackingRequest`. */
                 "filter[entity_type]"?: "Shipment" | "Cargo" | "TrackingRequest";
                 /** @description Filter by entity ID */
@@ -8289,6 +8320,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data?: components["schemas"]["custom_field"][];
+                        meta?: components["schemas"]["meta"];
                         links?: components["schemas"]["links"];
                     };
                 };

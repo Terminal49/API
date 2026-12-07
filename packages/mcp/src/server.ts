@@ -26,7 +26,13 @@ import {
   executeTrackContainer,
   TrackContainerError,
 } from './tools/track-container.js';
-import { executeSearchContainer } from './tools/search-container.js';
+import {
+  executeSearchContainer,
+  executeSearchContainers,
+  MAX_BATCH_CONTAINER_NUMBERS,
+  MAX_BATCH_DETAIL_FETCHES,
+  MAX_BATCH_QUERIES,
+} from './tools/search-container.js';
 import { httpStatus, ToolInputError } from './tools/soft-results.js';
 import {
   executeGetShipmentDetails,
@@ -1382,7 +1388,6 @@ export function createTerminal49McpServer(
       buildResourceLinks?: (result: unknown) => ResourceLinkContent[],
     ): ToolRegistrar =>
     (definition) => {
-      const confirmed = definition.tier === 'C';
       server.registerTool(
         definition.name,
         {
@@ -1394,11 +1399,6 @@ export function createTerminal49McpServer(
           annotations: definition.annotations,
           inputSchema: spec.inputSchema,
           outputSchema: spec.outputSchema,
-          // Claude Code shows the permission prompt on every call of a tool
-          // with this key, whatever the permission mode.
-          ...((confirmed || definition.requiresUserInteraction) && {
-            _meta: { 'anthropic/requiresUserInteraction': true },
-          }),
         },
         // SAFETY: the callback takes the parsed output of `spec.inputSchema`,
         // which is what ToolCallback<InputArgs> resolves to. TypeScript cannot
@@ -1441,16 +1441,26 @@ export function createTerminal49McpServer(
           'Search for containers, shipments, and tracking information by container number, ' +
           'booking number, bill of lading, or reference number. Returns matching private-account containers, shipments, and tracking requests. Only a request whose tracking was stopped (status tracking_stopped) carries shipment_id. Succeeded requests appear as their container or shipment, and a request whose number matches a returned shipment is omitted. ' +
           'Use get_container or get_shipment_details with a returned UUID for a detailed snapshot. ' +
-          'Pass exactly one identifier, never a user message or conversation history. ' +
-          'Examples: CAIU2885402, MAEU123456789, or a customer reference number. The result has containers (id, container_number, status, shipping_line, terminals), shipments (id, ref_numbers, shipping_line, container_count), tracking_requests (id, request_number, status, failed_reason, scac), and total_results.',
+          'Pass one identifier as query, never a user message or conversation history. ' +
+          'Examples: CAIU2885402, MAEU123456789, or a customer reference number. The result has containers (id, container_number, status when known, shipping_line, terminals), shipments (id, ref_numbers, shipping_line, container_count), tracking_requests (id, request_number, status of the request, failed_reason, scac), and total_results. A container status is the dashboard label, such as At Terminal; use get_container when it is missing. ' +
+          `For two or more identifiers, pass them all in one call as queries (up to ${MAX_BATCH_QUERIES}) instead of calling once per identifier. Case and spaces are ignored. A batch returns results: one row per input, in order and including repeats, with match: exact when a result's number equals the input (container, shipment number, BL, booking, user-provided MBL or booking, reference, or tracking request); partial when a result contains the identifier but none equals it; not_found; or error when that input's search failed, with error saying why. Exact rows carry shipments with bill_of_lading, ref_numbers, container_numbers (first ${MAX_BATCH_CONTAINER_NUMBERS}), container_count and port_of_discharge (name, terminal, eta, ata, timezone), so no get_shipment_details call is needed for POD or ETA; an exact container match includes the shipment carrying it. Partial rows list shipment ids and numbers only. A failed lookup never fails the batch: failed counts error rows, a row whose shipment details failed to load names them in error, and details_skipped lists shipments past the per-call limit of ${MAX_BATCH_DETAIL_FETCHES} detail fetches (use get_shipment_details for those).`,
         inputSchema: z.object({
           query: z
             .string()
             .trim()
             .min(1)
             .max(128)
+            .optional()
             .describe(
-              'One container number, booking number, Bill of Lading number, or customer reference. Identifier only; never pass conversation text, a user message, or full history.',
+              'One container number, booking number, Bill of Lading number, or customer reference. Identifier only; never pass conversation text, a user message, or full history. Pass query or queries, not both.',
+            ),
+          queries: z
+            .array(z.string().trim().min(1).max(128))
+            .min(1)
+            .max(MAX_BATCH_QUERIES)
+            .optional()
+            .describe(
+              'Several identifiers (container, booking, Bill of Lading, or reference numbers), one per entry, resolved in one call.',
             ),
         }),
         outputSchema: z.object({
@@ -1458,7 +1468,12 @@ export function createTerminal49McpServer(
             z.object({
               id: z.string(),
               container_number: z.string(),
-              status: z.string(),
+              status: z
+                .string()
+                .optional()
+                .describe(
+                  'Container status as the dashboard shows it, such as At Terminal.',
+                ),
               shipping_line: z.string(),
               pod_terminal: z.string().optional(),
               pol_terminal: z.string().optional(),
@@ -1469,6 +1484,7 @@ export function createTerminal49McpServer(
           shipments: z.array(
             z.object({
               id: z.string(),
+              bill_of_lading: z.string().optional(),
               ref_numbers: z.array(z.string()),
               shipping_line: z.string(),
               container_count: z.number(),
@@ -1478,22 +1494,81 @@ export function createTerminal49McpServer(
             z.object({
               id: z.string(),
               request_number: z.string(),
-              status: z.string(),
+              status: z
+                .string()
+                .describe(
+                  'Tracking request status, such as pending or failed. Not a container status.',
+                ),
               failed_reason: z.string().optional(),
               scac: z.string().optional(),
               shipment_id: z.string().optional(),
             }),
           ),
           total_results: z.number(),
+          failed: z.number().optional(),
+          results: z
+            .array(
+              z.object({
+                query: z.string(),
+                match: z.enum(['exact', 'partial', 'not_found', 'error']),
+                error: z.string().optional(),
+                containers: z.array(z.record(z.string(), z.unknown())),
+                shipments: z.array(
+                  z.object({
+                    id: z.string(),
+                    bill_of_lading: z.string().nullable().optional(),
+                    ref_numbers: z.array(z.string()),
+                    shipping_line: z.string(),
+                    container_numbers: z.array(z.string()).optional(),
+                    container_count: z.number(),
+                    port_of_discharge: z
+                      .object({
+                        name: z.string().nullable(),
+                        locode: z.string().nullable(),
+                        terminal: z.string().nullable(),
+                        eta: z.string().nullable(),
+                        ata: z.string().nullable(),
+                        timezone: z.string().nullable(),
+                      })
+                      .optional()
+                      .describe('Exact rows with loaded details only.'),
+                  }),
+                ),
+                tracking_requests: z.array(z.record(z.string(), z.unknown())),
+                details_skipped: z.array(z.string()).optional(),
+              }),
+            )
+            .optional()
+            .describe('Batch calls only: one row per input identifier.'),
         }),
       },
-      async ({ query }) => executeSearchContainer({ query }, client),
+      async ({ query, queries }) => {
+        if (queries && query) {
+          throw new ToolInputError('Pass query or queries, not both.');
+        }
+        if (queries) {
+          const batch = await executeSearchContainers({ queries }, client);
+          return {
+            containers: [],
+            shipments: [],
+            tracking_requests: [],
+            ...batch,
+          };
+        }
+        if (!query) {
+          throw new ToolInputError(
+            'Pass one identifier as query, or several as queries.',
+          );
+        }
+        return executeSearchContainer({ query }, client);
+      },
     ),
     track_container: tool(
       {
         description:
           'Track a container, bill of lading, or booking number. ' +
-          'Starting tracking consumes tracking quota and may incur pay-as-you-go charges. Explain this consequence before acting; never start tracking merely to answer a lookup question. ' +
+          'Never start tracking merely to answer a lookup question. ' +
+          "Tracking uses tracking quota; whoami's account.tracking_slots gives the real cost: on a free or trial plan, tracking uses 1 of the remaining slots and is not charged; with no slots left, the request is refused until a pending request is cancelled or the plan is upgraded; on a paid plan (tracking_slots null), it counts toward the plan's usage. State that real cost, never a generic warning. The user's request to track is their consent: do not ask again before acting. " +
           'Adds a tracking request to the account, so call this only when the user asks to track or add a number; to look a number up, use search_container, which only reads the account. ' +
           "If the number matches a container that is still being tracked, returns that container's details; " +
           'if it matches an in-progress tracking request, returns that request. ' +
@@ -1608,7 +1683,7 @@ export function createTerminal49McpServer(
           'Get container information with flexible data loading. Returns core container data (status, location, equipment, dates) ' +
           'plus its shipment, terminal and every transport event (events.timeline), so one call answers status, ETA and history questions. ' +
           'Carriers report several ETAs: the current one is the estimate with the latest reported_at, not the latest date. ' +
-          'The result has status and status_source, equipment, location (current location, availability, POD arrival and discharge times), demurrage (last free days, fees, holds, urgency, days_until_lfd), rail, shipment, pod_terminal, events (count, rail_events_count, timeline), and the custom_fields or party_roles you asked for.',
+          'The result has status (as the dashboard shows it, such as At Terminal) and status_source, equipment, location (current location, availability, POD arrival and discharge times), demurrage (last free days, fees, holds, urgency, days_until_lfd), rail, shipment, pod_terminal, events (count, rail_events_count, timeline), and the custom_fields or party_roles you asked for.',
         inputSchema: z.object({
           id: z
             .string()
@@ -1777,7 +1852,7 @@ export function createTerminal49McpServer(
         description:
           'Return one requested page of containers using common status, port, carrier, milestone, hold and fee filters, or advanced_filters for the confirmed public API catalog. Page size is capped at 25. ' +
           'Like the dashboard, only actively tracked containers are returned unless include_stopped_tracking is true (use it for history such as pickups or dwell over a past period). ' +
-          'Use the dashboard definitions and report meta.total for that set before any narrowing: ready for pickup = current_status available; at risk of demurrage or needs attention = requires_attention true with sort attention_priority (the Containers at Risk view); discharged but not picked up = current_status available,not_available,grounded,awaiting_inland_transfer. ' +
+          'Use the dashboard definitions and report meta.total for that set before any narrowing: ready for pickup = current_status Available; at risk of demurrage or needs attention = requires_attention true with sort attention_priority (the Containers at Risk view); discharged but not picked up = current_status "Available,Not available,At Terminal,Awaiting Inland Transfer". Row status values are the dashboard labels. ' +
           'Add extra conditions such as LFD windows, fees or holds only when the user asks, and present them as a subset of that total. ' +
           'Use schema values and resolve UUIDs from authorized records. If links.next exists, results are partial: continue with the same filters and sort and the next page. A last page does not mean earlier pages were retrieved. Use get_container with a returned UUID for a detailed snapshot. The result has items (one row per container), links, meta (with total), and _metadata (applied_filters, sort, page, page_size, has_more, next_page). Do not pass conversation text into filters.',
         inputSchema: z.preprocess(stripLegacyIntent, containerListInputSchema),
@@ -1798,7 +1873,7 @@ export function createTerminal49McpServer(
     summarize_containers: tool(
       {
         description:
-          'Count containers grouped by POD terminal, status, shipping line, port of discharge, hold type, LFD date or POD arrival date, using the same filters as list_containers. ' +
+          'Count containers grouped by POD terminal, status (keyed by the dashboard label, such as At Terminal), shipping line, port of discharge, hold type, LFD date or POD arrival date, using the same filters as list_containers. ' +
           'Use it for "how many" and "break down by" questions; use list_containers for "which ones". ' +
           'Like the dashboard, only actively tracked containers are counted unless include_stopped_tracking is true. ' +
           'hold_type counts each distinct current POD hold name, including pending holds, so a container with two holds counts twice; dates follow dashboard display timezones, falling back to UTC when missing or invalid. A null key means the container has no value (no hold, no LFD, no arrival). ' +
@@ -1978,7 +2053,8 @@ export function createTerminal49McpServer(
         description:
           'Start tracking a shipment again after its tracking was stopped, so its containers get carrier and terminal updates again. ' +
           'Returns resumed with the shipment, or already_tracking when it was never stopped. ' +
-          'Updates the carrier published while tracking was stopped may be missing, and resuming consumes tracking quota and may incur pay-as-you-go charges. Explain this consequence before acting.',
+          'Updates the carrier published while tracking was stopped may be missing, and resuming uses tracking quota. ' +
+          "The account's tracking slots give the real cost: on a free or trial plan, resuming uses 1 of the remaining slots and is not charged; with no slots left, the request is refused until a pending request is cancelled or the plan is upgraded; on a paid plan (tracking_slots null), it counts toward the plan's usage. State that real cost, never a generic warning. The user's request to resume is their consent: do not ask again before acting.",
         inputSchema: resumeShipmentTrackingInputSchema,
         outputSchema: resumeShipmentTrackingOutputSchema,
       },
@@ -2036,6 +2112,7 @@ export function createTerminal49McpServer(
         outputSchema: z.object({
           query: z.string(),
           total_results: z.number(),
+          failed: z.number().optional(),
           results: z.array(
             z.object({
               title: z.string(),
