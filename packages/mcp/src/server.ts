@@ -102,6 +102,11 @@ import {
   listCustomFieldDefinitionsOutputSchema,
 } from './tools/list-custom-field-definitions.js';
 import {
+  createCustomFieldDefinitionInputSchema,
+  createCustomFieldDefinitionOutputSchema,
+  executeCreateCustomFieldDefinition,
+} from './tools/create-custom-field-definition.js';
+import {
   executeListDocuments,
   listDocumentsInputSchema,
   listDocumentsOutputSchema,
@@ -1949,6 +1954,18 @@ export function createTerminal49McpServer(
         outputSchema: listCustomFieldDefinitionsOutputSchema,
       },
       async (args) => executeListCustomFieldDefinitions(args, client),
+    ),
+    create_custom_field_definition: tool(
+      {
+        description:
+          'Create a custom field on the account for containers or shipments, with its options for enum and enum_multi fields. Only when the user asks to create a field. ' +
+          "Check the account's existing custom fields first so you do not create a duplicate. The field is shared with everyone on the account. " +
+          "Returns created with the new definition (its api_slug is what set_custom_field takes), or not_created with the reason. The user's request is their consent: do not ask again before acting.",
+        inputSchema: createCustomFieldDefinitionInputSchema,
+        outputSchema: createCustomFieldDefinitionOutputSchema,
+      },
+      async (args, context) =>
+        executeCreateCustomFieldDefinition(args, client, context),
     ),
     list_tracking_requests: tool(
       {

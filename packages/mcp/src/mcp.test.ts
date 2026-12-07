@@ -461,6 +461,11 @@ describe('MCP server wiring', () => {
         party_id: id,
         action: 'add',
       },
+      create_custom_field_definition: {
+        entity_type: 'container',
+        display_name: 'Team Motto',
+        data_type: 'short_text',
+      },
       set_custom_field: {
         entity: 'container',
         ids: [id],
