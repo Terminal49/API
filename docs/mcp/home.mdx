@@ -1152,11 +1152,14 @@ A skill only guides the AI. It grants no extra access, and a skill is listed onl
 
 | Skill | What it does |
 |-------|--------------|
+| `container-tracking` | Finds, tracks, and investigates one container or shipment: which tools to use, what matters at each stage of the journey, and which risks to flag. |
+| `record-updates` | Changes a container's or shipment's parties, custom fields, reference numbers, or tags, and handles the server's confirmations. Needs the write tools, so read-only connections do not list it. |
+| `trade-intelligence` | Researches US ocean imports: what a company imports, who imports a product, and how ports, carriers, and origins are trending. |
 | `container-risk-triage` | Finds containers at risk of demurrage or detention charges, explains why (last free day, holds, fees), and ranks what to do first. |
 | `portfolio-status-report` | Builds a status report across all tracked containers, or one customer's: where they are, what arrives this week, what is ready for pickup, and what is at risk. |
 | `start-tracking-a-list` | Cleans a pasted or attached list of container, Bill of Lading (BOL), or booking numbers, skips numbers already tracked, states the tracking cost, then tracks the rest. Needs the write tools, so read-only connections do not list it. |
 
-Each skill is served at `skill://terminal49/<skill>/SKILL.md`.
+Each skill is served at `skill://terminal49/<skill>/SKILL.md`. Claude Code runs a server skill as `/<server>:<skill>`, such as `/terminal49:container-tracking` when you named the server `terminal49`, or picks one when a question needs it.
 
 **Try this in Claude:**
 > "Using Terminal49, which containers are at risk of demurrage this week, and what should I do first?"
