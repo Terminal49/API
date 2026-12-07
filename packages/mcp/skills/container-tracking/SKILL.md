@@ -76,7 +76,7 @@ reference number. Detail tools need a Terminal49 UUID.
 | Terminal address, FIRMS code, or local time zone | `get_location` |
 | Counts or worklists | See `references/fleet-queries.md` |
 | A customer's containers | `list_parties`, then `list_containers` with `advanced_filters.customer_id` set to the returned ID, not `advanced_filters.parties.customer` |
-| Bill of lading, arrival notice, delivery order | See `references/documents.md` |
+| Bill of lading, arrival notice, delivery order | See `references/documents.md` (needs `list_documents` and `get_document`; if this connection doesn't have them, say documents aren't available here) |
 | Custom fields such as PO number | `get_container` with `include` `custom_fields`, or `list_custom_field_definitions` |
 | Who is on a record (customer, dray carrier) | `get_container` with `include` `party_roles`, or `get_shipment_details` with `include_party_roles` |
 | Many containers at risk of demurrage | The `container-risk-triage` skill from this server |
@@ -149,8 +149,9 @@ Do not assume pickup is at the port of discharge.
 holds, fees, and last free days), and every transport event in
 `events.timeline`. Add `custom_fields` or `party_roles` to `include` only when
 the question is about them. Carriers report several ETAs for the same
-milestone: the current one is the estimate with the latest `reported_at`, not
-the latest date.
+milestone: ignore events that have `invalidated_at`, because they were
+withdrawn; among the rest, the current one is the estimate with the latest
+`reported_at`, not the latest date.
 
 Do not call every detail tool by default. Follow up only when the first result
 leaves a material question unanswered.
