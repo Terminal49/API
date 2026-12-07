@@ -37,7 +37,7 @@ test('canonical terminal identifiers match the approved import mapping', async (
 });
 
 test('only approved public entities and complete feature assessments are exported', () => {
-  assert.equal(data.terminals.length, 161);
+  assert.equal(data.terminals.length, 176);
   assert.equal(
     data.shippingLines.filter((row) => row.access === 'public').length,
     35,
@@ -82,7 +82,7 @@ test('terminal refresh preserves carrier dates and includes limitations in every
     files.get('docs/data/coverage/shipping-lines.json'),
   );
   const rail = JSON.parse(files.get('docs/data/coverage/rail-carriers.json'));
-  assert.equal(terminals.updatedOn, '2026-11-02');
+  assert.equal(terminals.updatedOn, '2026-12-07');
   assert.equal(shipping.updatedOn, '2026-10-13');
   assert.equal(rail.updatedOn, '2026-10-13');
   const fsd = terminals.terminals.find((row) => row.locode === 'CAFSD');
