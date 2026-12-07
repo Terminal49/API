@@ -8,11 +8,10 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import {
   type Skill,
-  type SkillSource,
   SkillsExtension,
   skillEntry,
 } from '@modelcontextprotocol/server/ext/skills';
-import { SKILL_FILES } from '../generated/skills.js';
+import { SKILL_FILES, type SkillName } from '../generated/skills.js';
 import type { ToolName } from '../tools/registry.js';
 
 /** Skills are served as `skill://terminal49/<name>/SKILL.md`. */
@@ -54,75 +53,67 @@ export const SKILL_REQUIRED_TOOLS = {
     'get_trade_trends',
     'get_trade_breakdown',
   ],
-} as const satisfies Record<string, readonly ToolName[]>;
+} as const satisfies Record<SkillName, readonly ToolName[]>;
 
-interface PublishedSkill {
-  name: string;
-  entry: Skill;
-  /** File text by resource URI. */
-  files: ReadonlyMap<string, string>;
-}
-
-let published: Promise<PublishedSkill[]> | undefined;
+let entries: Promise<ReadonlyMap<SkillName, Skill>> | undefined;
 
 /** Entries (digests, sizes, frontmatter) are built once per process from the bytes served. */
-function publishedSkills(): Promise<PublishedSkill[]> {
-  published ??= Promise.all(
-    Object.entries(SKILL_FILES).map(async ([name, files]) => ({
-      name,
-      entry: await skillEntry(`terminal49/${name}`, files, {
-        baseUri: 'skill://',
-      }),
-      files: new Map(
-        Object.entries(files).map(([path, text]) => [
-          `${SKILL_URI_PREFIX}${name}/${path}`,
-          text,
-        ]),
-      ),
-    })),
-  );
-  return published;
+function skillEntries(): Promise<ReadonlyMap<SkillName, Skill>> {
+  entries ??= Promise.all(
+    (Object.keys(SKILL_FILES) as SkillName[]).map(
+      async (name) =>
+        [
+          name,
+          await skillEntry(name, SKILL_FILES[name], {
+            baseUri: SKILL_URI_PREFIX,
+          }),
+        ] as const,
+    ),
+  ).then((pairs) => new Map(pairs));
+  return entries;
 }
 
-/** The skills whose required tools are all registered on this server. */
-export function skillsFor(toolNames: ReadonlySet<string>): string[] {
-  return Object.entries(SKILL_REQUIRED_TOOLS)
-    .filter(([, tools]) => tools.every((tool) => toolNames.has(tool)))
-    .map(([name]) => name);
-}
-
-function skillSource(names: readonly string[]): SkillSource {
-  const served = new Set(names);
-  const available = async () =>
-    (await publishedSkills()).filter((skill) => served.has(skill.name));
-
-  return {
-    async list() {
-      return { skills: (await available()).map((skill) => skill.entry) };
-    },
-    async get(uri) {
-      return (await available()).find((skill) => skill.entry.uri === uri)
-        ?.entry;
-    },
-    async read(uri) {
-      for (const skill of await available()) {
-        const text = skill.files.get(uri);
-        if (text !== undefined) {
-          return { text, mimeType: 'text/markdown' };
-        }
-      }
-      return undefined;
-    },
-  };
-}
-
-/** Serves on `server` the skills that fit the tools it registers. */
+/** Serves on `server` the skills whose required tools it all registers. */
 export function attachSkills(
   server: McpServer,
   toolNames: ReadonlySet<string>,
 ): void {
+  const served: ReadonlySet<string> = new Set(
+    Object.entries(SKILL_REQUIRED_TOOLS)
+      .filter(([, tools]) => tools.every((tool) => toolNames.has(tool)))
+      .map(([name]) => name),
+  );
+  const isServed = (name: string): name is SkillName => served.has(name);
+  /** The served skill that `uri` points into, and the file's path inside it. */
+  const locate = (uri: string) => {
+    if (!uri.startsWith(SKILL_URI_PREFIX)) return undefined;
+    const [name = '', ...path] = uri.slice(SKILL_URI_PREFIX.length).split('/');
+    return isServed(name) ? { name, path: path.join('/') } : undefined;
+  };
+
   new SkillsExtension({
-    source: skillSource(skillsFor(toolNames)),
+    source: {
+      async list() {
+        const all = [...(await skillEntries())];
+        return {
+          skills: all.filter(([name]) => isServed(name)).map(([, e]) => e),
+        };
+      },
+      async get(uri) {
+        const found = locate(uri);
+        return found?.path === 'SKILL.md'
+          ? (await skillEntries()).get(found.name)
+          : undefined;
+      },
+      async read(uri) {
+        const found = locate(uri);
+        const files = found && SKILL_FILES[found.name];
+        // hasOwn, so `.../toString` reads as missing, not as Object.prototype's.
+        return files && Object.hasOwn(files, found.path)
+          ? { text: files[found.path], mimeType: 'text/markdown' }
+          : undefined;
+      },
+    },
     baseUri: SKILL_URI_PREFIX,
     // The set depends on the caller's toolsets, so it is not shared.
     cacheHint: { ttlMs: 60 * 60 * 1000, cacheScope: 'private' },

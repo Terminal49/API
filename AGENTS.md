@@ -35,7 +35,8 @@ Change the source and regenerate instead.
 | --- | --- | --- |
 | `Terminal49-API.postman_collection.json` | `docs/openapi.json` | `node tools/generate-postman.mjs` |
 | `sdks/typescript-sdk/src/generated/**` | `docs/openapi.json` | `npm run generate:types --workspace @terminal49/sdk` |
-| `packages/mcp/src/generated/**` | `docs/openapi.json` | `npm run generate:filters --workspace @terminal49/mcp` |
+| `packages/mcp/src/generated/skills.ts` | `packages/mcp/skills/**` | `npm run generate:skills --workspace @terminal49/mcp` |
+| `packages/mcp/src/generated/**` (everything else) | `docs/openapi.json` | `npm run generate:filters --workspace @terminal49/mcp` |
 | `docs/sdk/reference/**` | SDK source | `npm run sdk:docs` (CI fails if the output is stale) |
 
 ## Commands

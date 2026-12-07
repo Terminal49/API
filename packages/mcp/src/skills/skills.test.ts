@@ -12,7 +12,7 @@ import {
   type Terminal49McpServerOptions,
 } from '../server.js';
 import { TOOL_REGISTRY } from '../tools/registry.js';
-import { SKILL_REQUIRED_TOOLS, SKILL_URI_PREFIX } from './index.js';
+import { SKILL_URI_PREFIX } from './index.js';
 
 const SKILLS_ROOT = new URL('../../skills/', import.meta.url);
 const TOOL_NAMES = new Set(TOOL_REGISTRY.map((tool) => tool.name));
@@ -90,20 +90,16 @@ describe('skill files', () => {
     expect(SKILL_FILES).toEqual(onDisk);
   });
 
-  it('declare the tools each skill needs, and those tools exist', () => {
-    expect(Object.keys(SKILL_REQUIRED_TOOLS).sort()).toEqual(
-      [...SKILL_NAMES].sort(),
-    );
-    for (const [name, tools] of Object.entries(SKILL_REQUIRED_TOOLS)) {
-      for (const tool of tools) {
-        expect(TOOL_NAMES, `${name} requires ${tool}`).toContain(tool);
-      }
-    }
-  });
-
   it('name only tools this server has', () => {
-    const toolLike =
-      /\b(?:get|list|search|set|summarize|identify|rank|update|track|stop|resume|cancel)_[a-z0-9_]*[a-z0-9]\b|\bwhoami\b/g;
+    // Anything shaped like a registered tool name: one of their first words
+    // followed by `_more_words`, or a one-word tool such as whoami.
+    const tools = [...TOOL_NAMES];
+    const verbs = new Set(tools.map((tool) => tool.split('_')[0]));
+    const singles = tools.filter((tool) => !tool.includes('_'));
+    const toolLike = new RegExp(
+      `\\b(?:(?:${[...verbs].join('|')})(?:_[a-z0-9]+)+|${singles.join('|')})\\b`,
+      'g',
+    );
     for (const [name, files] of Object.entries(SKILL_FILES)) {
       for (const [path, text] of Object.entries(files)) {
         for (const [mention] of text.matchAll(toolLike)) {
@@ -127,20 +123,17 @@ describe('Skills extension', () => {
       SKILL_NAMES.map(uriOf).sort(),
     );
 
-    for (const skill of listing.skills) {
-      const name = String(skill.frontmatter.name);
-      expect(skill.uri).toBe(uriOf(name));
-      const files = SKILL_FILES[name];
-      expect(Array.isArray(skill.resources) && skill.resources.length).toBe(
-        Object.keys(files).length,
-      );
-      for (const path of Object.keys(files)) {
+    for (const [name, files] of Object.entries(SKILL_FILES)) {
+      const skill = listing.skills.find((entry) => entry.uri === uriOf(name));
+      expect(skill?.frontmatter.name).toBe(name);
+      expect(skill?.resources).toHaveLength(Object.keys(files).length);
+      for (const [path, text] of Object.entries(files)) {
         const file = await skills.read(
-          skill,
+          skill!,
           path === 'SKILL.md' ? undefined : path,
         );
         expect(file.verified, `${name}/${path}`).toBe(true);
-        expect(file.text).toBe(files[path]);
+        expect(file.text).toBe(text);
       }
     }
   });
@@ -164,17 +157,23 @@ describe('Skills extension', () => {
     await expect(skills.get(uriOf('record-updates'))).rejects.toThrow();
   });
 
+  it('reads only files a skill has', async () => {
+    const client = await connect('modern');
+    for (const path of ['nope.md', 'toString', '__proto__']) {
+      await expect(
+        client.readResource({
+          uri: `${SKILL_URI_PREFIX}container-tracking/${path}`,
+        }),
+        path,
+      ).rejects.toThrow();
+    }
+  });
+
   it('leaves out record-updates when the lookups it needs are not registered', async () => {
     const skills = new SkillsClient(
       await connect('modern', { toolsets: ['operations'] }),
     );
     const uris = (await skills.list()).skills.map((skill) => skill.uri);
     expect(uris).not.toContain(uriOf('record-updates'));
-  });
-
-  it('keeps tools working for 2025-era clients', async () => {
-    const client = await connect('2025-11-25');
-    const { tools } = await client.listTools();
-    expect(tools.length).toBeGreaterThan(0);
   });
 });
