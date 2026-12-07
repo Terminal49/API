@@ -26,7 +26,8 @@
     "sdk:setup": "node ./scripts/sdk-setup.mjs",
     "eval": "vp test run --config vitest.eval.config.ts",
     "eval:check": "tsc --noEmit -p tsconfig.eval.json",
-    "generate:filters": "node scripts/generate-list-filter-schemas.mjs"
+    "generate:filters": "node scripts/generate-list-filter-schemas.mjs",
+    "generate:skills": "node scripts/generate-skills.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/node": "^2.1.2",

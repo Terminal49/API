@@ -4,14 +4,20 @@ import {
 } from '@modelcontextprotocol/client';
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
 import { createMcpHandler } from '@modelcontextprotocol/server';
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { SKILL_FILES } from '../generated/skills.js';
 import {
   createTerminal49McpServer,
   type Terminal49McpServerOptions,
 } from '../server.js';
 import { TOOL_REGISTRY } from '../tools/registry.js';
-import { PLAYBOOKS } from './playbooks.js';
-import { SKILL_URI_PREFIX } from './index.js';
+import { SKILL_REQUIRED_TOOLS, SKILL_URI_PREFIX } from './index.js';
+
+const SKILLS_ROOT = new URL('../../skills/', import.meta.url);
+const TOOL_NAMES = new Set(TOOL_REGISTRY.map((tool) => tool.name));
+const SKILL_NAMES = Object.keys(SKILL_FILES);
+const uriOf = (name: string) => `${SKILL_URI_PREFIX}${name}/SKILL.md`;
 
 const open: Array<() => Promise<void>> = [];
 
@@ -51,74 +57,111 @@ async function connect(
   return client;
 }
 
-const uriOf = (name: string) => `${SKILL_URI_PREFIX}${name}/SKILL.md`;
-const TOOL_NAMES = new Set(TOOL_REGISTRY.map((tool) => tool.name));
+function filesOnDisk(dir: URL, prefix = ''): Record<string, string> {
+  return Object.fromEntries(
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory()
+        ? Object.entries(
+            filesOnDisk(
+              new URL(`${entry.name}/`, dir),
+              `${prefix}${entry.name}/`,
+            ),
+          )
+        : [
+            [
+              `${prefix}${entry.name}`,
+              readFileSync(new URL(entry.name, dir), 'utf8'),
+            ],
+          ],
+    ),
+  );
+}
 
-describe('playbooks', () => {
-  it('name only registered tools, and list every tool their steps call', () => {
-    for (const playbook of PLAYBOOKS) {
-      for (const tool of playbook.tools) {
-        expect(TOOL_NAMES, `${playbook.name}: ${tool}`).toContain(tool);
+describe('skill files', () => {
+  it('match packages/mcp/skills (run npm run generate:skills after editing a skill)', () => {
+    const onDisk = Object.fromEntries(
+      readdirSync(SKILLS_ROOT, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => [
+          entry.name,
+          filesOnDisk(new URL(`${entry.name}/`, SKILLS_ROOT)),
+        ]),
+    );
+    expect(SKILL_FILES).toEqual(onDisk);
+  });
+
+  it('declare the tools each skill needs, and those tools exist', () => {
+    expect(Object.keys(SKILL_REQUIRED_TOOLS).sort()).toEqual(
+      [...SKILL_NAMES].sort(),
+    );
+    for (const [name, tools] of Object.entries(SKILL_REQUIRED_TOOLS)) {
+      for (const tool of tools) {
+        expect(TOOL_NAMES, `${name} requires ${tool}`).toContain(tool);
       }
-      const mentioned = [...TOOL_NAMES].filter((tool) =>
-        new RegExp(`\\b${tool}\\b`).test(playbook.body),
-      );
-      expect(new Set(playbook.tools), playbook.name).toEqual(
-        new Set(mentioned),
-      );
     }
   });
 
-  it('have unique names that are valid skill folder names', () => {
-    const names = PLAYBOOKS.map((playbook) => playbook.name);
-    expect(new Set(names).size).toBe(names.length);
-    for (const name of names) {
-      expect(name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+  it('name only tools this server has', () => {
+    const toolLike =
+      /\b(?:get|list|search|set|summarize|identify|rank|update|track|stop|resume|cancel)_[a-z0-9_]*[a-z0-9]\b|\bwhoami\b/g;
+    for (const [name, files] of Object.entries(SKILL_FILES)) {
+      for (const [path, text] of Object.entries(files)) {
+        for (const [mention] of text.matchAll(toolLike)) {
+          expect(TOOL_NAMES, `${name}/${path} names ${mention}`).toContain(
+            mention,
+          );
+        }
+      }
     }
   });
 });
 
 describe('Skills extension', () => {
-  it('lists every playbook and serves SKILL.md files that pass client verification', async () => {
+  it('lists every skill and serves files that pass client verification', async () => {
     const skills = new SkillsClient(await connect('modern'));
     expect(skills.supported).toBe(true);
 
     const listing = await skills.list();
     expect(listing.invalid).toEqual([]);
-    expect(listing.skills.map((skill) => skill.uri)).toEqual(
-      PLAYBOOKS.map((playbook) => uriOf(playbook.name)),
+    expect(listing.skills.map((skill) => skill.uri).sort()).toEqual(
+      SKILL_NAMES.map(uriOf).sort(),
     );
 
     for (const skill of listing.skills) {
-      const file = await skills.read(skill);
-      expect(file.verified).toBe(true);
-      const playbook = PLAYBOOKS.find(
-        (candidate) => uriOf(candidate.name) === skill.uri,
+      const name = String(skill.frontmatter.name);
+      expect(skill.uri).toBe(uriOf(name));
+      const files = SKILL_FILES[name];
+      expect(Array.isArray(skill.resources) && skill.resources.length).toBe(
+        Object.keys(files).length,
       );
-      expect(file.frontmatter).toEqual({
-        name: playbook?.name,
-        description: playbook?.description,
-      });
-      expect(file.body?.trim()).toBe(playbook?.body.trim());
+      for (const path of Object.keys(files)) {
+        const file = await skills.read(
+          skill,
+          path === 'SKILL.md' ? undefined : path,
+        );
+        expect(file.verified, `${name}/${path}`).toBe(true);
+        expect(file.text).toBe(files[path]);
+      }
     }
   });
 
   it('looks a skill up by URI without listing', async () => {
     const skills = new SkillsClient(await connect('modern'));
-    const { skill } = await skills.get(uriOf('container-risk-triage'));
-    expect(skill.frontmatter.name).toBe('container-risk-triage');
+    const { skill } = await skills.get(uriOf('container-tracking'));
+    expect(skill.frontmatter.name).toBe('container-tracking');
   });
 
-  it('leaves out a playbook whose tools this server does not register', async () => {
+  it('leaves out skills whose tools a read-only server does not register', async () => {
     const skills = new SkillsClient(
       await connect('modern', { readOnly: true }),
     );
-    const listing = await skills.list();
-    const uris = listing.skills.map((skill) => skill.uri);
+    const uris = (await skills.list()).skills.map((skill) => skill.uri);
 
+    expect(uris).toContain(uriOf('container-tracking'));
     expect(uris).toContain(uriOf('container-risk-triage'));
     expect(uris).not.toContain(uriOf('start-tracking-a-list'));
-    await expect(skills.get(uriOf('start-tracking-a-list'))).rejects.toThrow();
+    expect(uris).not.toContain(uriOf('record-updates'));
+    await expect(skills.get(uriOf('record-updates'))).rejects.toThrow();
   });
 
   it('keeps tools working for 2025-era clients', async () => {

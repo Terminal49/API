@@ -1,8 +1,9 @@
 /**
- * Serves the playbooks in ./playbooks.ts through the MCP Skills extension
+ * Serves the skills in packages/mcp/skills through the MCP Skills extension
  * (`io.modelcontextprotocol/skills`, SEP-2640). Clients that support it list
- * the skills with `skills/list` and read each SKILL.md with `resources/read`;
- * clients that do not simply never see the extension.
+ * them with `skills/list` and read each file with `resources/read`; Claude
+ * Code runs one as `/<server>:<skill>`. Clients without the extension never
+ * see it. The Markdown reaches this module through src/generated/skills.ts.
  */
 import type { McpServer } from '@modelcontextprotocol/server';
 import {
@@ -11,61 +12,80 @@ import {
   SkillsExtension,
   skillEntry,
 } from '@modelcontextprotocol/server/ext/skills';
-import { PLAYBOOKS, type Playbook } from './playbooks.js';
+import { SKILL_FILES } from '../generated/skills.js';
+import type { ToolName } from '../tools/registry.js';
 
 /** Skills are served as `skill://terminal49/<name>/SKILL.md`. */
 export const SKILL_URI_PREFIX = 'skill://terminal49/';
 
-const SKILL_MIME_TYPE = 'text/markdown';
-
-/** The playbook's SKILL.md: YAML frontmatter, then the body. */
-export function renderSkillMarkdown(playbook: Playbook): string {
-  // JSON strings are valid YAML scalars, so the frontmatter parses back to
-  // exactly these values whatever punctuation the description holds.
-  return `---\nname: ${JSON.stringify(playbook.name)}\ndescription: ${JSON.stringify(playbook.description)}\n---\n\n${playbook.body}`;
-}
+/**
+ * The tools each skill cannot work without. A server lists a skill only when
+ * it registers every one of them, so a read-only server does not offer a
+ * skill whose job is to write.
+ */
+export const SKILL_REQUIRED_TOOLS = {
+  'container-tracking': ['search_container', 'get_container'],
+  'container-risk-triage': [
+    'list_containers',
+    'summarize_containers',
+    'get_container',
+  ],
+  'portfolio-status-report': ['list_containers', 'summarize_containers'],
+  'record-updates': ['set_party_role', 'set_custom_field', 'update_record'],
+  'start-tracking-a-list': [
+    'identify_tracking_number',
+    'whoami',
+    'track_container',
+    'list_tracking_requests',
+  ],
+  'trade-intelligence': [
+    'search_importers',
+    'get_importer_profile',
+    'rank_importers',
+    'get_trade_trends',
+    'get_trade_breakdown',
+  ],
+} as const satisfies Record<string, readonly ToolName[]>;
 
 interface PublishedSkill {
+  name: string;
   entry: Skill;
+  /** File text by resource URI. */
   files: ReadonlyMap<string, string>;
 }
 
 let published: Promise<PublishedSkill[]> | undefined;
 
-/** Digests are computed once per process from the bytes served. */
+/** Entries (digests, sizes, frontmatter) are built once per process from the bytes served. */
 function publishedSkills(): Promise<PublishedSkill[]> {
   published ??= Promise.all(
-    PLAYBOOKS.map(async (playbook) => {
-      const markdown = renderSkillMarkdown(playbook);
-      const entry = await skillEntry(
-        `terminal49/${playbook.name}`,
-        { 'SKILL.md': markdown },
-        { baseUri: 'skill://' },
-      );
-      return {
-        entry,
-        files: new Map([
-          [`${SKILL_URI_PREFIX}${playbook.name}/SKILL.md`, markdown],
+    Object.entries(SKILL_FILES).map(async ([name, files]) => ({
+      name,
+      entry: await skillEntry(`terminal49/${name}`, files, {
+        baseUri: 'skill://',
+      }),
+      files: new Map(
+        Object.entries(files).map(([path, text]) => [
+          `${SKILL_URI_PREFIX}${name}/${path}`,
+          text,
         ]),
-      };
-    }),
+      ),
+    })),
   );
   return published;
 }
 
-/** The playbooks whose every tool is registered on this server. */
-export function playbooksFor(toolNames: ReadonlySet<string>): Playbook[] {
-  return PLAYBOOKS.filter((playbook) =>
-    playbook.tools.every((tool) => toolNames.has(tool)),
-  );
+/** The skills whose required tools are all registered on this server. */
+export function skillsFor(toolNames: ReadonlySet<string>): string[] {
+  return Object.entries(SKILL_REQUIRED_TOOLS)
+    .filter(([, tools]) => tools.every((tool) => toolNames.has(tool)))
+    .map(([name]) => name);
 }
 
-function skillSource(playbooks: readonly Playbook[]): SkillSource {
-  const served = new Set(playbooks.map((playbook) => playbook.name));
+function skillSource(names: readonly string[]): SkillSource {
+  const served = new Set(names);
   const available = async () =>
-    (await publishedSkills()).filter((skill) =>
-      served.has(String(skill.entry.frontmatter.name)),
-    );
+    (await publishedSkills()).filter((skill) => served.has(skill.name));
 
   return {
     async list() {
@@ -79,7 +99,7 @@ function skillSource(playbooks: readonly Playbook[]): SkillSource {
       for (const skill of await available()) {
         const text = skill.files.get(uri);
         if (text !== undefined) {
-          return { text, mimeType: SKILL_MIME_TYPE };
+          return { text, mimeType: 'text/markdown' };
         }
       }
       return undefined;
@@ -87,17 +107,13 @@ function skillSource(playbooks: readonly Playbook[]): SkillSource {
   };
 }
 
-/**
- * Serves the skills that fit this server's tools on `server`. A server with
- * none of them (for example a read-only toolset without the tools a playbook
- * needs) still declares the extension and lists fewer skills.
- */
+/** Serves on `server` the skills that fit the tools it registers. */
 export function attachSkills(
   server: McpServer,
   toolNames: ReadonlySet<string>,
 ): void {
   new SkillsExtension({
-    source: skillSource(playbooksFor(toolNames)),
+    source: skillSource(skillsFor(toolNames)),
     baseUri: SKILL_URI_PREFIX,
     // The set depends on the caller's toolsets, so it is not shared.
     cacheHint: { ttlMs: 60 * 60 * 1000, cacheScope: 'private' },
