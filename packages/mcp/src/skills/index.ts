@@ -31,7 +31,16 @@ export const SKILL_REQUIRED_TOOLS = {
     'get_container',
   ],
   'portfolio-status-report': ['list_containers', 'summarize_containers'],
-  'record-updates': ['set_party_role', 'set_custom_field', 'update_record'],
+  // The writes, plus the lookups its steps use to find records, parties and
+  // custom field slugs (a connection can select operations without core).
+  'record-updates': [
+    'set_party_role',
+    'set_custom_field',
+    'update_record',
+    'search_container',
+    'list_parties',
+    'list_custom_field_definitions',
+  ],
   'start-tracking-a-list': [
     'identify_tracking_number',
     'whoami',

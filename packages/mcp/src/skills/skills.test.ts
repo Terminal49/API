@@ -164,6 +164,14 @@ describe('Skills extension', () => {
     await expect(skills.get(uriOf('record-updates'))).rejects.toThrow();
   });
 
+  it('leaves out record-updates when the lookups it needs are not registered', async () => {
+    const skills = new SkillsClient(
+      await connect('modern', { toolsets: ['operations'] }),
+    );
+    const uris = (await skills.list()).skills.map((skill) => skill.uri);
+    expect(uris).not.toContain(uriOf('record-updates'));
+  });
+
   it('keeps tools working for 2025-era clients', async () => {
     const client = await connect('2025-11-25');
     const { tools } = await client.listTools();
