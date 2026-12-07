@@ -461,7 +461,9 @@ describe('MCP protocol compatibility', () => {
       expect(tools).toHaveLength(defaultTools().length);
       expect(prompts).toHaveLength(3);
       expect(resources).toHaveLength(3);
-      expect(resourceTemplates).toHaveLength(1);
+      expect(
+        resourceTemplates.map((template) => template.uriTemplate).sort(),
+      ).toEqual(['skill://terminal49/{+path}', 'terminal49://container/{id}']);
 
       for (const tool of tools) {
         expect(tool.annotations).toMatchObject({

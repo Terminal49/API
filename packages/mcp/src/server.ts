@@ -211,6 +211,7 @@ import {
 import { logMcpEvent } from './logging.js';
 import { resolveToolSelection } from './toolsets.js';
 import { buildServerInstructions } from './instructions.js';
+import { attachSkills } from './skills/index.js';
 
 type TextContent = {
   type: 'text';
@@ -2513,6 +2514,12 @@ export function createTerminal49McpServer(
       };
     },
   );
+
+  // ==================== SKILLS ====================
+
+  // Workflow playbooks for clients that support the Skills extension. Each
+  // one is served only when every tool it calls is registered here.
+  attachSkills(server, new Set(selectedTools.map((tool) => tool.name)));
 
   return server;
 }
