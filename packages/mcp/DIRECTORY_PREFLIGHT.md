@@ -8,9 +8,11 @@ ChatGPT directory.
       `npm run lint --workspace @terminal49/mcp`.
 - [ ] Confirm every tool has a non-empty `title`, `readOnlyHint`, and
       `destructiveHint`. Confirm the only write tools in the default toolsets
-      are `track_container`, `set_party_role`, and `set_custom_field`, that
-      only the two `set_*` tools are destructive (they detach parties and
-      overwrite or clear field values), and that every tier C tool is
+      are `track_container`, `set_party_role`, `set_custom_field`,
+      `update_record`, and `create_custom_field_definition`, that only
+      `set_party_role`, `set_custom_field`, and `update_record` are destructive
+      (they detach parties, overwrite or clear field values, and remove
+      reference numbers or tags), and that every tier C tool is
       destructive and takes an optional `confirmation_token`. CI enforces all
       of this in
       [`annotations.test.ts`](./src/annotations.test.ts).
@@ -45,8 +47,7 @@ ChatGPT directory.
       always returns the full `events.timeline`, each event with `reported_at`.
 - [ ] Recheck the [privacy policy](https://terminal49.com/privacy) and MCP data
       practices: tools access the authenticated private account, use only tool
-      arguments, and only `track_container`, `set_party_role`, and
-      `set_custom_field` change data.
+      arguments, and only the five write tools above change data.
 - [ ] Populate and run `mcpdemo` with at least three working prompts. Exercise
       every tool in MCP Inspector and a Claude custom connector; use the
       [live eval](./eval/README.md) as the automated baseline.
