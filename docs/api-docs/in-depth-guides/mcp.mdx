@@ -189,6 +189,8 @@ Need test container numbers? See [Test Numbers](/api-docs/useful-info/test-numbe
 |---------|--------------|------------|
 | "Cannot connect to MCP server" | Wrong URL or config path | Confirm URL is `https://mcp.terminal49.com` and config file path matches your OS |
 | `401 Unauthorized` | Expired OAuth session, or missing/invalid API key | Disconnect and reconnect the connector to re-run the OAuth sign-in. If using an API key, create a new one in the [developer portal](https://app.terminal49.com/developers/api-keys) and ensure the `Authorization: Token YOUR_API_KEY` header is set |
+| `403 Forbidden` with code `billing_access_restricted` | Terminal49 paused access for the account because of a billing issue | Ask an account manager to resolve it in [billing settings](https://app.terminal49.com/settings/billing), then retry |
+| `403 Forbidden` with code `account_onboarding_incomplete` | The Terminal49 account has not finished setup | Sign in at [app.terminal49.com](https://app.terminal49.com) to complete account onboarding, then retry |
 | `429 Too Many Requests` | Rate limit exceeded | See [Rate Limiting](/api-docs/in-depth-guides/rate-limiting); use webhooks instead of polling |
 | Tools list is empty | Config not loaded | Restart Claude/Cursor; check MCP inspector for errors |
 | "Tool not found" | Typo in tool name | Use exact names: `search_container`, `get_container`, etc. |
