@@ -155,6 +155,7 @@ describe('MCP tool annotations', () => {
 
     expect(writes.sort()).toEqual([
       'cancel_tracking_request',
+      'create_custom_field_definition',
       'resume_shipment_tracking',
       'set_custom_field',
       'set_party_role',

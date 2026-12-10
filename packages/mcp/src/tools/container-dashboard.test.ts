@@ -50,7 +50,11 @@ function fakeClient() {
         terminals: { podTerminal: { name: 'APM Terminals' } },
         demurrage: {
           pickupLfd: '2026-11-30',
-          holds: [{ name: 'CUSTOMS', status: 'hold' }],
+          holds: [
+            { name: 'CUSTOMS', status: 'hold' },
+            { name: 'CUSTOMS', status: 'hold' },
+            { name: 'CTF', status: 'hold' },
+          ],
         },
       },
     ],
@@ -110,7 +114,7 @@ describe('show_container_dashboard', () => {
     expect(result.containers[0]).toMatchObject({
       number: 'MSCU1234567',
       status: 'Available',
-      holds: ['CUSTOMS'],
+      holds: ['CUSTOMS', 'CUSTOMS', 'CTF'],
     });
     expect(result.page).toEqual({ page: 1, page_size: 25, has_more: true });
     expect(result.app_url).toBe('https://app.example.test');
@@ -130,7 +134,7 @@ describe('show_container_dashboard', () => {
       'Last free day already passed: 1 containers. Last free day in the next 3 weeks: 2.',
     );
     expect(summary).toContain(
-      'MSCU1234567 · Available · APM Terminals · LFD 2026-11-30 · holds: CUSTOMS',
+      'MSCU1234567 · Available · APM Terminals · LFD 2026-11-30 · holds: CUSTOMS ×2/CTF',
     );
   });
 

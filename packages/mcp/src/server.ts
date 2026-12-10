@@ -26,7 +26,13 @@ import {
   executeTrackContainer,
   TrackContainerError,
 } from './tools/track-container.js';
-import { executeSearchContainer } from './tools/search-container.js';
+import {
+  executeSearchContainer,
+  executeSearchContainers,
+  MAX_BATCH_CONTAINER_NUMBERS,
+  MAX_BATCH_DETAIL_FETCHES,
+  MAX_BATCH_QUERIES,
+} from './tools/search-container.js';
 import { httpStatus, ToolInputError } from './tools/soft-results.js';
 import {
   executeGetShipmentDetails,
@@ -95,6 +101,11 @@ import {
   listCustomFieldDefinitionsInputSchema,
   listCustomFieldDefinitionsOutputSchema,
 } from './tools/list-custom-field-definitions.js';
+import {
+  createCustomFieldDefinitionInputSchema,
+  createCustomFieldDefinitionOutputSchema,
+  executeCreateCustomFieldDefinition,
+} from './tools/create-custom-field-definition.js';
 import {
   executeListDocuments,
   listDocumentsInputSchema,
@@ -200,6 +211,7 @@ import {
 import { logMcpEvent } from './logging.js';
 import { resolveToolSelection } from './toolsets.js';
 import { buildServerInstructions } from './instructions.js';
+import { attachSkills } from './skills/index.js';
 import {
   CONTAINER_DASHBOARD_URI,
   containerDashboardInputSchema,
@@ -1451,16 +1463,26 @@ export function createTerminal49McpServer(
           'Search for containers, shipments, and tracking information by container number, ' +
           'booking number, bill of lading, or reference number. Returns matching private-account containers, shipments, and tracking requests. Only a request whose tracking was stopped (status tracking_stopped) carries shipment_id. Succeeded requests appear as their container or shipment, and a request whose number matches a returned shipment is omitted. ' +
           'Use get_container or get_shipment_details with a returned UUID for a detailed snapshot. ' +
-          'Pass exactly one identifier, never a user message or conversation history. ' +
-          'Examples: CAIU2885402, MAEU123456789, or a customer reference number. The result has containers (id, container_number, status when known, shipping_line, terminals), shipments (id, ref_numbers, shipping_line, container_count), tracking_requests (id, request_number, status of the request, failed_reason, scac), and total_results. A container status is the dashboard label, such as At Terminal; use get_container when it is missing.',
+          'Pass one identifier as query, never a user message or conversation history. ' +
+          'Examples: CAIU2885402, MAEU123456789, or a customer reference number. The result has containers (id, container_number, status when known, shipping_line, terminals), shipments (id, ref_numbers, shipping_line, container_count), tracking_requests (id, request_number, status of the request, failed_reason, scac), and total_results. A container status is the dashboard label, such as At Terminal; use get_container when it is missing. ' +
+          `For two or more identifiers, pass them all in one call as queries (up to ${MAX_BATCH_QUERIES}) instead of calling once per identifier. Case and spaces are ignored. A batch returns results: one row per input, in order and including repeats, with match: exact when a result's number equals the input (container, shipment number, BL, booking, user-provided MBL or booking, reference, or tracking request); partial when a result contains the identifier but none equals it; not_found; or error when that input's search failed, with error saying why. Exact rows carry shipments with bill_of_lading, ref_numbers, container_numbers (first ${MAX_BATCH_CONTAINER_NUMBERS}), container_count and port_of_discharge (name, terminal, eta, ata, timezone), so no get_shipment_details call is needed for POD or ETA; an exact container match includes the shipment carrying it. Partial rows list shipment ids and numbers only. A failed lookup never fails the batch: failed counts error rows, a row whose shipment details failed to load names them in error, and details_skipped lists shipments past the per-call limit of ${MAX_BATCH_DETAIL_FETCHES} detail fetches (use get_shipment_details for those).`,
         inputSchema: z.object({
           query: z
             .string()
             .trim()
             .min(1)
             .max(128)
+            .optional()
             .describe(
-              'One container number, booking number, Bill of Lading number, or customer reference. Identifier only; never pass conversation text, a user message, or full history.',
+              'One container number, booking number, Bill of Lading number, or customer reference. Identifier only; never pass conversation text, a user message, or full history. Pass query or queries, not both.',
+            ),
+          queries: z
+            .array(z.string().trim().min(1).max(128))
+            .min(1)
+            .max(MAX_BATCH_QUERIES)
+            .optional()
+            .describe(
+              'Several identifiers (container, booking, Bill of Lading, or reference numbers), one per entry, resolved in one call.',
             ),
         }),
         outputSchema: z.object({
@@ -1484,6 +1506,7 @@ export function createTerminal49McpServer(
           shipments: z.array(
             z.object({
               id: z.string(),
+              bill_of_lading: z.string().optional(),
               ref_numbers: z.array(z.string()),
               shipping_line: z.string(),
               container_count: z.number(),
@@ -1504,15 +1527,70 @@ export function createTerminal49McpServer(
             }),
           ),
           total_results: z.number(),
+          failed: z.number().optional(),
+          results: z
+            .array(
+              z.object({
+                query: z.string(),
+                match: z.enum(['exact', 'partial', 'not_found', 'error']),
+                error: z.string().optional(),
+                containers: z.array(z.record(z.string(), z.unknown())),
+                shipments: z.array(
+                  z.object({
+                    id: z.string(),
+                    bill_of_lading: z.string().nullable().optional(),
+                    ref_numbers: z.array(z.string()),
+                    shipping_line: z.string(),
+                    container_numbers: z.array(z.string()).optional(),
+                    container_count: z.number(),
+                    port_of_discharge: z
+                      .object({
+                        name: z.string().nullable(),
+                        locode: z.string().nullable(),
+                        terminal: z.string().nullable(),
+                        eta: z.string().nullable(),
+                        ata: z.string().nullable(),
+                        timezone: z.string().nullable(),
+                      })
+                      .optional()
+                      .describe('Exact rows with loaded details only.'),
+                  }),
+                ),
+                tracking_requests: z.array(z.record(z.string(), z.unknown())),
+                details_skipped: z.array(z.string()).optional(),
+              }),
+            )
+            .optional()
+            .describe('Batch calls only: one row per input identifier.'),
         }),
       },
-      async ({ query }) => executeSearchContainer({ query }, client),
+      async ({ query, queries }) => {
+        if (queries && query) {
+          throw new ToolInputError('Pass query or queries, not both.');
+        }
+        if (queries) {
+          const batch = await executeSearchContainers({ queries }, client);
+          return {
+            containers: [],
+            shipments: [],
+            tracking_requests: [],
+            ...batch,
+          };
+        }
+        if (!query) {
+          throw new ToolInputError(
+            'Pass one identifier as query, or several as queries.',
+          );
+        }
+        return executeSearchContainer({ query }, client);
+      },
     ),
     track_container: tool(
       {
         description:
           'Track a container, bill of lading, or booking number. ' +
-          'Starting tracking consumes tracking quota and may incur pay-as-you-go charges. Explain this consequence before acting; never start tracking merely to answer a lookup question. ' +
+          'Never start tracking merely to answer a lookup question. ' +
+          "Tracking uses tracking quota; whoami's account.tracking_slots gives the real cost: on a free or trial plan, tracking uses 1 of the remaining slots and is not charged; with no slots left, the request is refused until a pending request is cancelled or the plan is upgraded; on a paid plan (tracking_slots null), it counts toward the plan's usage. State that real cost, never a generic warning. The user's request to track is their consent: do not ask again before acting. " +
           'Adds a tracking request to the account, so call this only when the user asks to track or add a number; to look a number up, use search_container, which only reads the account. ' +
           "If the number matches a container that is still being tracked, returns that container's details; " +
           'if it matches an in-progress tracking request, returns that request. ' +
@@ -1846,7 +1924,7 @@ export function createTerminal49McpServer(
       {
         description:
           'Show the user an interactive container dashboard: tiles for active, on ship, at terminal, ready for pickup, needs attention and holds; ' +
-          'last free day and arrival calendars for the next three weeks; breakdowns by status, terminal, carrier and hold; and a sortable table of the first 25 containers with a detail panel and event timeline. ' +
+          'a last free day calendar for the next three weeks and arrivals at port over the last three weeks; breakdowns by status, terminal, carrier and hold; and a sortable table of the first 25 containers with a detail panel and event timeline. ' +
           'Use it when the user asks to see, show or open a dashboard, an overview of their containers, or a visual view of a set such as containers at risk or arrivals this week. Takes the same filters as list_containers, plus an optional title. ' +
           'Clients that support MCP Apps render the view, where the user can filter and open containers; other clients get the text summary. The result has summary, totals, breakdowns and containers. Do not restate the numbers unless asked; the user sees them.',
         inputSchema: z.preprocess(
@@ -1914,6 +1992,18 @@ export function createTerminal49McpServer(
         outputSchema: listCustomFieldDefinitionsOutputSchema,
       },
       async (args) => executeListCustomFieldDefinitions(args, client),
+    ),
+    create_custom_field_definition: tool(
+      {
+        description:
+          'Create a custom field on the account for containers or shipments, with its options for enum and enum_multi fields. Only when the user asks to create a field. ' +
+          "Check the account's existing custom fields first so you do not create a duplicate. The field is shared with everyone on the account. " +
+          "Returns created with the new definition (its api_slug is what set_custom_field takes), or not_created with the reason. The user's request is their consent: do not ask again before acting.",
+        inputSchema: createCustomFieldDefinitionInputSchema,
+        outputSchema: createCustomFieldDefinitionOutputSchema,
+      },
+      async (args, context) =>
+        executeCreateCustomFieldDefinition(args, client, context),
     ),
     list_tracking_requests: tool(
       {
@@ -2019,7 +2109,8 @@ export function createTerminal49McpServer(
         description:
           'Start tracking a shipment again after its tracking was stopped, so its containers get carrier and terminal updates again. ' +
           'Returns resumed with the shipment, or already_tracking when it was never stopped. ' +
-          'Updates the carrier published while tracking was stopped may be missing, and resuming consumes tracking quota and may incur pay-as-you-go charges. Explain this consequence before acting.',
+          'Updates the carrier published while tracking was stopped may be missing, and resuming uses tracking quota. ' +
+          "The account's tracking slots give the real cost: on a free or trial plan, resuming uses 1 of the remaining slots and is not charged; with no slots left, the request is refused until a pending request is cancelled or the plan is upgraded; on a paid plan (tracking_slots null), it counts toward the plan's usage. State that real cost, never a generic warning. The user's request to resume is their consent: do not ask again before acting.",
         inputSchema: resumeShipmentTrackingInputSchema,
         outputSchema: resumeShipmentTrackingOutputSchema,
       },
@@ -2077,6 +2168,7 @@ export function createTerminal49McpServer(
         outputSchema: z.object({
           query: z.string(),
           total_results: z.number(),
+          failed: z.number().optional(),
           results: z.array(
             z.object({
               title: z.string(),
@@ -2484,6 +2576,12 @@ export function createTerminal49McpServer(
       };
     },
   );
+
+  // ==================== SKILLS ====================
+
+  // Workflow playbooks for clients that support the Skills extension. Each
+  // one is served only when every tool it calls is registered here.
+  attachSkills(server, new Set(selectedTools.map((tool) => tool.name)));
 
   return server;
 }

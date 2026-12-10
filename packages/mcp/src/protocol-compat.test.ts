@@ -461,7 +461,9 @@ describe('MCP protocol compatibility', () => {
       expect(tools).toHaveLength(defaultTools().length);
       expect(prompts).toHaveLength(3);
       expect(resources).toHaveLength(4);
-      expect(resourceTemplates).toHaveLength(1);
+      expect(
+        resourceTemplates.map((template) => template.uriTemplate).sort(),
+      ).toEqual(['skill://terminal49/{+path}', 'terminal49://container/{id}']);
 
       for (const tool of tools) {
         expect(tool.annotations).toMatchObject({
@@ -469,6 +471,7 @@ describe('MCP protocol compatibility', () => {
             'track_container',
             'set_party_role',
             'set_custom_field',
+            'create_custom_field_definition',
             'stop_shipment_tracking',
             'resume_shipment_tracking',
             'cancel_tracking_request',

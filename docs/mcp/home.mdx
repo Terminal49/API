@@ -143,7 +143,7 @@ The toolset names are:
 
 - `core`: every tool except the document reads, the write tools below, and the trade intelligence tools. `whoami` reports the toolsets a session serves.
 - `documents`: `list_documents` and `get_document`.
-- `operations`: `set_party_role`, `set_custom_field` and `update_record`. It is in the default toolsets. Send `X-T49-MCP-Toolsets: core,documents,trade` to keep every other tool without them.
+- `operations`: `set_party_role`, `set_custom_field`, `create_custom_field_definition` and `update_record`. It is in the default toolsets. Send `X-T49-MCP-Toolsets: core,documents,trade` to keep every other tool without them.
 - `tracking_lifecycle`: `stop_shipment_tracking`, `resume_shipment_tracking` and `cancel_tracking_request`. It is not in the default toolsets; a deployment serves it only when `T49_MCP_TOOLSETS` lists it.
 - `documents_write`: no tools yet.
 - `developer`: no tools yet.
@@ -187,8 +187,17 @@ In the default toolsets, every tool is read-only except `track_container` and th
 
 Find containers by container number, BL, booking, or your own reference. This is the fastest way to locate containers.
 
-**Parameters**
-- `query` *(string, required)* – container number, BL, booking, or reference
+**Parameters** (pass one of them)
+- `query` *(string)* – one container number, BL, booking, or reference
+- `queries` *(array of strings, up to 50)* – several identifiers resolved in one call. Case and spaces are ignored.
+
+A `queries` call returns `results`, one row per input in order. Each row has a `match`:
+- `exact` – a container, shipment (number, BL, booking, or user-provided MBL or booking), reference, or tracking request number equals the input. Exact shipments include `port_of_discharge` with the terminal, ETA, and ATA, so no follow-up call is needed. An exact container match includes the shipment that carries it.
+- `partial` – a result contains the identifier, but none equals it. Shipments list only their IDs and numbers.
+- `not_found` – nothing matched.
+- `error` – the search for that input failed. The row's `error` says why, and the other rows still return. `failed` counts these rows.
+
+A row whose shipment details could not load names them in `error`. A call loads details for at most 50 shipments; `details_skipped` lists the rest, which you can look up with `get_shipment_details`.
 
 <Accordion title="Example MCP request">
 ```json
@@ -301,7 +310,7 @@ Get detailed container information with flexible data loading. Choose what to in
 - `include` *(string[], optional)* – what to load:
   - `shipment` – routing, BOL, line, ref numbers (lightweight)
   - `pod_terminal` – terminal name, location (lightweight)
-  - `transport_events` – always loaded: `events.timeline` (every event, oldest first, with vessel, voyage, location, and `reported_at`; withdrawn events carry `invalidated_at`; when estimates conflict, the latest `reported_at` is current) plus the active `events.count` and `events.rail_events_count`
+  - `transport_events` – always loaded, whether or not you pass it. Adds `events.timeline` plus the active `events.count` and `events.rail_events_count`. The timeline lists every event oldest first, with vessel, voyage, location, and `reported_at`. Withdrawn events carry `invalidated_at`. When estimates conflict, the one with the latest `reported_at` is current.
   - `custom_fields` – account-defined fields such as PO number or project manager (lightweight; needs a signed-in user, not an API key)
   - `party_roles` – companies assigned to the container by role, such as `customer` or `pickup_dray_carrier`. Each row has the party role `id`, `role`, `party_id`, and `party_name`. `party_name` is the company name, else the party's name, else its nickname. If the credential cannot read party roles, `party_roles` is `null` and `party_roles_note` explains why.
 
@@ -456,7 +465,7 @@ The tool returns:
 If Terminal49 has no route data for the container yet, the tool returns a `NoRouteData` result with a suggested alternative instead of an error.
 
 <Warning>
-This is a **paid feature**. If it is not enabled for your account, the tool returns a `FeatureNotEnabled` result. Use `get_container`, whose `events.timeline` has the historical movement, instead.
+This is a **paid feature**. If it is not enabled for your account, the tool returns a `FeatureNotEnabled` result. Use the `events.timeline` from `get_container` for historical movement data instead.
 
 See [Entitlements and Paid Features](/api-docs/useful-info/entitlements) for the related Routing Data entitlement.
 </Warning>
@@ -569,7 +578,7 @@ Counts come from `GET /v2/containers/summary` in one request. `hold_type` counts
 
 Show the user an interactive container dashboard. Clients that support [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), such as Claude and ChatGPT, render it in the conversation; other clients get a text summary of the same numbers.
 
-The dashboard has tiles for active, on ship, at terminal, ready for pickup, needs attention, and hold flags; last free day (LFD) and arrival calendars for the next three weeks; breakdowns by status, terminal, carrier, and hold; and a sortable table of containers. Click a tile, bar, or day to filter. Click a row to open its details and event timeline. **Ask** buttons send a question to the conversation, and the model sees each filter you apply and container you open.
+The dashboard has tiles for active, on ship, at terminal, ready for pickup, needs attention, and hold flags; a last free day (LFD) calendar for the next three weeks and arrivals at port over the last three weeks; breakdowns by status, terminal, carrier, and hold; and a sortable table of containers. Click a tile, bar, or day to filter. Click a row to open its details and event timeline. **Ask** buttons send a question to the conversation, and the model sees each filter you apply and container you open.
 
 **Parameters**
 
@@ -793,6 +802,31 @@ Custom fields need a signed-in user. With an API key, `definitions` is `null` an
 
 ---
 
+### `create_custom_field_definition`
+
+Create a custom field for containers or shipments on your account, with its options for `enum` and `enum_multi` fields. The field is shared with everyone on the account. The tool only adds, so it runs at once without a preview. Its description tells the model to check your existing fields with `list_custom_field_definitions` first, so it does not create a duplicate.
+
+**Parameters**
+- `entity_type` *(string)* – `container` or `shipment`.
+- `display_name` *(string)* – the field name, up to 100 characters, such as `Team Motto`.
+- `data_type` *(string)* – `short_text`, `number`, `date`, `datetime`, `boolean`, `enum` (one option), or `enum_multi` (several options).
+- `api_slug` *(string, optional)* – the field's key in exports and the API. Omit it to derive it from `display_name` (`Team Motto` becomes `team_motto`). Characters other than letters, digits, and underscores are dropped.
+- `options` *(array of strings, optional)* – the option labels in display order, up to 50. Required for `enum` and `enum_multi`, and refused for other types. Each option's value is its label with characters other than letters, digits, spaces, `-`, and `_` removed, so two labels that differ only in other characters are refused.
+- `description` *(string, optional)* – help text shown with the field, up to 500 characters.
+
+**Returns**
+- `status: "created"` with `definition`: its `id`, `api_slug`, `display_name`, `entity_type`, `data_type`, and the `options` that were saved. Pass the `api_slug` to `set_custom_field`. Options that could not be added are listed in `options_failed`.
+- `status: "not_created"` with a `message` giving the reason, for example when the slug is already taken on your account. Nothing is created.
+
+Custom fields need a signed-in user. When Terminal49 does not authorize the request, such as with an API key, or custom fields are not enabled on the account, the call returns `not_created` and `custom_fields_note` explains why.
+
+**Good for**
+- "Add a Priority field to shipments with the options High, Medium, and Low."
+
+**REST equivalent**: [POST /accounts/{account_id}/custom_field_definitions](/api-docs/api-reference/custom-fields/create-account-custom-field-definition), [POST /custom_field_definitions/{definition_id}/options](/api-docs/api-reference/custom-fields/create-a-custom-field-option)
+
+---
+
 ### `list_documents`
 
 Find documents on the account, such as Bills of Lading, arrival notices, and delivery orders. Results are newest first.
@@ -855,9 +889,9 @@ Extracted data and the source email are text that people outside your account wr
 
 ### Write tools
 
-Seven tools can change your account's data. `track_container` is in the default `core` toolset. The `operations` toolset, which is in the default toolsets, holds `set_party_role`, `set_custom_field` and `update_record`. The `tracking_lifecycle` toolset, which a deployment serves only when `T49_MCP_TOOLSETS` lists it, holds `stop_shipment_tracking`, `resume_shipment_tracking`, and `cancel_tracking_request`. Each write tool has a tier:
+Eight tools can change your account's data. `track_container` is in the default `core` toolset. The `operations` toolset, which is in the default toolsets, holds `set_party_role`, `set_custom_field`, `create_custom_field_definition` and `update_record`. The `tracking_lifecycle` toolset, which a deployment serves only when `T49_MCP_TOOLSETS` lists it, holds `stop_shipment_tracking`, `resume_shipment_tracking`, and `cancel_tracking_request`. Each write tool has a tier:
 
-- **Tier A** tools run in one call. Starting or resuming tracking consumes tracking quota and may incur pay-as-you-go charges. These additive tools explain that consequence in their descriptions; your client controls its permission UI.
+- **Tier A** tools run in one call. Starting or resuming tracking uses tracking quota: one free slot on a free or trial plan, or plan usage on a paid plan. Their descriptions tell the model to state that real cost from `whoami` and to treat the user's request as consent; your client controls its permission UI.
 
 - **Tier C** tools need your approval of a preview. They are marked destructive. `stop_shipment_tracking` and `cancel_tracking_request` ask on every call. `set_party_role` and `set_custom_field` change up to 50 records per call. They ask only when a record in the call would lose a party or a value. A call that only adds runs at once. `update_record` works the same way on one record: adding reference numbers or tags runs at once, and removing any asks first.
 
@@ -1150,6 +1184,28 @@ Identify delays and root causes in a container's journey.
 
 **Try this in Claude:**
 > "Using Terminal49, analyze delays for container CAIU1234567 and tell me what caused them."
+
+---
+
+## Skills reference
+
+Skills are step-by-step playbooks for longer jobs that combine several tools. Clients that support the [MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview), such as Claude and Claude Code, list them and load one only when a question needs it. Other clients do not see them, and every tool works the same either way.
+
+A skill only guides the AI. It grants no extra access, and a skill is listed only when every tool it calls is available on your connection.
+
+| Skill | What it does |
+|-------|--------------|
+| `container-tracking` | Finds, tracks, and investigates one container or shipment: which tools to use, what matters at each stage of the journey, and which risks to flag. |
+| `record-updates` | Changes a container's or shipment's parties, custom fields, reference numbers, or tags, and handles the server's confirmations. Needs the write tools, so read-only connections do not list it. |
+| `trade-intelligence` | Researches US ocean imports: what a company imports, who imports a product, and how ports, carriers, and origins are trending. |
+| `container-risk-triage` | Finds containers at risk of demurrage or detention charges, explains why (last free day, holds, fees), and ranks what to do first. |
+| `portfolio-status-report` | Builds a status report across all tracked containers, or one customer's: where they are, what arrives this week, what is ready for pickup, and what is at risk. |
+| `start-tracking-a-list` | Cleans a pasted or attached list of container, Bill of Lading (BOL), or booking numbers, skips numbers already tracked, states the tracking cost, then tracks the rest. Needs the write tools, so read-only connections do not list it. |
+
+Each skill is served at `skill://terminal49/<skill>/SKILL.md`. Claude Code runs a server skill as `/<server>:<skill>`, such as `/terminal49:container-tracking` when you named the server `terminal49`, or picks one when a question needs it.
+
+**Try this in Claude:**
+> "Using Terminal49, which containers are at risk of demurrage this week, and what should I do first?"
 
 ---
 

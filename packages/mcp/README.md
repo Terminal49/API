@@ -17,7 +17,7 @@
 
 ## 📦 What's Included
 
-### 🛠️ Tools (34 Available)
+### 🛠️ Tools (35 Available)
 
 The default toolsets, `core`, `documents`, `operations` and `trade`, serve these 32:
 
@@ -46,6 +46,7 @@ The default toolsets, `core`, `documents`, `operations` and `trade`, serve these
 | **`whoami`** | Identify the credential, its account, the features it can use, and the session's toolsets | Explains empty or unauthorized results |
 | **`set_party_role`** | Attach, replace, or detach a party (such as the drayage carrier) on up to 50 containers or shipments | C: asks before a record loses a party; add runs at once |
 | **`set_custom_field`** | Set or clear one of the account's custom fields on up to 50 containers or shipments | C: asks before overwriting or clearing a value; filling empty fields runs at once |
+| **`create_custom_field_definition`** | Create a container or shipment custom field on the account, with its enum options | A: only adds, runs at once |
 | **`update_record`** | Add or remove reference numbers on a container, shipment, or tracking request, and tags on a shipment | C: asks before removing a value; adding runs at once |
 | **`search_importers`** | Find US importers by name, by what they import, or both | Trade intelligence, per account |
 | **`get_importer_profile`** | One importer's totals, monthly series, ports, origins, carriers, and products | Trade intelligence, per account |
@@ -452,7 +453,7 @@ Signed URLs, such as the document download link that `get_document` returns, are
 
 ### Toolsets
 
-Each tool belongs to one toolset in `src/tools/registry.ts`: `core`, `documents`, `operations`, `tracking_lifecycle`, `documents_write`, `developer` or `trade`. `list_documents` and `get_document` are in `documents`. `set_party_role`, `set_custom_field` and `update_record` are in `operations`. `stop_shipment_tracking`, `resume_shipment_tracking` and `cancel_tracking_request` are in `tracking_lifecycle`, which no deployment serves until `T49_MCP_TOOLSETS` lists it. The trade intelligence tools are in `trade`. Every other tool today is in `core`. `documents_write` and `developer` have no tools yet. The default toolsets are `core`, `documents`, `operations` and `trade`. `whoami` reports the toolsets a session serves and whether it has write tools.
+Each tool belongs to one toolset in `src/tools/registry.ts`: `core`, `documents`, `operations`, `tracking_lifecycle`, `documents_write`, `developer` or `trade`. `list_documents` and `get_document` are in `documents`. `set_party_role`, `set_custom_field`, `create_custom_field_definition` and `update_record` are in `operations`. `stop_shipment_tracking`, `resume_shipment_tracking` and `cancel_tracking_request` are in `tracking_lifecycle`, which no deployment serves until `T49_MCP_TOOLSETS` lists it. The trade intelligence tools are in `trade`. Every other tool today is in `core`. `documents_write` and `developer` have no tools yet. The default toolsets are `core`, `documents`, `operations` and `trade`. `whoami` reports the toolsets a session serves and whether it has write tools.
 
 - `T49_MCP_TOOLSETS` lists the toolsets the server allows. stdio and the HTTP gateway both read it. An unknown name, or a value made only of commas, stops stdio with an error that names the variable. HTTP requests fail with a generic 500, and the gateway logs the cause.
 - The `X-T49-MCP-Toolsets` request header can only narrow that list. The server serves the toolsets that appear in both. An unknown name, or a value made only of commas, returns 400.
@@ -463,7 +464,7 @@ Each tool belongs to one toolset in `src/tools/registry.ts`: `core`, `documents`
 
 ### Confirming writes
 
-Clients own the permission UI. The server supplies write annotations, consequence descriptions and preview flows so clients and models can distinguish consequential actions even when routine tool calls are auto-approved. Additive does not mean free: `track_container` and `resume_shipment_tracking` consume tracking quota and may incur pay-as-you-go charges. Neither is marked destructive; their descriptions explain the cost consequence before acting.
+Clients own the permission UI. The server supplies write annotations, consequence descriptions and preview flows so clients and models can distinguish consequential actions even when routine tool calls are auto-approved. Additive does not mean free: `track_container` and `resume_shipment_tracking` use tracking quota. Neither is marked destructive; their descriptions tell the model to state the account's real cost from `whoami` (free slots left, or plan usage) and to treat the user's request as consent.
 
 State checks are best-effort reads, not atomic preconditions on the Terminal49 write. A concurrent edit after the check can still be overwritten, including a field classified as empty before another writer fills it. Preventing that race requires backend conditional writes.
 

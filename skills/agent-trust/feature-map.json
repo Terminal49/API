@@ -86,6 +86,10 @@
       "implementation": "packages/mcp/src/tools/get-document.ts"
     },
     {
+      "name": "create_custom_field_definition",
+      "implementation": "packages/mcp/src/tools/create-custom-field-definition.ts"
+    },
+    {
       "name": "stop_shipment_tracking",
       "implementation": "packages/mcp/src/tools/stop-shipment-tracking.ts"
     },

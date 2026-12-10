@@ -45,7 +45,7 @@ const DASHBOARD = {
       status: 'Available',
       pod_terminal: 'Fenix Marine',
       shipment: { bill_of_lading: 'MAEU999', shipping_line_scac: 'MAEU' },
-      holds: ['CUSTOMS'],
+      holds: ['CUSTOMS', 'CUSTOMS', 'CTF'],
     },
   ],
   page: { page: 1, page_size: 25, has_more: false },
@@ -139,6 +139,12 @@ describe('container dashboard view', () => {
     expect(document.querySelector('#rows tr')!.textContent).toContain(
       'MSCU1234567',
     );
+    // A hold type held twice is one chip with its count.
+    expect(
+      [...document.querySelectorAll('#rows tr .hold')].map(
+        (h) => h.textContent,
+      ),
+    ).toEqual(['CUSTOMS ×2', 'CTF']);
 
     // A tile re-runs the dashboard tool with its filter.
     document.querySelectorAll('.tile')[4].click();

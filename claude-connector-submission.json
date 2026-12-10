@@ -22,6 +22,7 @@
     "icon": "public/store-icons/terminal49-light.png",
     "icon_dark": "public/store-icons/terminal49-dark.png",
     "tool_names": [
+      "create_custom_field_definition",
       "get_container",
       "get_container_route",
       "get_document",

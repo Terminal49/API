@@ -402,11 +402,13 @@ describe('MCP server wiring', () => {
 
     expect(resources).toHaveLength(4);
     expect(resources).toContain('ui://terminal49/container-dashboard.html');
-    expect(resourceTemplates).toHaveLength(1);
+    expect(resourceTemplates).toHaveLength(2);
     expect(resources).toContain('terminal49://docs/milestone-glossary');
     expect(resources).toContain('terminal49://docs/mcp-query-guidance');
     expect(resources).toContain('terminal49://docs/list-display-columns');
     expect(resourceTemplates).toContain('container');
+    // The Skills extension serves SKILL.md files through one template.
+    expect(resourceTemplates).toContain('io.modelcontextprotocol/skills');
   });
 
   it('does not advertise intent, strips it from legacy read arguments and rejects it on writes', () => {
@@ -459,6 +461,11 @@ describe('MCP server wiring', () => {
         role: 'pickup_dray_carrier',
         party_id: id,
         action: 'add',
+      },
+      create_custom_field_definition: {
+        entity_type: 'container',
+        display_name: 'Team Motto',
+        data_type: 'short_text',
       },
       set_custom_field: {
         entity: 'container',
@@ -828,6 +835,33 @@ describe('MCP server wiring', () => {
     expect(result.content[0].text).toContain('could not be completed');
     expect(result.isError).toBe(true);
     expect(Object.hasOwn(result, 'structuredContent')).toBe(false);
+  });
+
+  it('search_container takes query or queries, and rejects both or neither as input errors', async () => {
+    search.mockResolvedValue({ data: [] });
+    const server = createTerminal49McpServer('token');
+    const searchTool = (server as any)._registeredTools.search_container;
+
+    const single = await searchTool.handler({ query: 'CAIU1234567' });
+    expect(single.isError).toBeFalsy();
+    expect(single.structuredContent.results).toBeUndefined();
+
+    const batch = await searchTool.handler({ queries: ['CAIU1234567', 'X1'] });
+    expect(batch.isError).toBeFalsy();
+    expect(batch.structuredContent.results.map((r: any) => r.match)).toEqual([
+      'not_found',
+      'not_found',
+    ]);
+
+    const both = await searchTool.handler({ query: 'A', queries: ['B'] });
+    expect(both.isError).toBe(true);
+    expect(both.content[0].text).toContain('Pass query or queries, not both.');
+
+    const neither = await searchTool.handler({});
+    expect(neither.isError).toBe(true);
+    expect(neither.content[0].text).toContain(
+      'Pass one identifier as query, or several as queries.',
+    );
   });
 
   it('captures handled tool errors when Sentry is initialized', async () => {

@@ -138,6 +138,19 @@ export const TOOL_REGISTRY = [
     },
   },
   readTool('list_custom_field_definitions', 'List Custom Field Definitions'),
+  // Adds a field and removes nothing, so it runs in one call.
+  {
+    name: 'create_custom_field_definition',
+    title: 'Create Custom Field Definition',
+    toolset: 'operations',
+    tier: 'A',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
+  },
   readTool('list_tracking_requests', 'List Tracking Requests'),
   readTool('get_tracking_request', 'Get Tracking Request'),
   readTool('list_documents', 'List Documents', 'documents'),

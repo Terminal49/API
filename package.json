@@ -25,16 +25,16 @@
     "test:security": "node --test tools/security/*.test.mjs && npm run test:fixtures --workspace @terminal49/sdk"
   },
   "devDependencies": {
-    "@oxlint/plugins": "1.88.0",
+    "@oxlint/plugins": "1.91.0",
     "@segment/analytics-next": "1.84.3",
     "@types/node": "^24.10.13",
     "jsdom": "30.1.3",
     "openapi-to-postmanv2": "6.4.0",
-    "vite-plus": "1.3.0"
+    "vite-plus": "1.5.1"
   },
   "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.3.0",
-    "vitest": "5.0.5",
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
+    "vitest": "5.1.0",
     "js-yaml@^4.0.0": "4.3.2",
     "yaml@^1.0.0": "1.10.3",
     "postman-collection": {
