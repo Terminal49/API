@@ -17,7 +17,7 @@
 
 ## 📦 What's Included
 
-### 🛠️ Tools (34 Available)
+### 🛠️ Tools (35 Available)
 
 The default toolsets, `core`, `documents`, `operations` and `trade`, serve these 32:
 

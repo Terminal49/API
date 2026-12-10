@@ -153,6 +153,15 @@ export async function executeContainerDashboard(
   return { summary: summarizeDashboard(dashboard, today), ...dashboard };
 }
 
+/** "other ×2/ctf" for ["other", "other", "ctf"]. */
+function uniqueHolds(holds: string[]): string {
+  const counts = new Map<string, number>();
+  for (const hold of holds) counts.set(hold, (counts.get(hold) ?? 0) + 1);
+  return [...counts]
+    .map(([hold, n]) => (n > 1 ? `${hold} ×${n}` : hold))
+    .join('/');
+}
+
 function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
@@ -206,7 +215,7 @@ export function summarizeDashboard(
         c.status,
         c.pod_terminal,
         c.pickup_lfd ? `LFD ${String(c.pickup_lfd).slice(0, 10)}` : null,
-        c.holds?.length ? `holds: ${c.holds.join('/')}` : null,
+        c.holds?.length ? `holds: ${uniqueHolds(c.holds)}` : null,
       ]
         .filter(Boolean)
         .join(' · '),

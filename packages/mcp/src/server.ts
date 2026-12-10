@@ -1924,7 +1924,7 @@ export function createTerminal49McpServer(
       {
         description:
           'Show the user an interactive container dashboard: tiles for active, on ship, at terminal, ready for pickup, needs attention and holds; ' +
-          'last free day and arrival calendars for the next three weeks; breakdowns by status, terminal, carrier and hold; and a sortable table of the first 25 containers with a detail panel and event timeline. ' +
+          'a last free day calendar for the next three weeks and arrivals at port over the last three weeks; breakdowns by status, terminal, carrier and hold; and a sortable table of the first 25 containers with a detail panel and event timeline. ' +
           'Use it when the user asks to see, show or open a dashboard, an overview of their containers, or a visual view of a set such as containers at risk or arrivals this week. Takes the same filters as list_containers, plus an optional title. ' +
           'Clients that support MCP Apps render the view, where the user can filter and open containers; other clients get the text summary. The result has summary, totals, breakdowns and containers. Do not restate the numbers unless asked; the user sees them.',
         inputSchema: z.preprocess(

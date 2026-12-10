@@ -330,6 +330,19 @@ td.wrap { white-space: normal; min-width: 140px; max-width: 220px; }
   };
 
   function el(id) { return document.getElementById(id); }
+  // One chip per hold type; a type held more than once shows its count.
+  function holdChips(names) {
+    var counts = {};
+    var order = [];
+    (names || []).forEach(function (name) {
+      if (!counts[name]) { counts[name] = 0; order.push(name); }
+      counts[name] += 1;
+    });
+    return order.map(function (name) {
+      return '<span class="hold">' + esc(name) + (counts[name] > 1 ? " \u00d7" + counts[name] : "") + "</span>";
+    }).join("");
+  }
+
   function esc(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -657,7 +670,7 @@ td.wrap { white-space: normal; min-width: 140px; max-width: 220px; }
         '<td class="wrap">' + esc(r.pod_terminal || "") + (s.shipping_line_scac ? '<div class="muted small">' + esc(s.shipping_line_scac) + "</div>" : "") + "</td>" +
         '<td class="c-eta">' + eta + "</td>" +
         "<td>" + (lfd ? shortDate(lfd) + lfdBadge : "") + "</td>" +
-        "<td>" + (r.holds || []).map(function (h) { return '<span class="hold">' + esc(h) + "</span>"; }).join("") +
+        "<td>" + holdChips(r.holds) +
         (feeTotal ? '<span class="badge warn">$' + fmt(Math.round(feeTotal)) + "</span>" : "") + "</td></tr>";
     }).join("") : '<tr><td colspan="6" class="empty">No containers match.</td></tr>';
     Array.prototype.forEach.call(el("rows").querySelectorAll("tr[data-id]"), function (tr) {
@@ -717,10 +730,9 @@ td.wrap { white-space: normal; min-width: 140px; max-width: 220px; }
     var sh = c.shipment || {};
     el("d-sub").textContent = [c.status, eq.length ? eq.length + "' " + (eq.type || "") : null, sh.shipping_line_name || sh.line].filter(Boolean).join(" · ");
     var urgency = dem.urgency === "overdue" ? '<span class="badge bad">overdue</span>' : dem.urgency === "imminent" ? '<span class="badge warn">soon</span>' : "";
-    var holds = (dem.holds_at_pod_terminal || []).map(function (h) {
-      var name = typeof h === "string" ? h : (h && (h.name || h.description)) || "hold";
-      return '<span class="hold">' + esc(name) + "</span>";
-    }).join("");
+    var holds = holdChips((dem.holds_at_pod_terminal || []).map(function (h) {
+      return typeof h === "string" ? h : (h && (h.name || h.description)) || "hold";
+    }));
     var html = "";
     html += kv([
       ["Status", '<span class="pill ' + statusClass(c.status) + '">' + esc(c.status) + "</span>"],
