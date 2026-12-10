@@ -59,7 +59,7 @@ Temporary reasons can become permanent when the `status` changes to `failed`:
 
 Some failures carry a `failed_reason_message`: a sentence you can show your users when `failed_reason` alone would mislead. It is `null` otherwise, and it is also sent in the `tracking_request.failed` webhook.
 
-Today it is set only for one kind of `duplicate`. The shipping line is still returning a journey of the container that a stopped shipment on your account already holds, usually because the container is being reused for a new move the shipping line has not published yet. `failed_reason` stays `duplicate`, and the message suggests what to do:
+Today it is set only for one kind of `duplicate`. The shipping line is still returning a journey of the container that a stopped shipment on your account already holds. This usually happens because the container is being reused for a new move that the shipping line has not published yet. `failed_reason` stays `duplicate`, and the message suggests what to do:
 
 ```json
 "failed_reason": "duplicate",
