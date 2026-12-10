@@ -12,7 +12,7 @@
 
 ### Microsoft 365 Copilot
 
-The [AskT49 app package](integrations/microsoft-365-copilot/README.md) connects
+The [Terminal49 MCP app package](integrations/microsoft-365-copilot/README.md) connects
 Microsoft 365 Copilot to the hosted MCP server using user OAuth. Its manifests
 and provisioning configuration ship independently of the MCP server.
 

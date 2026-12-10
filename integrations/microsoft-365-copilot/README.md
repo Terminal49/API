@@ -1,6 +1,6 @@
-# AskT49 for Microsoft 365 Copilot
+# Terminal49 MCP for Microsoft 365 Copilot
 
-Maintain and provision the AskT49 declarative agent for Microsoft 365 Copilot.
+Maintain and provision the Terminal49 MCP declarative agent for Microsoft 365 Copilot.
 Microsoft hosts the agent and calls `https://mcp.terminal49.com` using the user's
 OAuth connection. Tool definitions are discovered from the server at runtime.
 
@@ -51,7 +51,7 @@ upload enabled, and a Terminal49 account. Run commands from this directory.
    to the local environment. The final `oauth/update` step keeps an existing
    registration aligned, because `oauth/register` only creates new records.
 
-4. Open AskT49 in Microsoft 365 Copilot, connect your Terminal49 account, and ask
+4. Open Terminal49 MCP in Microsoft 365 Copilot, connect your Terminal49 account, and ask
    whether a shipping line is supported. Confirm a successful tool result in
    Copilot's developer diagnostics (`-developer on`).
 
@@ -78,12 +78,12 @@ mismatches during testing. Both registration and update steps use
 connect their own Terminal49 accounts. User OAuth consent, account authorization,
 and PKCE remain required. Preserve app and OAuth registration IDs for updates;
 `atk provision --env dev` updates existing registrations as well as new ones.
-The app's display name remains **AskT49**. Store submission is a separate Partner
+The app's display name is **Terminal49 MCP**; AskT49 is the Teams agent's name. Store submission is a separate Partner
 Center operation; provisioning does not publish a public listing.
 
 Initial OAuth and a carrier lookup passed in Copilot. Version 1.0.3 also passed
 dynamic discovery in a fresh chat using an existing connection: the carrier tool
-returned `200 OK` for Hapag-Lloyd / HLCU. Version 1.0.4 names the app AskT49.
+returned `200 OK` for Hapag-Lloyd / HLCU. Version 1.0.6 renames the app Terminal49 MCP.
 Before public submission, verify fresh-user cross-tenant dynamic sign-in, container and fleet
 queries, account isolation, expired-session reconnect, and declined write
 confirmation. Use demo records for writes. Agent instructions are guidance;
