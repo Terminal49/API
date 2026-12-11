@@ -44,8 +44,6 @@ interface ToolBase {
   title: string;
   toolset: Toolset;
   annotations: ToolAnnotations;
-  /** Ask the client to involve the user even for consequential additive writes. */
-  requiresUserInteraction?: boolean;
 }
 
 export type ToolDefinition =
@@ -76,7 +74,6 @@ export const TOOL_REGISTRY = [
   readTool('search_container', 'Search Containers'),
   {
     name: 'track_container',
-    requiresUserInteraction: true,
     title: 'Track Container',
     toolset: 'core',
     tier: 'A',
@@ -90,7 +87,6 @@ export const TOOL_REGISTRY = [
   readTool('identify_tracking_number', 'Identify Tracking Number'),
   readTool('get_container', 'Get Container Details'),
   readTool('get_shipment_details', 'Get Shipment Details'),
-  readTool('get_container_transport_events', 'Get Container Transport Events'),
   readTool('get_supported_shipping_lines', 'Get Supported Shipping Lines'),
   readTool('get_container_route', 'Get Container Route'),
   readTool('get_location', 'Get Location'),
@@ -141,6 +137,19 @@ export const TOOL_REGISTRY = [
     },
   },
   readTool('list_custom_field_definitions', 'List Custom Field Definitions'),
+  // Adds a field and removes nothing, so it runs in one call.
+  {
+    name: 'create_custom_field_definition',
+    title: 'Create Custom Field Definition',
+    toolset: 'operations',
+    tier: 'A',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
+  },
   readTool('list_tracking_requests', 'List Tracking Requests'),
   readTool('get_tracking_request', 'Get Tracking Request'),
   readTool('list_documents', 'List Documents', 'documents'),
@@ -160,7 +169,6 @@ export const TOOL_REGISTRY = [
   },
   {
     name: 'resume_shipment_tracking',
-    requiresUserInteraction: true,
     title: 'Resume Shipment Tracking',
     toolset: 'tracking_lifecycle',
     tier: 'A',

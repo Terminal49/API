@@ -22,10 +22,6 @@
       "implementation": "packages/mcp/src/tools/get-shipment-details.ts"
     },
     {
-      "name": "get_container_transport_events",
-      "implementation": "packages/mcp/src/tools/get-container-transport-events.ts"
-    },
-    {
       "name": "get_supported_shipping_lines",
       "implementation": "packages/mcp/src/tools/get-supported-shipping-lines.ts"
     },
@@ -84,6 +80,10 @@
     {
       "name": "get_document",
       "implementation": "packages/mcp/src/tools/get-document.ts"
+    },
+    {
+      "name": "create_custom_field_definition",
+      "implementation": "packages/mcp/src/tools/create-custom-field-definition.ts"
     },
     {
       "name": "stop_shipment_tracking",

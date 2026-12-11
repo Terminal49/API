@@ -381,7 +381,7 @@ describe('MCP server wiring', () => {
     expect(tools).toContain('track_container');
     expect(tools).toContain('get_container');
     expect(tools).toContain('get_shipment_details');
-    expect(tools).toContain('get_container_transport_events');
+    expect(tools).not.toContain('get_container_transport_events');
     expect(tools).toContain('get_supported_shipping_lines');
     expect(tools).toContain('get_container_route');
     expect(tools).toContain('summarize_containers');
@@ -401,11 +401,13 @@ describe('MCP server wiring', () => {
     expect(prompts).toContain('analyze-delays');
 
     expect(resources).toHaveLength(3);
-    expect(resourceTemplates).toHaveLength(1);
+    expect(resourceTemplates).toHaveLength(2);
     expect(resources).toContain('terminal49://docs/milestone-glossary');
     expect(resources).toContain('terminal49://docs/mcp-query-guidance');
     expect(resources).toContain('terminal49://docs/list-display-columns');
     expect(resourceTemplates).toContain('container');
+    // The Skills extension serves SKILL.md files through one template.
+    expect(resourceTemplates).toContain('io.modelcontextprotocol/skills');
   });
 
   it('does not advertise intent, strips it from legacy read arguments and rejects it on writes', () => {
@@ -421,7 +423,6 @@ describe('MCP server wiring', () => {
       identify_tracking_number: { number: 'CAIU1234567' },
       get_container: { id },
       get_shipment_details: { id },
-      get_container_transport_events: { id },
       get_supported_shipping_lines: { search: 'Maersk' },
       get_container_route: { id },
       get_location: { kind: 'port', id: 'USLAX' },
@@ -459,6 +460,11 @@ describe('MCP server wiring', () => {
         role: 'pickup_dray_carrier',
         party_id: id,
         action: 'add',
+      },
+      create_custom_field_definition: {
+        entity_type: 'container',
+        display_name: 'Team Motto',
+        data_type: 'short_text',
       },
       set_custom_field: {
         entity: 'container',
@@ -764,7 +770,6 @@ describe('MCP server wiring', () => {
       'track_container',
       'get_container',
       'get_shipment_details',
-      'get_container_transport_events',
       'get_supported_shipping_lines',
       'get_container_route',
       'list_shipments',
@@ -831,6 +836,33 @@ describe('MCP server wiring', () => {
     expect(Object.hasOwn(result, 'structuredContent')).toBe(false);
   });
 
+  it('search_container takes query or queries, and rejects both or neither as input errors', async () => {
+    search.mockResolvedValue({ data: [] });
+    const server = createTerminal49McpServer('token');
+    const searchTool = (server as any)._registeredTools.search_container;
+
+    const single = await searchTool.handler({ query: 'CAIU1234567' });
+    expect(single.isError).toBeFalsy();
+    expect(single.structuredContent.results).toBeUndefined();
+
+    const batch = await searchTool.handler({ queries: ['CAIU1234567', 'X1'] });
+    expect(batch.isError).toBeFalsy();
+    expect(batch.structuredContent.results.map((r: any) => r.match)).toEqual([
+      'not_found',
+      'not_found',
+    ]);
+
+    const both = await searchTool.handler({ query: 'A', queries: ['B'] });
+    expect(both.isError).toBe(true);
+    expect(both.content[0].text).toContain('Pass query or queries, not both.');
+
+    const neither = await searchTool.handler({});
+    expect(neither.isError).toBe(true);
+    expect(neither.content[0].text).toContain(
+      'Pass one identifier as query, or several as queries.',
+    );
+  });
+
   it('captures handled tool errors when Sentry is initialized', async () => {
     const Sentry = await import('@sentry/node');
     vi.mocked(Sentry.isInitialized).mockReturnValue(true);
@@ -846,7 +878,12 @@ describe('MCP server wiring', () => {
     const result = await searchTool.handler({ query: 'CAIU1234567' });
 
     expect(result.isError).toBe(true);
-    expect(Sentry.captureException).toHaveBeenCalledWith(expect.any(Error));
+    expect(Sentry.captureException).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({
+        tags: expect.objectContaining({ 'mcp.tool': 'search_container' }),
+      }),
+    );
     const captured = vi.mocked(Sentry.captureException).mock.calls[0]?.[0];
     expect(captured).toBeInstanceOf(Error);
     expect((captured as Error).message).not.toContain('internal.example');
@@ -986,6 +1023,8 @@ describe('MCP server wiring', () => {
         meta: { total: 42 },
         unsupportedFilters: [],
       },
+      // Full rows show the dashboard label in place of the status code.
+      expectedItem: { currentStatus: 'Available' },
     },
     {
       name: 'list_shipments',
@@ -1019,14 +1058,21 @@ describe('MCP server wiring', () => {
     },
   ])(
     '$name structured content validates with mapped list sidecars',
-    async ({ name, args, listMock, payload }) => {
+    async ({ name, args, listMock, payload, expectedItem }) => {
       listMock.mockResolvedValue(payload);
       const { client, handler } = await connectClientForToolCall();
 
       try {
         const result = await client.callTool({ name, arguments: args });
 
-        expect(result.structuredContent).toMatchObject(payload);
+        expect(result.structuredContent).toMatchObject(
+          expectedItem
+            ? {
+                ...payload,
+                items: [{ ...payload.items[0], ...expectedItem }],
+              }
+            : payload,
+        );
         expect(JSON.stringify(result)).not.toMatch(
           /_agent_steering|_response_contract|presentation_guidance|suggested_follow_ups|suggested_tools/,
         );

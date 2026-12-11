@@ -9491,7 +9491,7 @@
           }
         },
         "operationId": "get-containers-id-transport_events",
-        "description": "Get a list of past transport events (canonical) for a container. All data has been normalized across all carriers. These are a verified subset of the raw events may also be sent as Webhook Notifications to a webhook endpoint.\n\nThis does not provide any estimated future events. See `container/:id/raw_events` endpoint for that.  ",
+        "description": "Get a list of past transport events (canonical) for a container. All data has been normalized across all carriers. These are a verified subset of the raw events may also be sent as Webhook Notifications to a webhook endpoint.\n\nThis does not provide any estimated future events. See `container/:id/raw_events` endpoint for that.\n\nThe list includes events Terminal49 has withdrawn, with `invalidated_at` set. When an event corrects an earlier one, its `previous_version` relationship points to the withdrawn event.",
         "parameters": [
           {
             "schema": {
@@ -11535,6 +11535,26 @@
         "parameters": [
           {
             "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in": "query",
+            "name": "page[number]",
+            "description": "Page to return, starting at 1. Sending `page[number]` or `page[size]` turns on pagination. If you send only `page[number]`, pages hold 30 records.",
+            "example": 1
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in": "query",
+            "name": "page[size]",
+            "description": "Records per page. Sending `page[number]` or `page[size]` turns on pagination. Without either, the response holds every matching value.",
+            "example": 100
+          },
+          {
+            "schema": {
               "type": "string",
               "enum": [
                 "Shipment",
@@ -11577,6 +11597,9 @@
                         "$ref": "#/components/schemas/custom_field"
                       }
                     },
+                    "meta": {
+                      "$ref": "#/components/schemas/meta"
+                    },
                     "links": {
                       "$ref": "#/components/schemas/links"
                     }
@@ -11586,7 +11609,7 @@
             }
           }
         },
-        "description": "The list is not paginated. The API ignores `page[number]` and `page[size]` and returns every row, but still sends pagination `links`. Do not follow `links.next`."
+        "description": "Pagination is optional. Send `page[number]` or `page[size]` to page through the results, oldest value first. The response then includes `meta` and pagination `links`. If you send neither, the API returns every matching value in one response, with no `meta`. Ignore its `links` in that case. On accounts with many values, paginate or filter so each request stays fast."
       },
       "post": {
         "summary": "Create a custom field",
@@ -18435,6 +18458,12 @@
                 "description": "If the tracking request has failed, or is currently failing, the last reason we were unable to complete the request. `scac_auto_detect_failed` means `auto_detect_vocc_scac` was set but no supported carrier SCAC could be inferred from the request number. A request waiting for the carrier to publish the shipment or its containers has status `awaiting_manifest` and failed_reason null. Only older records carry the `awaiting_manifest` failed_reason value. `shipping_line_not_supported` means Terminal49 cannot track that shipping line. A request cancelled through `PATCH /tracking_requests/{id}/cancel` has status `cancelled` and failed_reason `Cancelled by user`.",
                 "nullable": true
               },
+              "failed_reason_message": {
+                "type": "string",
+                "nullable": true,
+                "description": "A sentence for your users when `failed_reason` alone would mislead. Null otherwise. Currently set only on a `failed` request with `failed_reason` `duplicate` whose carrier is still returning a journey that a stopped shipment on your account already holds. The container is usually being reused for a new move that the carrier has not published yet; `failed_reason` stays `duplicate`. The wording may change, so show it as text and branch on `failed_reason`, not on this message.",
+                "example": "COSCO is still returning data for a journey of this container that is already on your account. Try again once COSCO shows the new move, check that COSCO is the right shipping line, or track the bill of lading or booking number instead."
+              },
               "request_type": {
                 "type": "string",
                 "enum": [
@@ -18866,6 +18895,12 @@
                 ],
                 "example": "shipping_line",
                 "description": "The original source of the event data"
+              },
+              "invalidated_at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true,
+                "description": "When Terminal49 withdrew this event, for example because the carrier or terminal corrected it. `null` for a current event. The container transport events endpoint also returns withdrawn events; a webhook is only sent when an event is created, so this is always `null` in webhook payloads."
               }
             }
           },
@@ -18971,6 +19006,28 @@
                         "type": "string",
                         "enum": [
                           "container"
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "previous_version": {
+                "type": "object",
+                "description": "The transport event this one replaces. `data` is `null` for a new milestone. When `data` is set, this event corrects an earlier one you may already hold, for example with a different time, location, or vessel: replace the earlier event rather than treating this as a new milestone.",
+                "properties": {
+                  "data": {
+                    "type": "object",
+                    "nullable": true,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "transport_event"
                         ]
                       }
                     }
