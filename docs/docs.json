@@ -46,7 +46,6 @@
                   "api-docs/in-depth-guides/tracking-request-lifecycle",
                   "api-docs/in-depth-guides/container-statuses",
                   "api-docs/in-depth-guides/event-timestamps",
-                  "api-docs/in-depth-guides/holds-and-fees",
                   "api-docs/in-depth-guides/auto-detect-carrier",
                   "api-docs/useful-info/tracking-request-retrying",
                   "api-docs/useful-info/test-numbers"
@@ -70,15 +69,20 @@
                   "api-docs/webhooks/event-catalog",
                   "api-docs/webhooks/payloads",
                   "api-docs/useful-info/webhook-events-examples",
-                  {
-                    "group": "Use Cases",
-                    "pages": [
-                      "api-docs/webhooks/use-cases/eta-monitoring",
-                      "api-docs/webhooks/use-cases/lfd-alerts",
-                      "api-docs/webhooks/use-cases/milestone-tracking"
-                    ]
-                  },
                   "api-docs/webhooks/best-practices"
+                ]
+              },
+              {
+                "group": "Use Case Guides",
+                "icon": "lightbulb",
+                "pages": [
+                  "api-docs/in-depth-guides/holds-and-fees",
+                  "api-docs/webhooks/use-cases/lfd-alerts",
+                  "api-docs/in-depth-guides/rail-integration-guide",
+                  "api-docs/in-depth-guides/terminal49-map",
+                  "api-docs/in-depth-guides/routing",
+                  "api-docs/webhooks/use-cases/milestone-tracking",
+                  "api-docs/webhooks/use-cases/eta-monitoring"
                 ]
               },
               {
@@ -101,9 +105,6 @@
                 "group": "Integrations & Embeds",
                 "icon": "puzzle-piece",
                 "pages": [
-                  "api-docs/in-depth-guides/rail-integration-guide",
-                  "api-docs/in-depth-guides/routing",
-                  "api-docs/in-depth-guides/terminal49-map",
                   "api-docs/in-depth-guides/terminal49-widget",
                   "api-docs/in-depth-guides/dashboard-deep-linking",
                   "api-docs/in-depth-guides/excel-formula-reference"
