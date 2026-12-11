@@ -418,6 +418,7 @@ export const AUDIT_ENTITY_TYPES = [
   'shipment',
   'tracking_request',
   'document',
+  'custom_field_definition',
 ] as const;
 
 export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];

@@ -9491,7 +9491,7 @@
           }
         },
         "operationId": "get-containers-id-transport_events",
-        "description": "Get a list of past transport events (canonical) for a container. All data has been normalized across all carriers. These are a verified subset of the raw events may also be sent as Webhook Notifications to a webhook endpoint.\n\nThis does not provide any estimated future events. See `container/:id/raw_events` endpoint for that.  ",
+        "description": "Get a list of past transport events (canonical) for a container. All data has been normalized across all carriers. These are a verified subset of the raw events may also be sent as Webhook Notifications to a webhook endpoint.\n\nThis does not provide any estimated future events. See `container/:id/raw_events` endpoint for that.\n\nThe list includes events Terminal49 has withdrawn, with `invalidated_at` set. When an event corrects an earlier one, its `previous_version` relationship points to the withdrawn event.",
         "parameters": [
           {
             "schema": {
@@ -11535,6 +11535,26 @@
         "parameters": [
           {
             "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in": "query",
+            "name": "page[number]",
+            "description": "Page to return, starting at 1. Sending `page[number]` or `page[size]` turns on pagination. If you send only `page[number]`, pages hold 30 records.",
+            "example": 1
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in": "query",
+            "name": "page[size]",
+            "description": "Records per page. Sending `page[number]` or `page[size]` turns on pagination. Without either, the response holds every matching value.",
+            "example": 100
+          },
+          {
+            "schema": {
               "type": "string",
               "enum": [
                 "Shipment",
@@ -11577,6 +11597,9 @@
                         "$ref": "#/components/schemas/custom_field"
                       }
                     },
+                    "meta": {
+                      "$ref": "#/components/schemas/meta"
+                    },
                     "links": {
                       "$ref": "#/components/schemas/links"
                     }
@@ -11586,7 +11609,7 @@
             }
           }
         },
-        "description": "The list is not paginated. The API ignores `page[number]` and `page[size]` and returns every row, but still sends pagination `links`. Do not follow `links.next`."
+        "description": "Pagination is optional. Send `page[number]` or `page[size]` to page through the results, oldest value first. The response then includes `meta` and pagination `links`. If you send neither, the API returns every matching value in one response, with no `meta`. Ignore its `links` in that case. On accounts with many values, paginate or filter so each request stays fast."
       },
       "post": {
         "summary": "Create a custom field",
@@ -13775,7 +13798,7 @@
     "/documents/types": {
       "get": {
         "summary": "List document types",
-        "description": "Returns account-scoped allowed document types and labels.",
+        "description": "Returns every document type allowed for the authenticated account. Catalog-visible items also include a description and schema detail URL; option-only items contain just code and label. The response does not include a schema payload, field counts, or derived field paths.",
         "tags": [
           "Documents"
         ],
@@ -13790,19 +13813,124 @@
                     "document_types": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "code": {
-                            "type": "string"
-                          },
-                          "label": {
-                            "type": "string"
+                        "$ref": "#/components/schemas/document_type_list_item"
+                      }
+                    }
+                  },
+                  "required": [
+                    "document_types"
+                  ]
+                },
+                "examples": {
+                  "document_types": {
+                    "value": {
+                      "document_types": [
+                        {
+                          "code": "packing_list",
+                          "label": "Packing List",
+                          "description": "Itemized shipment contents with package counts, dimensions, weights, and marks.",
+                          "schema": {
+                            "id": "packing_list@2026-03-23",
+                            "version": "2026-03-23",
+                            "detail_url": "/v2/documents/types/packing_list"
                           }
                         },
-                        "required": [
-                          "code",
-                          "label"
-                        ]
+                        {
+                          "code": "unknown",
+                          "label": "Unknown"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/error"
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "errors": [
+                        {
+                          "detail": "invalid API token",
+                          "title": "Unauthorized"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "get-documents-types"
+      }
+    },
+    "/documents/types/{code}": {
+      "get": {
+        "summary": "Get a document type",
+        "description": "Returns one catalog-visible document type for the authenticated account and its sanitized extraction-field structure. Use this endpoint only for list items containing schema.detail_url; account-allowed option-only codes return 404. The schema payload is for rendering extraction fields; it is not the versioned schema used to validate document representation payloads.",
+        "tags": [
+          "Documents"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "description": "Document type code from the list response.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "packing_list"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "document_type": {
+                      "$ref": "#/components/schemas/document_type_detail"
+                    }
+                  },
+                  "required": [
+                    "document_type"
+                  ]
+                },
+                "examples": {
+                  "document_type": {
+                    "value": {
+                      "document_type": {
+                        "code": "packing_list",
+                        "label": "Packing List",
+                        "description": "Itemized shipment contents with package counts, dimensions, weights, and marks.",
+                        "schema": {
+                          "id": "packing_list@2026-03-23",
+                          "version": "2026-03-23",
+                          "format": "json_schema",
+                          "payload": {
+                            "type": "object",
+                            "properties": {}
+                          }
+                        }
                       }
                     }
                   }
@@ -13824,12 +13952,55 @@
                       }
                     }
                   }
+                },
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "errors": [
+                        {
+                          "detail": "invalid API token",
+                          "title": "Unauthorized"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/error"
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "document_type_not_found": {
+                    "summary": "Document type is not visible to the account",
+                    "value": {
+                      "errors": [
+                        {
+                          "status": "404",
+                          "title": "Not Found"
+                        }
+                      ]
+                    }
+                  }
                 }
               }
             }
           }
         },
-        "operationId": "get-documents-types"
+        "operationId": "get-documents-types-code"
       }
     },
     "/documents/{id}": {
@@ -17893,6 +18064,25 @@
         ],
         "x-examples": {}
       },
+      "user": {
+        "description": "Related JSON:API user resource. Returned attributes depend on the relationship and caller permissions.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "user"
+            ]
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
       "error": {
         "title": "Error model",
         "type": "object",
@@ -18267,6 +18457,12 @@
                 ],
                 "description": "If the tracking request has failed, or is currently failing, the last reason we were unable to complete the request. `scac_auto_detect_failed` means `auto_detect_vocc_scac` was set but no supported carrier SCAC could be inferred from the request number. A request waiting for the carrier to publish the shipment or its containers has status `awaiting_manifest` and failed_reason null. Only older records carry the `awaiting_manifest` failed_reason value. `shipping_line_not_supported` means Terminal49 cannot track that shipping line. A request cancelled through `PATCH /tracking_requests/{id}/cancel` has status `cancelled` and failed_reason `Cancelled by user`.",
                 "nullable": true
+              },
+              "failed_reason_message": {
+                "type": "string",
+                "nullable": true,
+                "description": "A sentence for your users when `failed_reason` alone would mislead. Null otherwise. Currently set only on a `failed` request with `failed_reason` `duplicate` whose carrier is still returning a journey that a stopped shipment on your account already holds. The container is usually being reused for a new move that the carrier has not published yet; `failed_reason` stays `duplicate`. The wording may change, so show it as text and branch on `failed_reason`, not on this message.",
+                "example": "COSCO is still returning data for a journey of this container that is already on your account. Try again once COSCO shows the new move, check that COSCO is the right shipping line, or track the bill of lading or booking number instead."
               },
               "request_type": {
                 "type": "string",
@@ -18699,6 +18895,12 @@
                 ],
                 "example": "shipping_line",
                 "description": "The original source of the event data"
+              },
+              "invalidated_at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true,
+                "description": "When Terminal49 withdrew this event, for example because the carrier or terminal corrected it. `null` for a current event. The container transport events endpoint also returns withdrawn events; a webhook is only sent when an event is created, so this is always `null` in webhook payloads."
               }
             }
           },
@@ -18804,6 +19006,28 @@
                         "type": "string",
                         "enum": [
                           "container"
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "previous_version": {
+                "type": "object",
+                "description": "The transport event this one replaces. `data` is `null` for a new milestone. When `data` is set, this event corrects an earlier one you may already hold, for example with a different time, location, or vessel: replace the earlier event rather than treating this as a new milestone.",
+                "properties": {
+                  "data": {
+                    "type": "object",
+                    "nullable": true,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "transport_event"
                         ]
                       }
                     }
@@ -20781,7 +21005,7 @@
               "schema_payload": {
                 "type": "object",
                 "additionalProperties": true,
-                "description": "JSON Schema payload used to validate and describe extracted fields."
+                "description": "Versioned JSON Schema used to validate document_representation.payload. This is not the sanitized extraction-field structure returned by GET /documents/types/{code}."
               },
               "created_at": {
                 "type": "string",
@@ -21306,24 +21530,181 @@
           }
         }
       },
-      "user": {
-        "description": "Related JSON:API user resource. Returned attributes depend on the relationship and caller permissions.",
+      "document_type_list_item": {
+        "title": "Document type",
         "type": "object",
+        "description": "One document type allowed for the authenticated account. Public catalog metadata is present when a schema detail view is available.",
         "properties": {
-          "id": {
-            "type": "string"
-          },
-          "type": {
+          "code": {
             "type": "string",
-            "enum": [
-              "user"
+            "description": "Stable document type code."
+          },
+          "label": {
+            "type": "string",
+            "description": "Human-readable document type label."
+          },
+          "description": {
+            "type": "string",
+            "description": "Public description of the document type."
+          },
+          "schema": {
+            "type": "object",
+            "description": "Metadata for the extraction-field structure available from the detail endpoint.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Fully qualified extraction schema ID.",
+                "example": "packing_list@2026-03-23"
+              },
+              "version": {
+                "type": "string",
+                "description": "Extraction schema version.",
+                "example": "2026-03-23"
+              },
+              "detail_url": {
+                "type": "string",
+                "description": "Relative URL for the document type detail endpoint.",
+                "example": "/v2/documents/types/packing_list"
+              }
+            },
+            "required": [
+              "id",
+              "version",
+              "detail_url"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "label"
+        ]
+      },
+      "sanitized_extraction_schema": {
+        "title": "Sanitized extraction-field schema",
+        "type": "object",
+        "description": "Recursive public-safe JSON Schema projection for rendering extraction fields. It includes only the structural keys retained by the sanitizer; internal extensions, prompts, instructions, titles, and descriptions are omitted.",
+        "additionalProperties": false,
+        "example": {
+          "type": "object",
+          "properties": {
+            "bill_of_lading_number": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "properties": {
+          "type": {
+            "description": "JSON Schema field type. It can be a string or an array of strings, such as [\"string\", \"null\"] for nullable fields.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
             ]
           },
-          "attributes": {
+          "format": {
+            "type": "string",
+            "description": "JSON Schema format, when available."
+          },
+          "enum": {
+            "type": "array",
+            "description": "Allowed field values, when available.",
+            "items": {}
+          },
+          "properties": {
             "type": "object",
-            "additionalProperties": true
+            "description": "Nested object fields keyed by property name.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/sanitized_extraction_schema"
+            }
+          },
+          "items": {
+            "description": "Array item schema or tuple of item schemas.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/sanitized_extraction_schema"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/sanitized_extraction_schema"
+                }
+              }
+            ]
+          },
+          "required": {
+            "type": "array",
+            "description": "Required property names for an object field.",
+            "items": {
+              "type": "string"
+            }
           }
         }
+      },
+      "document_type_detail": {
+        "title": "Document type detail",
+        "type": "object",
+        "description": "One public catalog item and its sanitized extraction-field structure.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable document type code."
+          },
+          "label": {
+            "type": "string",
+            "description": "Human-readable document type label."
+          },
+          "description": {
+            "type": "string",
+            "description": "Public description of the document type."
+          },
+          "schema": {
+            "type": "object",
+            "description": "Sanitized extraction-field schema metadata and structure.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Fully qualified extraction schema ID.",
+                "example": "packing_list@2026-03-23"
+              },
+              "version": {
+                "type": "string",
+                "description": "Extraction schema version.",
+                "example": "2026-03-23"
+              },
+              "format": {
+                "type": "string",
+                "enum": [
+                  "json_schema"
+                ],
+                "description": "Format of the extraction-field structure."
+              },
+              "payload": {
+                "$ref": "#/components/schemas/sanitized_extraction_schema"
+              }
+            },
+            "required": [
+              "id",
+              "version",
+              "format",
+              "payload"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "description",
+          "schema"
+        ]
       },
       "container_created_event": {
         "title": "container_created_event",

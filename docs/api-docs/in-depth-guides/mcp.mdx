@@ -52,7 +52,7 @@ Before you begin, make sure you have:
 **Authentication**: OAuth 2.1 (recommended) or API key.
 
 - **OAuth 2.1** – no API key needed. Add `https://mcp.terminal49.com` to your client; it discovers the authorization server (`https://auth.terminal49.com`) via protected resource metadata, registers itself with Dynamic Client Registration, and opens your browser so you can sign in with your Terminal49 credentials. Tokens are stored and refreshed by the client.
-- **API key** – for clients that can't run a browser OAuth flow, pass `Authorization: Token YOUR_API_KEY`. Use the `Token` scheme for API keys; the `Bearer` scheme is used for OAuth access tokens, which OAuth clients obtain automatically.
+- **API key** – for clients that can't run a browser OAuth flow, pass `Authorization: Token YOUR_API_KEY`. Use the `Token` scheme for API keys. OAuth clients use the `Bearer` scheme for OAuth access tokens, which they obtain automatically.
 
 Only the [local stdio server](#local-stdio-development) reads the `T49_API_TOKEN` environment variable instead of a header.
 
@@ -189,6 +189,8 @@ Need test container numbers? See [Test Numbers](/api-docs/useful-info/test-numbe
 |---------|--------------|------------|
 | "Cannot connect to MCP server" | Wrong URL or config path | Confirm URL is `https://mcp.terminal49.com` and config file path matches your OS |
 | `401 Unauthorized` | Expired OAuth session, or missing/invalid API key | Disconnect and reconnect the connector to re-run the OAuth sign-in. If using an API key, create a new one in the [developer portal](https://app.terminal49.com/developers/api-keys) and ensure the `Authorization: Token YOUR_API_KEY` header is set |
+| `403 Forbidden` with code `billing_access_restricted` | Terminal49 paused access for the account because of a billing issue | Ask an account manager to resolve it in [billing settings](https://app.terminal49.com/settings/billing), then retry |
+| `403 Forbidden` with code `account_onboarding_incomplete` | The Terminal49 account has not finished setup | Sign in at [app.terminal49.com](https://app.terminal49.com) to complete account onboarding, then retry |
 | `429 Too Many Requests` | Rate limit exceeded | See [Rate Limiting](/api-docs/in-depth-guides/rate-limiting); use webhooks instead of polling |
 | Tools list is empty | Config not loaded | Restart Claude/Cursor; check MCP inspector for errors |
 | "Tool not found" | Typo in tool name | Use exact names: `search_container`, `get_container`, etc. |
@@ -215,12 +217,11 @@ printf '%s\n' \
 
 | Tool | Description | Parameters |
 |------|-------------|------------|
-| `search_container` | Find containers by number, BL, booking, or ref | `query: string` |
+| `search_container` | Find containers by number, BL, booking, or ref, one identifier or a list in one call | `query?: string` or `queries?: string[]` (up to 50); pass one of them |
 | `track_container` | Start tracking a container | `number`, `numberType?`, `scac?`, `refNumbers?` |
 | `identify_tracking_number` | Predict a number's type and carrier, and check whether it is already tracked, without tracking it | `number: string` |
 | `get_container` | Get container with optional includes | `id: uuid`, `include?: ['shipment', 'pod_terminal', 'transport_events', 'custom_fields', 'party_roles']` |
 | `get_shipment_details` | Get shipment and containers | `id: uuid`, `include_containers?: boolean`, `include_custom_fields?: boolean`, `include_party_roles?: boolean` |
-| `get_container_transport_events` | Get event timeline | `id: uuid` |
 | `get_supported_shipping_lines` | List carriers with SCAC codes | `search?: string` |
 | `get_container_route` | Get ports in route order with ETAs and the current vessel (paid feature) | `id: uuid` |
 | `get_location` | Get a port, terminal, or metro area | `kind` (`port`, `terminal`, or `metro_area`), `id` (UUID, or a UN/LOCODE for a port or metro area) |
@@ -234,10 +235,10 @@ printf '%s\n' \
 | `get_tracking_request` | Get one tracking request's status, failure reason, and shipment | `id: uuid`, `include_custom_fields?: boolean` |
 | `list_documents` | Find documents such as Bills of Lading and arrival notices; rows never include extracted data or file links | `filename?`, `reference?`, `document_types?`, `sort?`, `page?`, `page_size?`, `include_types?: boolean` |
 | `get_document` | Get one document, with opt-in extracted data and source email (both labeled untrusted) and a download link returned as a `resource_link` | `id: uuid`, `include_extracted_data?: boolean`, `include_source_email?: boolean`, `include_download_url?: boolean` |
-| `search_docs` | Search the public Terminal49 documentation | `query: string`, `limit?` (1-10, default 5) |
+| `search_docs` | Search the public Terminal49 documentation and Help Center | `query: string`, `limit?` (1-10, default 5) |
 | `whoami` | Identify the credential, its account, available features, and the session's toolsets | none |
 
-The `operations` toolset adds `set_party_role` and `set_custom_field` and is in the default toolsets. Send `X-T49-MCP-Toolsets: core,documents,trade` to leave them out. The `tracking_lifecycle` toolset adds `stop_shipment_tracking`, `resume_shipment_tracking` and `cancel_tracking_request`; a deployment serves it only when `T49_MCP_TOOLSETS` lists it.
+The `operations` toolset adds `set_party_role`, `set_custom_field` and `create_custom_field_definition` and is in the default toolsets. Send `X-T49-MCP-Toolsets: core,documents,trade` to leave them out. The `tracking_lifecycle` toolset adds `stop_shipment_tracking`, `resume_shipment_tracking` and `cancel_tracking_request`; a deployment serves it only when `T49_MCP_TOOLSETS` lists it.
 
 | Tool | Description | Parameters |
 |------|-------------|------------|
@@ -246,6 +247,7 @@ The `operations` toolset adds `set_party_role` and `set_custom_field` and is in 
 | `cancel_tracking_request` | Cancel a pending tracking request. Asks you to approve a preview first. It cannot be undone. | `tracking_request_id: uuid`, `confirmation_token?: string` |
 | `set_party_role` | Attach, replace, or detach a party on up to 50 containers or shipments. `add` runs at once; `remove`, and a `replace` that detaches another party, ask you to approve a preview of every record that changes. | `container_ids?` or `shipment_ids?` (1 to 50), `role`, `party_id: uuid`, `action` (`add`, `replace`, or `remove`), `confirmation_token?: string` |
 | `set_custom_field` | Set or clear a custom field on up to 50 containers or shipments. Filling empty fields runs at once; overwriting or clearing a value asks you to approve a preview of every record that changes. | `entity` (`container` or `shipment`), `ids` (1 to 50), `api_slug`, `value` (string, number, boolean, string array, or `null` to clear), `confirmation_token?: string` |
+| `create_custom_field_definition` | Create a custom field for containers or shipments on your account. It only adds, so it runs at once. | `entity_type` (`container` or `shipment`), `display_name`, `api_slug?` (defaults to `display_name` in snake_case, e.g. `team_motto`), `data_type` (`short_text`, `number`, `date`, `datetime`, `boolean`, `enum`, `enum_multi`), `options?: string[]` (enum types only), `description?` |
 
 See [Write tools](/mcp/home#write-tools) for how you approve a preview, in a client that asks you directly or with a confirmation token.
 
