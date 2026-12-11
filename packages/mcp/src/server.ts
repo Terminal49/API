@@ -26,16 +26,18 @@ import {
   executeTrackContainer,
   TrackContainerError,
 } from './tools/track-container.js';
-import { executeSearchContainer } from './tools/search-container.js';
+import {
+  executeSearchContainer,
+  executeSearchContainers,
+  MAX_BATCH_CONTAINER_NUMBERS,
+  MAX_BATCH_DETAIL_FETCHES,
+  MAX_BATCH_QUERIES,
+} from './tools/search-container.js';
+import { httpStatus, ToolInputError } from './tools/soft-results.js';
 import {
   executeGetShipmentDetails,
   shipmentDetailsSchema,
 } from './tools/get-shipment-details.js';
-import {
-  executeGetContainerTransportEvents,
-  getContainerTransportEventsTool,
-  transportEventsSchema,
-} from './tools/get-container-transport-events.js';
 import { executeGetSupportedShippingLines } from './tools/get-supported-shipping-lines.js';
 import {
   routeSummaryOrSoftErrorSchema,
@@ -99,6 +101,11 @@ import {
   listCustomFieldDefinitionsInputSchema,
   listCustomFieldDefinitionsOutputSchema,
 } from './tools/list-custom-field-definitions.js';
+import {
+  createCustomFieldDefinitionInputSchema,
+  createCustomFieldDefinitionOutputSchema,
+  executeCreateCustomFieldDefinition,
+} from './tools/create-custom-field-definition.js';
 import {
   executeListDocuments,
   listDocumentsInputSchema,
@@ -204,6 +211,7 @@ import {
 import { logMcpEvent } from './logging.js';
 import { resolveToolSelection } from './toolsets.js';
 import { buildServerInstructions } from './instructions.js';
+import { attachSkills } from './skills/index.js';
 
 type TextContent = {
   type: 'text';
@@ -415,17 +423,15 @@ function stripResponseSteering(
   path: (string | number)[] = [],
   toolName?: string,
 ): unknown {
-  // Only reported values at these tool-owned paths are opaque data.
+  // Only reported values at this tool-owned path are opaque data.
   // Keep steering cleanup everywhere else, including MCP-owned metadata.
   if (
-    path.length === 3 &&
-    path[2] === 'value' &&
-    ((toolName === 'get_container_transport_events' &&
-      path[0] === 'timeline' &&
-      typeof path[1] === 'number') ||
-      (toolName === 'get_container' &&
-        path[0] === 'events' &&
-        path[1] === 'latest_event'))
+    toolName === 'get_container' &&
+    path.length === 4 &&
+    path[0] === 'events' &&
+    path[1] === 'timeline' &&
+    typeof path[2] === 'number' &&
+    path[3] === 'value'
   )
     return value;
   // Labeled untrusted already, so dropping keys would only hide what the
@@ -1004,8 +1010,50 @@ const CONFIRMED_WRITE_CLAUSE: Record<ConfirmationScope, string> = {
 const APPROVAL_CHANNELS =
   'On a client that can ask the user (form elicitation), the client shows the user the preview and asks them to confirm, and the tool writes only on their yes; never pass confirmation_token there. On any other client, the first call returns the preview with a confirmation_token: show the preview to the user, and call again with the same arguments and the token only after the user approves it in this turn.';
 
+/**
+ * Terminal49 answers with these statuses when the caller's input or the
+ * caller's own credential is at fault: invalid or expired key, no access, no
+ * such record, invalid input. 408 and 429 are absent on purpose: they are
+ * about load, not the caller.
+ */
+const CALLER_ERROR_STATUSES: ReadonlySet<number> = new Set([
+  400, 401, 403, 404, 409, 410, 422,
+]);
+
+/**
+ * Whether a tool failure is the caller's to fix, and so stays out of Sentry.
+ * The tool still returns it as a tool error and the operator log records it;
+ * Sentry is for faults the server can fix.
+ *
+ * A 401 counts as the caller's only when the caller supplied the credential
+ * Terminal49 rejected. The gateway itself resolves a `user` credential (a
+ * WorkOS grant) and configures a `shared_token`, so a 401 for either means
+ * the gateway and the API disagree about a credential, which is a fault.
+ */
+function isCallerError(
+  error: unknown,
+  credentialType: McpCredentialType,
+): boolean {
+  if (
+    error instanceof ContainerCheckDigitError ||
+    error instanceof TrackContainerError ||
+    error instanceof ToolInputError
+  ) {
+    return true;
+  }
+  // The SDK's HTTP errors carry the response status; an error with none
+  // (network, timeout, a bug) never reached a Terminal49 answer.
+  const status = httpStatus(error);
+  if (status === undefined || !CALLER_ERROR_STATUSES.has(status)) return false;
+  if (status === 401) {
+    return credentialType === 'api_key' || credentialType === 'agent';
+  }
+  return true;
+}
+
 function wrapTool<TArgs>(
   toolName: string,
+  credentialType: McpCredentialType,
   handler: (args: TArgs, ctx: ServerContext) => Promise<unknown>,
   buildResourceLinks?: (result: unknown, args: TArgs) => ResourceLinkContent[],
 ): (
@@ -1047,12 +1095,8 @@ function wrapTool<TArgs>(
       };
     } catch (error) {
       const err = error as Error;
-      const isExpectedTrackingError =
-        toolName === 'track_container' &&
-        (error instanceof ContainerCheckDigitError ||
-          error instanceof TrackContainerError);
-      if (!isExpectedTrackingError) {
-        captureMcpException(error);
+      if (!isCallerError(error, credentialType)) {
+        captureMcpException(error, { tool: toolName, credentialType });
         await flushMcpEvents();
       }
       // Log the real error for operators; never echo internal messages (which
@@ -1155,7 +1199,6 @@ function formatToolError(
   if (err.name === 'NotFoundError' || err.status === 404) {
     switch (toolName) {
       case 'get_container':
-      case 'get_container_transport_events':
         return `No container found with id ${id ?? '(missing)'}.`;
       case 'get_shipment_details':
         return `No shipment found with id ${id ?? '(missing)'}.`;
@@ -1351,7 +1394,6 @@ export function createTerminal49McpServer(
       buildResourceLinks?: (result: unknown) => ResourceLinkContent[],
     ): ToolRegistrar =>
     (definition) => {
-      const confirmed = definition.tier === 'C';
       server.registerTool(
         definition.name,
         {
@@ -1363,17 +1405,13 @@ export function createTerminal49McpServer(
           annotations: definition.annotations,
           inputSchema: spec.inputSchema,
           outputSchema: spec.outputSchema,
-          // Claude Code shows the permission prompt on every call of a tool
-          // with this key, whatever the permission mode.
-          ...((confirmed || definition.requiresUserInteraction) && {
-            _meta: { 'anthropic/requiresUserInteraction': true },
-          }),
         },
         // SAFETY: the callback takes the parsed output of `spec.inputSchema`,
         // which is what ToolCallback<InputArgs> resolves to. TypeScript cannot
         // resolve that conditional type while InputArgs is still generic.
         wrapTool(
           definition.name,
+          session.credentialType,
           (args: StandardSchemaWithJSON.InferOutput<InputArgs>, ctx) =>
             handler(
               args,
@@ -1409,16 +1447,26 @@ export function createTerminal49McpServer(
           'Search for containers, shipments, and tracking information by container number, ' +
           'booking number, bill of lading, or reference number. Returns matching private-account containers, shipments, and tracking requests. Only a request whose tracking was stopped (status tracking_stopped) carries shipment_id. Succeeded requests appear as their container or shipment, and a request whose number matches a returned shipment is omitted. ' +
           'Use get_container or get_shipment_details with a returned UUID for a detailed snapshot. ' +
-          'Pass exactly one identifier, never a user message or conversation history. ' +
-          'Examples: CAIU2885402, MAEU123456789, or a customer reference number. The result has containers (id, container_number, status, shipping_line, terminals), shipments (id, ref_numbers, shipping_line, container_count), tracking_requests (id, request_number, status, failed_reason, scac), and total_results.',
+          'Pass one identifier as query, never a user message or conversation history. ' +
+          'Examples: CAIU2885402, MAEU123456789, or a customer reference number. The result has containers (id, container_number, status when known, shipping_line, terminals), shipments (id, ref_numbers, shipping_line, container_count), tracking_requests (id, request_number, status of the request, failed_reason, scac), and total_results. A container status is the dashboard label, such as At Terminal; use get_container when it is missing. ' +
+          `For two or more identifiers, pass them all in one call as queries (up to ${MAX_BATCH_QUERIES}) instead of calling once per identifier. Case and spaces are ignored. A batch returns results: one row per input, in order and including repeats, with match: exact when a result's number equals the input (container, shipment number, BL, booking, user-provided MBL or booking, reference, or tracking request); partial when a result contains the identifier but none equals it; not_found; or error when that input's search failed, with error saying why. Exact rows carry shipments with bill_of_lading, ref_numbers, container_numbers (first ${MAX_BATCH_CONTAINER_NUMBERS}), container_count and port_of_discharge (name, terminal, eta, ata, timezone), so no get_shipment_details call is needed for POD or ETA; an exact container match includes the shipment carrying it. Partial rows list shipment ids and numbers only. A failed lookup never fails the batch: failed counts error rows, a row whose shipment details failed to load names them in error, and details_skipped lists shipments past the per-call limit of ${MAX_BATCH_DETAIL_FETCHES} detail fetches (use get_shipment_details for those).`,
         inputSchema: z.object({
           query: z
             .string()
             .trim()
             .min(1)
             .max(128)
+            .optional()
             .describe(
-              'One container number, booking number, Bill of Lading number, or customer reference. Identifier only; never pass conversation text, a user message, or full history.',
+              'One container number, booking number, Bill of Lading number, or customer reference. Identifier only; never pass conversation text, a user message, or full history. Pass query or queries, not both.',
+            ),
+          queries: z
+            .array(z.string().trim().min(1).max(128))
+            .min(1)
+            .max(MAX_BATCH_QUERIES)
+            .optional()
+            .describe(
+              'Several identifiers (container, booking, Bill of Lading, or reference numbers), one per entry, resolved in one call.',
             ),
         }),
         outputSchema: z.object({
@@ -1426,7 +1474,12 @@ export function createTerminal49McpServer(
             z.object({
               id: z.string(),
               container_number: z.string(),
-              status: z.string(),
+              status: z
+                .string()
+                .optional()
+                .describe(
+                  'Container status as the dashboard shows it, such as At Terminal.',
+                ),
               shipping_line: z.string(),
               pod_terminal: z.string().optional(),
               pol_terminal: z.string().optional(),
@@ -1437,6 +1490,7 @@ export function createTerminal49McpServer(
           shipments: z.array(
             z.object({
               id: z.string(),
+              bill_of_lading: z.string().optional(),
               ref_numbers: z.array(z.string()),
               shipping_line: z.string(),
               container_count: z.number(),
@@ -1446,22 +1500,81 @@ export function createTerminal49McpServer(
             z.object({
               id: z.string(),
               request_number: z.string(),
-              status: z.string(),
+              status: z
+                .string()
+                .describe(
+                  'Tracking request status, such as pending or failed. Not a container status.',
+                ),
               failed_reason: z.string().optional(),
               scac: z.string().optional(),
               shipment_id: z.string().optional(),
             }),
           ),
           total_results: z.number(),
+          failed: z.number().optional(),
+          results: z
+            .array(
+              z.object({
+                query: z.string(),
+                match: z.enum(['exact', 'partial', 'not_found', 'error']),
+                error: z.string().optional(),
+                containers: z.array(z.record(z.string(), z.unknown())),
+                shipments: z.array(
+                  z.object({
+                    id: z.string(),
+                    bill_of_lading: z.string().nullable().optional(),
+                    ref_numbers: z.array(z.string()),
+                    shipping_line: z.string(),
+                    container_numbers: z.array(z.string()).optional(),
+                    container_count: z.number(),
+                    port_of_discharge: z
+                      .object({
+                        name: z.string().nullable(),
+                        locode: z.string().nullable(),
+                        terminal: z.string().nullable(),
+                        eta: z.string().nullable(),
+                        ata: z.string().nullable(),
+                        timezone: z.string().nullable(),
+                      })
+                      .optional()
+                      .describe('Exact rows with loaded details only.'),
+                  }),
+                ),
+                tracking_requests: z.array(z.record(z.string(), z.unknown())),
+                details_skipped: z.array(z.string()).optional(),
+              }),
+            )
+            .optional()
+            .describe('Batch calls only: one row per input identifier.'),
         }),
       },
-      async ({ query }) => executeSearchContainer({ query }, client),
+      async ({ query, queries }) => {
+        if (queries && query) {
+          throw new ToolInputError('Pass query or queries, not both.');
+        }
+        if (queries) {
+          const batch = await executeSearchContainers({ queries }, client);
+          return {
+            containers: [],
+            shipments: [],
+            tracking_requests: [],
+            ...batch,
+          };
+        }
+        if (!query) {
+          throw new ToolInputError(
+            'Pass one identifier as query, or several as queries.',
+          );
+        }
+        return executeSearchContainer({ query }, client);
+      },
     ),
     track_container: tool(
       {
         description:
           'Track a container, bill of lading, or booking number. ' +
-          'Starting tracking consumes tracking quota and may incur pay-as-you-go charges. Explain this consequence before acting; never start tracking merely to answer a lookup question. ' +
+          'Never start tracking merely to answer a lookup question. ' +
+          "Tracking uses tracking quota; whoami's account.tracking_slots gives the real cost: on a free or trial plan, tracking uses 1 of the remaining slots and is not charged; with no slots left, the request is refused until a pending request is cancelled or the plan is upgraded; on a paid plan (tracking_slots null), it counts toward the plan's usage. State that real cost, never a generic warning. The user's request to track is their consent: do not ask again before acting. " +
           'Adds a tracking request to the account, so call this only when the user asks to track or add a number; to look a number up, use search_container, which only reads the account. ' +
           "If the number matches a container that is still being tracked, returns that container's details; " +
           'if it matches an in-progress tracking request, returns that request. ' +
@@ -1574,9 +1687,9 @@ export function createTerminal49McpServer(
       {
         description:
           'Get container information with flexible data loading. Returns core container data (status, location, equipment, dates) ' +
-          'plus optional shipment, terminal, or transport-event data. Transport events are excluded by default to keep snapshots compact. ' +
-          'Call get_container_transport_events for the complete milestone timeline. ' +
-          'The result has status and status_source, equipment, location (current location, availability, POD arrival and discharge times), demurrage (last free days, fees, holds, urgency, days_until_lfd), rail, and the shipment, pod_terminal, custom_fields, party_roles, or events you asked for.',
+          'plus its shipment, terminal and every transport event (events.timeline), so one call answers status, ETA and history questions. ' +
+          'Carriers report several ETAs: the current one is the estimate with the latest reported_at, not the latest date. ' +
+          'The result has status (as the dashboard shows it, such as At Terminal) and status_source, equipment, location (current location, availability, POD arrival and discharge times), demurrage (last free days, fees, holds, urgency, days_until_lfd), rail, shipment, pod_terminal, events (count, rail_events_count, timeline), and the custom_fields or party_roles you asked for.',
         inputSchema: z.object({
           id: z
             .string()
@@ -1597,11 +1710,8 @@ export function createTerminal49McpServer(
             .optional()
             .default(['shipment'])
             .describe(
-              'Related data to load with the container; shipment alone covers most questions. ' +
-                '• shipment: Routing, BOL, line, ref numbers (lightweight, always useful) ' +
-                '• pod_terminal: Terminal name, location, availability (lightweight, needed for demurrage questions) ' +
-                '• transport_events: Active event summary (count, rail event count, and latest event); use get_container_transport_events for the full timeline ' +
-                '• custom_fields: Account-defined fields such as PO number or project manager (lightweight; needs a signed-in user, not an API key) ' +
+              'Extra data to load. Shipment, POD terminal and transport events are always loaded, so listing them changes nothing. ' +
+                '• custom_fields: Account-defined fields such as PO number or project manager (needs a signed-in user, not an API key) ' +
                 '• party_roles: Companies assigned to this container by role (customer, shipper, consignee, pickup_dray_carrier, ...), each with its party role id',
             ),
         }),
@@ -1647,21 +1757,6 @@ export function createTerminal49McpServer(
         outputSchema: shipmentDetailsSchema,
       },
       async (args) => executeGetShipmentDetails(args, client),
-    ),
-    get_container_transport_events: tool(
-      {
-        description: getContainerTransportEventsTool.description,
-        inputSchema: z.object({
-          id: z
-            .string()
-            .uuid()
-            .describe(
-              'Terminal49 container ID, from search_container or list_containers.',
-            ),
-        }),
-        outputSchema: transportEventsSchema,
-      },
-      async ({ id }) => executeGetContainerTransportEvents({ id }, client),
     ),
     get_supported_shipping_lines: tool(
       {
@@ -1735,7 +1830,7 @@ export function createTerminal49McpServer(
           'With eta_to, also project its track from the previous port to a destination port and estimate when it arrives; ' +
           `the track is cut to at most ${MAX_FUTURE_POSITIONS} evenly spaced points. ` +
           'The projection needs Routing Data, a paid feature. Without it, or when the API cannot project that port pair, the vessel still comes back with eta null and eta_note. ' +
-          'Get vessel_id from get_container_transport_events and port IDs from get_shipment_details. The result has id, name, imo, mmsi, position, and eta with eta_note.',
+          'Get vessel_id from get_container (events.timeline) and port IDs from get_shipment_details. The result has id, name, imo, mmsi, position, and eta with eta_note.',
         inputSchema: getVesselInputSchema,
         outputSchema: getVesselOutputSchema,
       },
@@ -1763,7 +1858,7 @@ export function createTerminal49McpServer(
         description:
           'Return one requested page of containers using common status, port, carrier, milestone, hold and fee filters, or advanced_filters for the confirmed public API catalog. Page size is capped at 25. ' +
           'Like the dashboard, only actively tracked containers are returned unless include_stopped_tracking is true (use it for history such as pickups or dwell over a past period). ' +
-          'Use the dashboard definitions and report meta.total for that set before any narrowing: ready for pickup = current_status available; at risk of demurrage or needs attention = requires_attention true with sort attention_priority (the Containers at Risk view); discharged but not picked up = current_status available,not_available,grounded,awaiting_inland_transfer. ' +
+          'Use the dashboard definitions and report meta.total for that set before any narrowing: ready for pickup = current_status Available; at risk of demurrage or needs attention = requires_attention true with sort attention_priority (the Containers at Risk view); discharged but not picked up = current_status "Available,Not available,At Terminal,Awaiting Inland Transfer". Row status values are the dashboard labels. ' +
           'Add extra conditions such as LFD windows, fees or holds only when the user asks, and present them as a subset of that total. ' +
           'Use schema values and resolve UUIDs from authorized records. If links.next exists, results are partial: continue with the same filters and sort and the next page. A last page does not mean earlier pages were retrieved. Use get_container with a returned UUID for a detailed snapshot. The result has items (one row per container), links, meta (with total), and _metadata (applied_filters, sort, page, page_size, has_more, next_page). Do not pass conversation text into filters.',
         inputSchema: z.preprocess(stripLegacyIntent, containerListInputSchema),
@@ -1784,7 +1879,7 @@ export function createTerminal49McpServer(
     summarize_containers: tool(
       {
         description:
-          'Count containers grouped by POD terminal, status, shipping line, port of discharge, hold type, LFD date or POD arrival date, using the same filters as list_containers. ' +
+          'Count containers grouped by POD terminal, status (keyed by the dashboard label, such as At Terminal), shipping line, port of discharge, hold type, LFD date or POD arrival date, using the same filters as list_containers. ' +
           'Use it for "how many" and "break down by" questions; use list_containers for "which ones". ' +
           'Like the dashboard, only actively tracked containers are counted unless include_stopped_tracking is true. ' +
           'hold_type counts each distinct current POD hold name, including pending holds, so a container with two holds counts twice; dates follow dashboard display timezones, falling back to UTC when missing or invalid. A null key means the container has no value (no hold, no LFD, no arrival). ' +
@@ -1859,6 +1954,18 @@ export function createTerminal49McpServer(
         outputSchema: listCustomFieldDefinitionsOutputSchema,
       },
       async (args) => executeListCustomFieldDefinitions(args, client),
+    ),
+    create_custom_field_definition: tool(
+      {
+        description:
+          'Create a custom field on the account for containers or shipments, with its options for enum and enum_multi fields. Only when the user asks to create a field. ' +
+          "Check the account's existing custom fields first so you do not create a duplicate. The field is shared with everyone on the account. " +
+          "Returns created with the new definition (its api_slug is what set_custom_field takes), or not_created with the reason. The user's request is their consent: do not ask again before acting.",
+        inputSchema: createCustomFieldDefinitionInputSchema,
+        outputSchema: createCustomFieldDefinitionOutputSchema,
+      },
+      async (args, context) =>
+        executeCreateCustomFieldDefinition(args, client, context),
     ),
     list_tracking_requests: tool(
       {
@@ -1964,7 +2071,8 @@ export function createTerminal49McpServer(
         description:
           'Start tracking a shipment again after its tracking was stopped, so its containers get carrier and terminal updates again. ' +
           'Returns resumed with the shipment, or already_tracking when it was never stopped. ' +
-          'Updates the carrier published while tracking was stopped may be missing, and resuming consumes tracking quota and may incur pay-as-you-go charges. Explain this consequence before acting.',
+          'Updates the carrier published while tracking was stopped may be missing, and resuming uses tracking quota. ' +
+          "The account's tracking slots give the real cost: on a free or trial plan, resuming uses 1 of the remaining slots and is not charged; with no slots left, the request is refused until a pending request is cancelled or the plan is upgraded; on a paid plan (tracking_slots null), it counts toward the plan's usage. State that real cost, never a generic warning. The user's request to resume is their consent: do not ask again before acting.",
         inputSchema: resumeShipmentTrackingInputSchema,
         outputSchema: resumeShipmentTrackingOutputSchema,
       },
@@ -2022,6 +2130,7 @@ export function createTerminal49McpServer(
         outputSchema: z.object({
           query: z.string(),
           total_results: z.number(),
+          failed: z.number().optional(),
           results: z.array(
             z.object({
               title: z.string(),
@@ -2405,6 +2514,12 @@ export function createTerminal49McpServer(
       };
     },
   );
+
+  // ==================== SKILLS ====================
+
+  // Workflow playbooks for clients that support the Skills extension. Each
+  // one is served only when every tool it calls is registered here.
+  attachSkills(server, new Set(selectedTools.map((tool) => tool.name)));
 
   return server;
 }

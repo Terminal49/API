@@ -37,10 +37,10 @@ test('canonical terminal identifiers match the approved import mapping', async (
 });
 
 test('only approved public entities and complete feature assessments are exported', () => {
-  assert.equal(data.terminals.length, 160);
+  assert.equal(data.terminals.length, 175);
   assert.equal(
     data.shippingLines.filter((row) => row.access === 'public').length,
-    34,
+    35,
   );
   assert.equal(
     data.shippingLines.filter((row) => row.access === 'account').length,
@@ -82,7 +82,7 @@ test('terminal refresh preserves carrier dates and includes limitations in every
     files.get('docs/data/coverage/shipping-lines.json'),
   );
   const rail = JSON.parse(files.get('docs/data/coverage/rail-carriers.json'));
-  assert.equal(terminals.updatedOn, '2026-11-02');
+  assert.equal(terminals.updatedOn, '2026-12-07');
   assert.equal(shipping.updatedOn, '2026-10-13');
   assert.equal(rail.updatedOn, '2026-10-13');
   const fsd = terminals.terminals.find((row) => row.locode === 'CAFSD');
@@ -138,7 +138,7 @@ test('static references include every feature and preserve credential requiremen
   const files = generateFiles(data);
   const shipping = files.get('docs/data/coverage/shipping-lines.mdx');
   const rail = files.get('docs/data/coverage/rail-carriers.mdx');
-  assert.equal((shipping.match(/^\| (?!---|Section)/gm) ?? []).length, 35 * 61);
+  assert.equal((shipping.match(/^\| (?!---|Section)/gm) ?? []).length, 36 * 61);
   assert.equal((rail.match(/^\| (?!---|Section)/gm) ?? []).length, 6 * 13);
   assert.ok(rail.includes('Carrier credentials required'));
   assert.ok(rail.includes('requires the Rail Plan'));

@@ -14,12 +14,36 @@ Coverage changes as carriers and terminals come online. This page records what w
 
 For product and API changes, see the [API changelog](/updates/home).
 
-<Update label="November 9, 2026" description="Wilmington (NC) removed from the public terminal table">
+<Update label="December 10, 2026" description="Wilmington (NC) removed from the public terminal table">
   **Status at this update: degraded.** Wilmington terminal data is unavailable; carrier-reported events remain available. No resolution date is confirmed.
-  The public terminal table now lists 160 direct integrations, down from 161 on November 2.
+  The public terminal table now lists 175 direct integrations, down from 176 after the Le Havre and European additions.
 
   - Port of Wilmington Container Terminal (`L194`) is removed because we can't currently retrieve terminal data from the NC Ports portal. It will return to the table once terminal data is flowing again.
   - Containers discharging at Wilmington still show carrier-reported events.
+
+  No API endpoint or schema changes are required.
+</Update>
+
+<Update label="December 10, 2026" description="Le Havre and 11 European and Mediterranean terminals added">
+  The public terminal table now lists 176 direct integrations, up from 161 on November 2.
+
+  - Le Havre: Terminal de France, Terminaux de Normandie, Terminal de l'Atlantique and Terminaux Nord, through the S)ONE port community system. Reports the destination terminal before discharge, vessel discharge and road gate-out.
+  - Poland: Baltic Hub (Gdansk), Gdynia Container Terminal and Szczecin Container Terminal, through the Polish port community system. Reports terminal entry (vessel discharge), customs release and gate-out.
+  - Helsingborg: Skane Terminal and West Harbour. Reports discharge, line and customs holds, and gate-out.
+  - Istanbul: Marport. Reports discharge, yard position and gate-out.
+  - Valencia: MSC Terminal Valencia and CSP Iberian Valencia Terminal, through Valenciaport PCS. Reports discharge and gate-out.
+  - Thessaloniki, CSP Zeebrugge Terminal and Haifa Bayport: discharge and gate-out. Zeebrugge reports gate-out for truck pickups only.
+  - None of these terminals report a terminal last free day.
+
+  No API endpoint or schema changes are required.
+</Update>
+
+<Update label="November 18, 2026" description="Emirates Shipping Line added to the public carrier list">
+  Emirates Shipping Line (`ESPU`) is now supported.
+
+  - You can track Emirates Shipping Line shipments by bill of lading (`EMIV…`), booking number (`ESL…`), or container number. A leading `ESPU` prefix is optional.
+  - Container numbers starting with `ESDU` are recognized as Emirates Shipping Line when you track without a carrier.
+  - Emirates reports dated container movements only. The port of discharge appears once the container is discharged, and Emirates provides no ETA to the port of discharge.
 
   No API endpoint or schema changes are required.
 </Update>
