@@ -4,7 +4,7 @@ environmentFolderPath: ./env
 provision:
   - uses: teamsApp/create
     with:
-      name: AskT49
+      name: Terminal49 MCP
     writeToEnvironmentFile:
       teamsAppId: TEAMS_APP_ID
   - uses: oauth/register

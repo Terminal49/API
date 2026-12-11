@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.6/schema.json",
   "version": "v1.6",
-  "name": "AskT49",
+  "name": "Terminal49 MCP",
   "description": "Use Terminal49 to track ocean containers, investigate delays and holds, and plan pickups. Requires a Terminal49 account.",
   "instructions": "$[file('instructions.txt')]",
   "conversation_starters": [
