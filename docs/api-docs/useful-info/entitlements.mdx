@@ -11,13 +11,21 @@ keywords:
   - "publishable API key"
 ---
 
-Some Terminal49 features require account enablement beyond standard API access.
+Some Terminal49 features require account enablement beyond a Free account or standard API access.
+
+## Free plan and API access
+
+Every API request requires an account API key sent as `Authorization: Token YOUR_API_KEY`. There is no unauthenticated sandbox.
+
+- **Free plan** (up to 10 active containers at a time, up to 3 users, 50 document credits, no credit card or sales call): includes the web dashboard and creating tracking requests through `POST /v2/tracking_requests`. Read endpoints (`GET /v2/shipments`, `GET /v2/containers`, `GET /v2/tracking_requests`) and webhooks return `401 Unauthorized`.
+- **7-day free API trial:** from any Free account, open [Developers](https://app.terminal49.com/developers) and click **Start trial** to enable full API read endpoints and webhooks for 7 days in one click, with no sales call, no credit card, and the same 10-active-container limit.
+- **Ongoing full API access:** included on Pay-as-you-go (self-serve upgrade inside the app, no annual commitment), Essential, and Complete plans. See [Pricing](/api-docs/useful-info/pricing).
 
 ## Entitlement overview
 
 | Surface | Entitlement | How to get access | Non-entitled behavior |
 | --- | --- | --- | --- |
-| Read endpoints (`GET /v2/shipments`, `GET /v2/containers`, `GET /v2/tracking_requests/{id}`, and other GETs) | Full API access (paid plan or 7-day API trial) | Open [Developers](https://app.terminal49.com/developers) and click **Start trial** for 7 days with the same 10-active-container limit, or see [Pricing](/api-docs/useful-info/pricing) for ongoing access | `401 Unauthorized` with `You do not have permissions for using the API, except for creating tracking requests. All other permissions require a paid plan. See https://app.terminal49.com/settings/billing`. `POST /v2/tracking_requests` still works. |
+| Read endpoints and webhooks (`GET /v2/shipments`, `GET /v2/containers`, `GET /v2/tracking_requests/{id}`, other GETs, and `/v2/webhooks`) | Full API access (paid plan or 7-day API trial) | Open [Developers](https://app.terminal49.com/developers) and click **Start trial** in one click (no sales call) for 7 days with the same 10-active-container limit, or see [Pricing](/api-docs/useful-info/pricing) for ongoing access | `401 Unauthorized` with `You do not have permissions for using the API, except for creating tracking requests. All other permissions require a paid plan. See https://app.terminal49.com/settings/billing`. `POST /v2/tracking_requests` still works on Free. |
 | Container Map GeoJSON API (`GET /v2/containers/{id}/map_geojson`) | Routing Data | Contact sales@terminal49.com | `403 Forbidden` with `Routing data feature is not enabled for this account` |
 | Vessel endpoints (`GET /v2/vessels/{id}`, IMO lookup, position history, and future positions) | Routing Data | Contact sales@terminal49.com | `403 Forbidden` with `Routing data feature is not enabled for this account`. Vessels outside your actively tracked shipments return `404`. See [Vessel data access](#vessel-data-access). |
 | MCP `get_container_route` tool | Routing Data | Contact sales@terminal49.com | The tool returns a feature-not-enabled response; use `get_container` (`events.timeline`) for historical milestones |

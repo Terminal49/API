@@ -24,9 +24,12 @@ By the end, you will have made an authenticated request to the API and seen the 
 
 You need:
 
-- A Terminal49 account with API access.
-- A shipment identifier from a carrier: master Bill of Lading (BOL), booking number, or container number.
-- The carrier Standard Carrier Alpha Code (SCAC), unless you plan to use carrier auto-detection.
+- **A Terminal49 account and API key.** Create a free account at [app.terminal49.com/register](https://app.terminal49.com/register) with no credit card and no sales call.
+- **Full API access for read endpoints and webhooks.** A Free account can track up to 10 active containers at a time in the dashboard and create tracking requests through `POST /v2/tracking_requests`. Read endpoints (`GET /v2/shipments`, `GET /v2/containers`, `GET /v2/tracking_requests`) and webhooks return `401 Unauthorized` on Free until you enable full API access. To unlock full API access for 7 days with the same 10-active-container limit and no sales call, open [Developers](https://app.terminal49.com/developers) and click **Start trial**. Ongoing full API access is included on Pay-as-you-go, Essential, and Complete plans (see [Entitlements](/api-docs/useful-info/entitlements) and [Pricing](/api-docs/useful-info/pricing)).
+- **A shipment identifier from a carrier:** master Bill of Lading (BOL), booking number, or container number.
+- **The carrier Standard Carrier Alpha Code (SCAC),** unless you plan to use carrier auto-detection.
+
+Every API endpoint requires an account API key. There is no unauthenticated sandbox.
 
 You can use any HTTP client. [Postman](https://www.postman.com/) is useful for a first pass because it can run the published OpenAPI collection with your API key.
 
@@ -36,7 +39,9 @@ You can use any HTTP client. [Postman](https://www.postman.com/) is useful for a
 
 ## Get an API key
 
-Sign in to your Terminal49 account and go to the [developer portal](https://app.terminal49.com/developers/api-keys) to get your API key.
+1. Sign up or sign in at [app.terminal49.com](https://app.terminal49.com/register).
+2. If you are on a Free account and want to call `GET` endpoints or receive webhooks, open [Developers](https://app.terminal49.com/developers) and click **Start trial** to activate your 7-day free API trial in one click.
+3. Open the [developer portal](https://app.terminal49.com/developers/api-keys) to generate an API key.
 
 <Warning>
   The full API key value is only shown once, right after you create it. Copy the complete token from that screen and store it somewhere safe (for example, a password manager or your deployment's secret manager) before you navigate away. Once you leave the page, the key is masked and cannot be revealed again.
