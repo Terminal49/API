@@ -13,83 +13,224 @@
     "global": {},
     "tabs": [
       {
-        "tab": "Developer Guide",
+        "tab": "Documentation",
         "icon": "book",
-        "groups": [
+        "menu": [
           {
-            "group": " ",
-            "pages": [
-              "home"
-            ]
-          },
-          {
-            "group": "Getting Started",
-            "icon": "play",
-            "pages": [
-              "api-docs/getting-started/start-here",
-              "api-docs/getting-started/tracking-shipments-and-containers",
-              "api-docs/getting-started/list-shipments-and-containers",
-              "api-docs/getting-started/receive-status-updates"
-            ]
-          },
-          {
-            "group": "Tracking Fundamentals",
-            "icon": "compass",
-            "pages": [
-              "api-docs/in-depth-guides/tracking-request-lifecycle",
-              "api-docs/in-depth-guides/container-statuses",
-              "api-docs/in-depth-guides/event-timestamps",
-              "api-docs/in-depth-guides/holds-and-fees",
-              "api-docs/in-depth-guides/auto-detect-carrier",
-              "api-docs/in-depth-guides/adding-customer",
-              "api-docs/in-depth-guides/assigning-parties"
-            ]
-          },
-          {
-            "group": "Webhooks & Events",
-            "icon": "webhook",
-            "pages": [
-              "api-docs/webhooks/overview",
-              "api-docs/in-depth-guides/webhooks",
-              "api-docs/webhooks/event-catalog",
-              "api-docs/webhooks/payloads",
-              "api-docs/useful-info/webhook-events-examples",
+            "item": "Platform",
+            "icon": "layer-group",
+            "description": "Track shipments and containers with the Terminal49 API.",
+            "groups": [
               {
-                "group": "Use Cases",
+                "group": "Overview",
+                "icon": "house",
                 "pages": [
-                  "api-docs/webhooks/use-cases/eta-monitoring",
-                  "api-docs/webhooks/use-cases/lfd-alerts",
-                  "api-docs/webhooks/use-cases/milestone-tracking"
+                  "home"
                 ]
               },
-              "api-docs/webhooks/best-practices"
+              {
+                "group": "Getting Started",
+                "icon": "play",
+                "pages": [
+                  "api-docs/getting-started/start-here",
+                  "api-docs/in-depth-guides/quickstart",
+                  "api-docs/getting-started/tracking-shipments-and-containers",
+                  "api-docs/getting-started/list-shipments-and-containers",
+                  "api-docs/getting-started/receive-status-updates"
+                ]
+              },
+              {
+                "group": "Tracking Fundamentals",
+                "icon": "compass",
+                "pages": [
+                  "api-docs/in-depth-guides/tracking-request-lifecycle",
+                  "api-docs/in-depth-guides/container-statuses",
+                  "api-docs/in-depth-guides/event-timestamps",
+                  "api-docs/in-depth-guides/auto-detect-carrier",
+                  "api-docs/useful-info/tracking-request-retrying",
+                  "api-docs/useful-info/test-numbers"
+                ]
+              },
+              {
+                "group": "Working with the API",
+                "icon": "sliders",
+                "pages": [
+                  "api-docs/in-depth-guides/including-resources",
+                  "api-docs/in-depth-guides/filtering-shipments-and-containers",
+                  "api-docs/in-depth-guides/rate-limiting"
+                ]
+              },
+              {
+                "group": "Webhooks & Events",
+                "icon": "webhook",
+                "pages": [
+                  "api-docs/webhooks/overview",
+                  "api-docs/in-depth-guides/webhooks",
+                  "api-docs/webhooks/event-catalog",
+                  "api-docs/webhooks/payloads",
+                  "api-docs/useful-info/webhook-events-examples",
+                  "api-docs/webhooks/best-practices"
+                ]
+              },
+              {
+                "group": "Use Case Guides",
+                "icon": "lightbulb",
+                "pages": [
+                  "api-docs/in-depth-guides/holds-and-fees",
+                  "api-docs/webhooks/use-cases/lfd-alerts",
+                  "api-docs/in-depth-guides/rail-integration-guide",
+                  "api-docs/in-depth-guides/terminal49-map",
+                  "api-docs/in-depth-guides/routing",
+                  "api-docs/webhooks/use-cases/milestone-tracking",
+                  "api-docs/webhooks/use-cases/eta-monitoring"
+                ]
+              },
+              {
+                "group": "Documents",
+                "icon": "file",
+                "pages": [
+                  "api-docs/in-depth-guides/document-processing-workflows",
+                  "api-docs/in-depth-guides/direct-upload-documents"
+                ]
+              },
+              {
+                "group": "Customers & Parties",
+                "icon": "users",
+                "pages": [
+                  "api-docs/in-depth-guides/adding-customer",
+                  "api-docs/in-depth-guides/assigning-parties"
+                ]
+              },
+              {
+                "group": "Integrations & Embeds",
+                "icon": "puzzle-piece",
+                "pages": [
+                  "api-docs/in-depth-guides/terminal49-widget",
+                  "api-docs/in-depth-guides/dashboard-deep-linking",
+                  "api-docs/in-depth-guides/excel-formula-reference"
+                ]
+              },
+              {
+                "group": "Account & Billing",
+                "icon": "id-badge",
+                "pages": [
+                  "api-docs/useful-info/pricing",
+                  "api-docs/useful-info/entitlements"
+                ]
+              }
             ]
           },
           {
-            "group": "Integrations & Embeds",
-            "icon": "puzzle-piece",
-            "pages": [
-              "api-docs/in-depth-guides/rail-integration-guide",
-              "api-docs/in-depth-guides/routing",
-              "api-docs/in-depth-guides/terminal49-map",
-              "api-docs/in-depth-guides/terminal49-widget",
-              "api-docs/in-depth-guides/dashboard-deep-linking",
-              "api-docs/in-depth-guides/excel-formula-reference",
-              "api-docs/in-depth-guides/document-processing-workflows"
+            "item": "SDK",
+            "icon": "rectangle-terminal",
+            "description": "Use the TypeScript SDK to call the Terminal49 API.",
+            "groups": [
+              {
+                "group": "Getting Started",
+                "icon": "play",
+                "pages": [
+                  "sdk/introduction",
+                  "sdk/quickstart"
+                ]
+              },
+              {
+                "group": "Guides",
+                "icon": "book-open",
+                "pages": [
+                  "sdk/methods",
+                  "sdk/filtering-pagination",
+                  "sdk/error-handling"
+                ]
+              }
             ]
           },
           {
-            "group": "Platform & Reference",
-            "icon": "book-open",
-            "pages": [
-              "api-docs/in-depth-guides/rate-limiting",
-              "api-docs/in-depth-guides/including-resources",
-              "api-docs/in-depth-guides/filtering-shipments-and-containers",
-              "api-docs/in-depth-guides/quickstart",
-              "api-docs/useful-info/pricing",
-              "api-docs/useful-info/entitlements",
-              "api-docs/useful-info/test-numbers",
-              "api-docs/useful-info/tracking-request-retrying"
+            "item": "MCP & Agents",
+            "icon": "plug",
+            "description": "Connect AI assistants and agents to Terminal49.",
+            "groups": [
+              {
+                "group": "MCP Server",
+                "icon": "plug",
+                "pages": [
+                  "mcp/home",
+                  "mcp/filtering-worklists",
+                  "api-docs/in-depth-guides/mcp"
+                ]
+              },
+              {
+                "group": "Setup Guides",
+                "icon": "gear",
+                "pages": [
+                  "mcp/setup/claude",
+                  "mcp/setup/claude-code",
+                  "mcp/setup/chatgpt",
+                  "mcp/setup/cursor",
+                  "mcp/setup/microsoft-copilot",
+                  "mcp/setup/vs-code",
+                  "mcp/setup/gemini",
+                  "mcp/setup/antigravity",
+                  "mcp/setup/agent-plugins",
+                  "mcp/setup/other-clients"
+                ]
+              }
+            ]
+          },
+          {
+            "item": "DataSync",
+            "icon": "database",
+            "description": "Sync Terminal49 data into your warehouse or database.",
+            "groups": [
+              {
+                "group": "Overview",
+                "icon": "house",
+                "pages": [
+                  "datasync/home",
+                  "datasync/overview",
+                  "datasync/supported-destinations"
+                ]
+              },
+              {
+                "group": "Table Properties",
+                "icon": "table",
+                "pages": [
+                  "datasync/table-properties/containers_rail",
+                  "datasync/table-properties/shipments",
+                  "datasync/table-properties/tracking-requests",
+                  "datasync/table-properties/transport-events",
+                  "datasync/table-properties/transfer-status",
+                  "datasync/table-properties/containers"
+                ]
+              }
+            ]
+          },
+          {
+            "item": "Migrate to T49",
+            "icon": "arrow-right-arrow-left",
+            "description": "Move to Terminal49 from another tracking provider.",
+            "groups": [
+              {
+                "group": "Overview",
+                "icon": "house",
+                "pages": [
+                  "migrate/home"
+                ]
+              },
+              {
+                "group": "Migration Guides",
+                "icon": "list-check",
+                "pages": [
+                  "migrate/searates",
+                  "migrate/project44",
+                  "migrate/fourkites",
+                  "migrate/gnosisfreight",
+                  "migrate/vizion",
+                  "migrate/opentrack",
+                  "migrate/shipsgo",
+                  "migrate/gocomet",
+                  "migrate/beacon"
+                ]
+              }
             ]
           }
         ]
@@ -97,336 +238,243 @@
       {
         "tab": "API Reference",
         "icon": "code",
-        "groups": [
+        "menu": [
           {
-            "group": " ",
-            "pages": [
-              "api-docs/api-reference/introduction",
-              "api-docs/api-reference/list-filters"
+            "item": "REST API",
+            "icon": "code",
+            "description": "Endpoints for the Terminal49 REST API.",
+            "groups": [
+              {
+                "group": "Overview",
+                "icon": "house",
+                "pages": [
+                  "api-docs/api-reference/introduction",
+                  "api-docs/api-reference/list-filters"
+                ]
+              },
+              {
+                "group": "Tracking Requests",
+                "icon": "search",
+                "pages": [
+                  "api-docs/api-reference/tracking-requests/list-tracking-requests",
+                  "api-docs/api-reference/tracking-requests/create-a-tracking-request",
+                  "api-docs/api-reference/tracking-requests/get-a-single-tracking-request",
+                  "api-docs/api-reference/tracking-requests/edit-a-tracking-request",
+                  "api-docs/api-reference/tracking-requests/cancel-a-tracking-request",
+                  "api-docs/api-reference/tracking-requests/auto-detect-carrier",
+                  "api-docs/api-reference/tracking-requests/list-tracking-request-custom-fields",
+                  "api-docs/api-reference/tracking-requests/create-tracking-request-custom-field",
+                  "api-docs/api-reference/tracking-requests/update-tracking-request-custom-field",
+                  "api-docs/api-reference/tracking-requests/delete-tracking-request-custom-field"
+                ]
+              },
+              {
+                "group": "Shipments",
+                "icon": "ship",
+                "pages": [
+                  "api-docs/api-reference/shipments/list-shipments",
+                  "api-docs/api-reference/shipments/get-a-shipment",
+                  "api-docs/api-reference/shipments/edit-a-shipment",
+                  "api-docs/api-reference/shipments/list-shipment-custom-fields",
+                  "api-docs/api-reference/shipments/create-shipment-custom-field",
+                  "api-docs/api-reference/shipments/update-shipment-custom-field",
+                  "api-docs/api-reference/shipments/delete-shipment-custom-field",
+                  "api-docs/api-reference/shipments/stop-tracking-shipment",
+                  "api-docs/api-reference/shipments/resume-tracking-shipment"
+                ]
+              },
+              {
+                "group": "Containers",
+                "icon": "warehouse",
+                "pages": [
+                  "api-docs/api-reference/containers/list-containers",
+                  "api-docs/api-reference/containers/edit-a-container",
+                  "api-docs/api-reference/containers/get-a-container",
+                  "api-docs/api-reference/containers/list-container-custom-fields",
+                  "api-docs/api-reference/containers/create-container-custom-field",
+                  "api-docs/api-reference/containers/update-container-custom-field",
+                  "api-docs/api-reference/containers/delete-container-custom-field",
+                  "api-docs/api-reference/containers/refresh-container",
+                  "api-docs/api-reference/containers/get-container-map-geojson",
+                  "api-docs/api-reference/containers/get-a-containers-raw-events",
+                  "api-docs/api-reference/containers/get-a-containers-transport-events"
+                ]
+              },
+              {
+                "group": "Documents",
+                "icon": "file",
+                "pages": [
+                  "api-docs/api-reference/documents/list-documents",
+                  "api-docs/api-reference/documents/upload-a-document",
+                  "api-docs/api-reference/documents/get-a-document",
+                  "api-docs/api-reference/documents/edit-a-document",
+                  "api-docs/api-reference/documents/delete-a-document",
+                  "api-docs/api-reference/documents/list-document-types",
+                  "api-docs/api-reference/documents/get-a-document-type",
+                  "api-docs/api-reference/documents/get-a-document-download-url",
+                  "api-docs/api-reference/documents/re-extract-a-document",
+                  "api-docs/api-reference/documents/re-classify-a-document",
+                  "api-docs/api-reference/documents/re-link-a-document",
+                  "api-docs/api-reference/documents/rotate-a-document",
+                  {
+                    "group": "Email Submissions",
+                    "icon": "envelope",
+                    "pages": [
+                      "api-docs/api-reference/email-submissions/list-email-submissions",
+                      "api-docs/api-reference/email-submissions/get-an-email-submission"
+                    ]
+                  },
+                  {
+                    "group": "Schemas & Representations",
+                    "icon": "brackets-curly",
+                    "pages": [
+                      "api-docs/api-reference/document-schemas/get-a-document-schema",
+                      "api-docs/api-reference/document-representations/document-representations-resource"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Webhooks",
+                "icon": "webhook",
+                "pages": [
+                  "api-docs/api-reference/webhooks/list-webhooks",
+                  "api-docs/api-reference/webhooks/create-a-webhook",
+                  "api-docs/api-reference/webhooks/get-single-webhook",
+                  "api-docs/api-reference/webhooks/edit-a-webhook",
+                  "api-docs/api-reference/webhooks/delete-a-webhook",
+                  "api-docs/api-reference/webhooks/trigger-a-webhook",
+                  "api-docs/api-reference/webhooks/list-webhook-events",
+                  "api-docs/api-reference/webhooks/list-webhook-ips",
+                  {
+                    "group": "Webhook Notifications",
+                    "icon": "bell",
+                    "pages": [
+                      "api-docs/api-reference/webhook-notifications/list-webhook-notifications",
+                      "api-docs/api-reference/webhook-notifications/get-a-single-webhook-notification",
+                      "api-docs/api-reference/webhook-notifications/get-webhook-notification-payload-examples"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Custom Fields",
+                "icon": "input-text",
+                "pages": [
+                  {
+                    "group": "Definitions",
+                    "pages": [
+                      "api-docs/api-reference/custom-fields/list-account-custom-field-definitions",
+                      "api-docs/api-reference/custom-fields/create-account-custom-field-definition",
+                      "api-docs/api-reference/custom-fields/list-custom-field-definitions",
+                      "api-docs/api-reference/custom-fields/get-a-custom-field-definition",
+                      "api-docs/api-reference/custom-fields/create-a-custom-field-definition",
+                      "api-docs/api-reference/custom-fields/update-a-custom-field-definition",
+                      "api-docs/api-reference/custom-fields/delete-a-custom-field-definition"
+                    ]
+                  },
+                  {
+                    "group": "Options",
+                    "pages": [
+                      "api-docs/api-reference/custom-fields/list-custom-field-options",
+                      "api-docs/api-reference/custom-fields/get-a-custom-field-option",
+                      "api-docs/api-reference/custom-fields/create-a-custom-field-option",
+                      "api-docs/api-reference/custom-fields/update-a-custom-field-option",
+                      "api-docs/api-reference/custom-fields/delete-a-custom-field-option"
+                    ]
+                  },
+                  {
+                    "group": "Values",
+                    "pages": [
+                      "api-docs/api-reference/custom-fields/list-custom-fields",
+                      "api-docs/api-reference/custom-fields/get-a-custom-field",
+                      "api-docs/api-reference/custom-fields/create-a-custom-field",
+                      "api-docs/api-reference/custom-fields/update-a-custom-field",
+                      "api-docs/api-reference/custom-fields/delete-a-custom-field"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Parties",
+                "icon": "users",
+                "pages": [
+                  "api-docs/api-reference/parties/list-parties",
+                  "api-docs/api-reference/parties/create-a-party",
+                  "api-docs/api-reference/parties/get-a-party",
+                  "api-docs/api-reference/parties/edit-a-party",
+                  {
+                    "group": "Party Roles",
+                    "icon": "user-tag",
+                    "pages": [
+                      "api-docs/api-reference/party-roles/list-shipment-party-roles",
+                      "api-docs/api-reference/party-roles/assign-a-shipment-party-role",
+                      "api-docs/api-reference/party-roles/remove-a-shipment-party-role",
+                      "api-docs/api-reference/party-roles/list-container-party-roles",
+                      "api-docs/api-reference/party-roles/assign-a-container-party-role",
+                      "api-docs/api-reference/party-roles/remove-a-container-party-role"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Reference Data",
+                "icon": "map-pin",
+                "pages": [
+                  "api-docs/api-reference/shipping-lines/shipping-lines",
+                  "api-docs/api-reference/shipping-lines/get-a-single-shipping-line",
+                  "api-docs/api-reference/ports/get-a-port-using-the-locode-or-the-id",
+                  "api-docs/api-reference/terminals/get-a-terminal-using-the-id",
+                  "api-docs/api-reference/metro-areas/get-a-metro-area-using-the-unlocode-or-the-id",
+                  {
+                    "group": "Vessels",
+                    "icon": "sailboat",
+                    "pages": [
+                      "api-docs/api-reference/vessels/get-a-vessel-using-the-id",
+                      "api-docs/api-reference/vessels/get-a-vessel-using-the-imo",
+                      "api-docs/api-reference/vessels/get-vessel-future-positions",
+                      "api-docs/api-reference/vessels/get-vessel-future-positions-with-coordinates"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Trade Intelligence",
+                "icon": "chart-line",
+                "pages": [
+                  "api-docs/api-reference/trade-intelligence/get-trade-intelligence-coverage",
+                  "api-docs/api-reference/trade-intelligence/search-importers",
+                  "api-docs/api-reference/trade-intelligence/get-an-importer-profile",
+                  "api-docs/api-reference/trade-intelligence/search-commodities",
+                  "api-docs/api-reference/trade-intelligence/rank-importers",
+                  "api-docs/api-reference/trade-intelligence/get-import-trends",
+                  "api-docs/api-reference/trade-intelligence/get-an-import-breakdown",
+                  "api-docs/api-reference/trade-intelligence/look-up-a-containers-import-record",
+                  "api-docs/api-reference/trade-intelligence/look-up-a-bill-of-lading"
+                ]
+              },
+              {
+                "group": "Search & Account",
+                "icon": "magnifying-glass",
+                "pages": [
+                  "api-docs/api-reference/search/search",
+                  "api-docs/api-reference/account/get-the-current-credential"
+                ]
+              }
             ]
           },
           {
-            "group": "Tracking Requests",
-            "icon": "search",
-            "pages": [
-              "api-docs/api-reference/tracking-requests/list-tracking-requests",
-              "api-docs/api-reference/tracking-requests/create-a-tracking-request",
-              "api-docs/api-reference/tracking-requests/get-a-single-tracking-request",
-              "api-docs/api-reference/tracking-requests/edit-a-tracking-request",
-              "api-docs/api-reference/tracking-requests/cancel-a-tracking-request",
-              "api-docs/api-reference/tracking-requests/auto-detect-carrier",
-              "api-docs/api-reference/tracking-requests/list-tracking-request-custom-fields",
-              "api-docs/api-reference/tracking-requests/create-tracking-request-custom-field",
-              "api-docs/api-reference/tracking-requests/update-tracking-request-custom-field",
-              "api-docs/api-reference/tracking-requests/delete-tracking-request-custom-field"
-            ]
-          },
-          {
-            "group": "Shipments",
-            "icon": "ship",
-            "pages": [
-              "api-docs/api-reference/shipments/list-shipments",
-              "api-docs/api-reference/shipments/get-a-shipment",
-              "api-docs/api-reference/shipments/edit-a-shipment",
-              "api-docs/api-reference/shipments/list-shipment-custom-fields",
-              "api-docs/api-reference/shipments/create-shipment-custom-field",
-              "api-docs/api-reference/shipments/update-shipment-custom-field",
-              "api-docs/api-reference/shipments/delete-shipment-custom-field",
-              "api-docs/api-reference/shipments/stop-tracking-shipment",
-              "api-docs/api-reference/shipments/resume-tracking-shipment"
-            ]
-          },
-          {
-            "group": "Containers",
-            "icon": "warehouse",
-            "pages": [
-              "api-docs/api-reference/containers/list-containers",
-              "api-docs/api-reference/containers/edit-a-container",
-              "api-docs/api-reference/containers/get-a-container",
-              "api-docs/api-reference/containers/list-container-custom-fields",
-              "api-docs/api-reference/containers/create-container-custom-field",
-              "api-docs/api-reference/containers/update-container-custom-field",
-              "api-docs/api-reference/containers/delete-container-custom-field",
-              "api-docs/api-reference/containers/refresh-container",
-              "api-docs/api-reference/containers/get-container-map-geojson",
-              "api-docs/api-reference/containers/get-a-containers-raw-events",
-              "api-docs/api-reference/containers/get-a-containers-transport-events"
-            ]
-          },
-          {
-            "group": "Documents",
-            "icon": "file",
-            "pages": [
-              "api-docs/api-reference/documents/list-documents",
-              "api-docs/api-reference/documents/upload-a-document",
-              "api-docs/api-reference/documents/get-a-document",
-              "api-docs/api-reference/documents/edit-a-document",
-              "api-docs/api-reference/documents/delete-a-document",
-              "api-docs/api-reference/documents/list-document-types",
-              "api-docs/api-reference/documents/get-a-document-type",
-              "api-docs/api-reference/documents/get-a-document-download-url",
-              "api-docs/api-reference/documents/re-extract-a-document",
-              "api-docs/api-reference/documents/re-classify-a-document",
-              "api-docs/api-reference/documents/re-link-a-document",
-              "api-docs/api-reference/documents/rotate-a-document"
-            ]
-          },
-          {
-            "group": "Email Submissions",
-            "icon": "envelope",
-            "pages": [
-              "api-docs/api-reference/email-submissions/list-email-submissions",
-              "api-docs/api-reference/email-submissions/get-an-email-submission"
-            ]
-          },
-          {
-            "group": "Document Schemas",
-            "icon": "brackets-curly",
-            "pages": [
-              "api-docs/api-reference/document-schemas/get-a-document-schema"
-            ]
-          },
-          {
-            "group": "Document Representations",
-            "icon": "binary",
-            "pages": [
-              "api-docs/api-reference/document-representations/document-representations-resource"
-            ]
-          },
-          {
-            "group": "Search",
-            "icon": "magnifying-glass",
-            "pages": [
-              "api-docs/api-reference/search/search"
-            ]
-          },
-          {
-            "group": "Webhooks",
-            "icon": "webhook",
-            "pages": [
-              "api-docs/api-reference/webhooks/get-single-webhook",
-              "api-docs/api-reference/webhooks/delete-a-webhook",
-              "api-docs/api-reference/webhooks/edit-a-webhook",
-              "api-docs/api-reference/webhooks/list-webhooks",
-              "api-docs/api-reference/webhooks/list-webhook-events",
-              "api-docs/api-reference/webhooks/create-a-webhook",
-              "api-docs/api-reference/webhooks/trigger-a-webhook",
-              "api-docs/api-reference/webhooks/list-webhook-ips"
-            ]
-          },
-          {
-            "group": "Webhook Notifications",
-            "icon": "bell",
-            "pages": [
-              "api-docs/api-reference/webhook-notifications/get-a-single-webhook-notification",
-              "api-docs/api-reference/webhook-notifications/list-webhook-notifications",
-              "api-docs/api-reference/webhook-notifications/get-webhook-notification-payload-examples"
-            ]
-          },
-          {
-            "group": "Custom Field Definitions",
-            "pages": [
-              "api-docs/api-reference/custom-fields/list-account-custom-field-definitions",
-              "api-docs/api-reference/custom-fields/create-account-custom-field-definition",
-              "api-docs/api-reference/custom-fields/list-custom-field-definitions",
-              "api-docs/api-reference/custom-fields/get-a-custom-field-definition",
-              "api-docs/api-reference/custom-fields/create-a-custom-field-definition",
-              "api-docs/api-reference/custom-fields/update-a-custom-field-definition",
-              "api-docs/api-reference/custom-fields/delete-a-custom-field-definition"
-            ]
-          },
-          {
-            "group": "Custom Field Options",
-            "pages": [
-              "api-docs/api-reference/custom-fields/list-custom-field-options",
-              "api-docs/api-reference/custom-fields/get-a-custom-field-option",
-              "api-docs/api-reference/custom-fields/create-a-custom-field-option",
-              "api-docs/api-reference/custom-fields/update-a-custom-field-option",
-              "api-docs/api-reference/custom-fields/delete-a-custom-field-option"
-            ]
-          },
-          {
-            "group": "Custom Fields",
-            "pages": [
-              "api-docs/api-reference/custom-fields/list-custom-fields",
-              "api-docs/api-reference/custom-fields/get-a-custom-field",
-              "api-docs/api-reference/custom-fields/create-a-custom-field",
-              "api-docs/api-reference/custom-fields/update-a-custom-field",
-              "api-docs/api-reference/custom-fields/delete-a-custom-field"
-            ]
-          },
-          {
-            "group": "Account",
-            "icon": "id-badge",
-            "pages": [
-              "api-docs/api-reference/account/get-the-current-credential"
-            ]
-          },
-          {
-            "group": "Trade Intelligence",
-            "icon": "chart-line",
-            "pages": [
-              "api-docs/api-reference/trade-intelligence/get-trade-intelligence-coverage",
-              "api-docs/api-reference/trade-intelligence/search-importers",
-              "api-docs/api-reference/trade-intelligence/get-an-importer-profile",
-              "api-docs/api-reference/trade-intelligence/search-commodities",
-              "api-docs/api-reference/trade-intelligence/rank-importers",
-              "api-docs/api-reference/trade-intelligence/get-import-trends",
-              "api-docs/api-reference/trade-intelligence/get-an-import-breakdown",
-              "api-docs/api-reference/trade-intelligence/look-up-a-containers-import-record",
-              "api-docs/api-reference/trade-intelligence/look-up-a-bill-of-lading"
-            ]
-          },
-          {
-            "group": "Shipping Lines",
-            "icon": "ship",
-            "pages": [
-              "api-docs/api-reference/shipping-lines/shipping-lines",
-              "api-docs/api-reference/shipping-lines/get-a-single-shipping-line"
-            ]
-          },
-          {
-            "group": "Metro Areas",
-            "icon": "map-pin",
-            "pages": [
-              "api-docs/api-reference/metro-areas/get-a-metro-area-using-the-unlocode-or-the-id"
-            ]
-          },
-          {
-            "group": "Ports",
-            "icon": "anchor",
-            "pages": [
-              "api-docs/api-reference/ports/get-a-port-using-the-locode-or-the-id"
-            ]
-          },
-          {
-            "group": "Vessels",
-            "icon": "sailboat",
-            "pages": [
-              "api-docs/api-reference/vessels/get-a-vessel-using-the-id",
-              "api-docs/api-reference/vessels/get-a-vessel-using-the-imo",
-              "api-docs/api-reference/vessels/get-vessel-future-positions",
-              "api-docs/api-reference/vessels/get-vessel-future-positions-with-coordinates"
-            ]
-          },
-          {
-            "group": "Terminals",
-            "icon": "warehouse",
-            "pages": [
-              "api-docs/api-reference/terminals/get-a-terminal-using-the-id"
-            ]
-          },
-          {
-            "group": "Parties",
-            "icon": "users",
-            "pages": [
-              "api-docs/api-reference/parties/list-parties",
-              "api-docs/api-reference/parties/create-a-party",
-              "api-docs/api-reference/parties/get-a-party",
-              "api-docs/api-reference/parties/edit-a-party"
-            ]
-          },
-          {
-            "group": "Party Roles",
-            "icon": "user-tag",
-            "pages": [
-              "api-docs/api-reference/party-roles/list-shipment-party-roles",
-              "api-docs/api-reference/party-roles/assign-a-shipment-party-role",
-              "api-docs/api-reference/party-roles/remove-a-shipment-party-role",
-              "api-docs/api-reference/party-roles/list-container-party-roles",
-              "api-docs/api-reference/party-roles/assign-a-container-party-role",
-              "api-docs/api-reference/party-roles/remove-a-container-party-role"
-            ]
-          }
-        ]
-      },
-      {
-        "tab": "Data Coverage",
-        "icon": "globe",
-        "groups": [
-          {
-            "group": " ",
-            "pages": [
-              "coverage/home"
-            ]
-          },
-          {
-            "group": "Sources",
-            "icon": "database",
-            "pages": [
-              "coverage/ocean-carriers",
-              "coverage/terminals",
-              "coverage/rail",
-              "coverage/inland-rail-terminals",
-              "coverage/vessels"
-            ]
-          },
-          {
-            "group": "Fields",
-            "icon": "table",
-            "pages": [
-              "coverage/fields"
-            ]
-          },
-          {
-            "group": "Updates",
-            "icon": "clock-rotate-left",
-            "pages": [
-              "coverage/changelog"
-            ]
-          }
-        ]
-      },
-      {
-        "tab": "Migrate to T49",
-        "icon": "arrow-right-arrow-left",
-        "groups": [
-          {
-            "group": " ",
-            "pages": [
-              "migrate/home"
-            ]
-          },
-          {
-            "group": "Migration Guides",
-            "icon": "list-check",
-            "pages": [
-              "migrate/searates",
-              "migrate/project44",
-              "migrate/fourkites",
-              "migrate/gnosisfreight",
-              "migrate/vizion",
-              "migrate/opentrack",
-              "migrate/shipsgo",
-              "migrate/gocomet",
-              "migrate/beacon"
-            ]
-          }
-        ]
-      },
-      {
-        "tab": "SDK Docs",
-        "icon": "rectangle-terminal",
-        "groups": [
-          {
-            "group": "Getting Started",
-            "pages": [
-              "sdk/introduction",
-              "sdk/quickstart"
-            ]
-          },
-          {
-            "group": "Reference",
-            "pages": [
-              "sdk/methods",
-              "sdk/filtering-pagination",
-              "sdk/error-handling"
-            ]
-          },
-          {
-            "group": "TypeScript API Reference",
-            "pages": [
-              "sdk/reference/index",
+            "item": "TypeScript SDK",
+            "icon": "rectangle-terminal",
+            "description": "Generated reference for the TypeScript SDK.",
+            "groups": [
+              {
+                "group": "Overview",
+                "icon": "house",
+                "pages": [
+                  "sdk/reference/index"
+                ]
+              },
               {
                 "group": "Client",
                 "pages": [
@@ -570,61 +618,39 @@
         ]
       },
       {
-        "tab": "MCP",
-        "icon": "plug",
+        "tab": "Data Coverage",
+        "icon": "globe",
         "groups": [
           {
-            "group": "MCP",
+            "group": "Overview",
             "pages": [
-              "mcp/home",
-              "mcp/filtering-worklists",
-              "api-docs/in-depth-guides/mcp"
+              "coverage/home"
+            ],
+            "icon": "house"
+          },
+          {
+            "group": "Sources",
+            "icon": "database",
+            "pages": [
+              "coverage/ocean-carriers",
+              "coverage/terminals",
+              "coverage/rail",
+              "coverage/inland-rail-terminals",
+              "coverage/vessels"
             ]
           },
           {
-            "group": "Setup Guides",
-            "pages": [
-              "mcp/setup/claude",
-              "mcp/setup/claude-code",
-              "mcp/setup/chatgpt",
-              "mcp/setup/cursor",
-              "mcp/setup/microsoft-copilot",
-              "mcp/setup/vs-code",
-              "mcp/setup/gemini",
-              "mcp/setup/antigravity",
-              "mcp/setup/agent-plugins",
-              "mcp/setup/other-clients"
-            ]
-          }
-        ]
-      },
-      {
-        "tab": "DataSync",
-        "icon": "database",
-        "groups": [
-          {
-            "group": " ",
-            "pages": [
-              "datasync/home"
-            ]
-          },
-          {
-            "group": " ",
-            "pages": [
-              "datasync/overview",
-              "datasync/supported-destinations"
-            ]
-          },
-          {
-            "group": "Table Properties",
+            "group": "Fields",
             "icon": "table",
             "pages": [
-              "datasync/table-properties/containers_rail",
-              "datasync/table-properties/shipments",
-              "datasync/table-properties/tracking-requests",
-              "datasync/table-properties/transport-events",
-              "datasync/table-properties/transfer-status",
-              "datasync/table-properties/containers"
+              "coverage/fields"
+            ]
+          },
+          {
+            "group": "Updates",
+            "icon": "clock-rotate-left",
+            "pages": [
+              "coverage/changelog"
             ]
           }
         ]
