@@ -1,6 +1,6 @@
 ---
 title: "Terminal49 API pricing"
-description: "Review Terminal49 API pricing plans and find resources for evaluating access to ocean shipment and container tracking data for your integration."
+description: "Compare Terminal49 plans for API access, the one-click 7-day free API trial, and paid add-ons for ocean, terminal, vessel, and rail tracking."
 keywords:
   - "Terminal49 API"
   - "integration guide"
@@ -8,6 +8,26 @@ keywords:
   - "pricing"
   - "API pricing"
   - "plans"
-  - "contact sales"
+  - "API trial"
 ---
-View the [standard Terminal49 API pricing](https://www.terminal49.com/pricing-plans#API-Section).
+
+Terminal49 bills by container volume rather than per API call. Every API request requires an account API key; there is no unauthenticated sandbox.
+
+## Plans and API access
+
+| Plan | Commitment | API access included | How to start |
+| --- | --- | --- | --- |
+| **Free** | None (no credit card, no sales call) | Create tracking requests (`POST /v2/tracking_requests`) and web dashboard for up to 10 active containers at a time. Read endpoints and webhooks return `401 Unauthorized`. | [Sign up for free](https://app.terminal49.com/register) |
+| **7-day free API trial** | None (7 days, no credit card, no sales call) | Full API read endpoints (`GET /v2/shipments`, `GET /v2/containers`, `GET /v2/tracking_requests`) and webhooks for up to 10 active containers at a time. | Open [Developers](https://app.terminal49.com/developers) and click **Start trial** |
+| **Lite** | Annual contract | Same API write scope as Free (`POST /v2/tracking_requests`), plus full team dashboards and reporting. | [Contact sales](https://terminal49.com/contact) |
+| **Pay-as-you-go** | None (billed per container) | Full API read endpoints, webhooks, and intermodal rail tracking (same feature set as Essential). | Upgrade from Free inside the app |
+| **Essential** | Annual contract | Full API read endpoints, webhooks, intermodal rail tracking, and team collaboration. | [Book a demo](https://terminal49.com/demo) |
+| **Complete** | Annual contract | All Essential features plus predictive ETAs, custom reports, SLA guarantees, and full add-on access. | [Book a demo](https://terminal49.com/demo) |
+
+## Account-gated add-ons
+
+Features such as Routing Data (vessel positions and `map_geojson`), on-demand container refresh, Rail Plan LFD data, and embeddable Map and Tracking Widget keys require separate account enablement. See [Entitlements and paid features](/api-docs/useful-info/entitlements) for endpoint-level behavior.
+
+## Full plan comparison
+
+See the [Terminal49 pricing page](https://terminal49.com/pricing#API-Section) for the full feature matrix and FAQs.

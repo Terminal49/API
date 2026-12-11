@@ -1,34 +1,58 @@
 ---
 title: "Terminal49 test tracking numbers"
-description: "Use Terminal49 test tracking numbers to simulate successful, failed, and edge-case tracking request outcomes when validating your sandbox integration."
+description: "Use Terminal49 test tracking numbers against the Tracking Request API to simulate successful and failed tracking request outcomes without using a live shipment."
 keywords:
   - "Terminal49 API"
   - "integration guide"
   - "developer documentation"
   - "test numbers"
-  - "sandbox testing"
+  - "API testing"
   - "webhook testing"
   - "tracking request testing"
 ---
 ## Overview
-This page includes test tracking numbers you can use to make sure your tracking request integration works as planned.
+
+This page lists deterministic test tracking numbers you can send to `POST /v2/tracking_requests` to verify how your integration handles tracking request outcomes.
+
+## Requirements and environment
+
+- **No separate sandbox environment:** test numbers run against the production base URL (`https://api.terminal49.com/v2/tracking_requests`) using your regular account API key (`Authorization: Token YOUR_API_KEY`). There is no unauthenticated sandbox.
+- **Free plan:** creating a test tracking request with `POST /v2/tracking_requests` works on any account, including the Free plan (up to 10 active containers at a time).
+- **Reading results and webhooks:** polling `GET /v2/tracking_requests` or receiving `tracking_request.succeeded` and `tracking_request.failed` webhooks requires full API access. On a Free account, open [Developers](https://app.terminal49.com/developers) and click **Start trial** for a one-click 7-day free API trial (no sales call), or upgrade to a paid plan. See [Entitlements](/api-docs/useful-info/entitlements).
 
 ## What are test numbers?
 
-Test numbers are deterministic request numbers for the Tracking Request API. Each number has a specific outcome, so you can test how your integration handles `tracking_request.succeeded` and `tracking_request.failed` without using a live shipment.
+Test numbers are deterministic request numbers for the Tracking Request API. Each number produces a fixed outcome, so you can test how your integration handles `tracking_request.succeeded` and `tracking_request.failed` without using a live shipment.
 
-Test numbers do not simulate every milestone, ETA, LFD, or availability event. To test your webhook handler for a specific event payload, use the [Trigger Webhook](/api-docs/api-reference/webhooks/trigger-a-webhook) endpoint.
+Test numbers do not simulate every milestone, ETA, Last Free Day (LFD), or availability event. To test your webhook handler for a specific event payload, use the [Trigger Webhook](/api-docs/api-reference/webhooks/trigger-a-webhook) endpoint.
 
-## Tracking request API 
-You create shipments by making requests to the tracking request API. 
-When using the API, ensure that:
-- you set the test number in `request_number` attribute in the request body 
-- you set the `scac` attribute to `TEST` in the request body
+## Send a test tracking request
 
+When sending a test number to `POST https://api.terminal49.com/v2/tracking_requests`:
+
+- Set `request_number` to one of the test numbers below.
+- Set `scac` to `TEST`.
+- Include your `Authorization: Token YOUR_API_KEY` header.
+
+```bash
+curl -X POST https://api.terminal49.com/v2/tracking_requests \
+  -H "Content-Type: application/vnd.api+json" \
+  -H "Authorization: Token YOUR_API_KEY" \
+  -d '{
+    "data": {
+      "type": "tracking_request",
+      "attributes": {
+        "request_type": "bill_of_lading",
+        "request_number": "TEST-TR-SUCCEEDED",
+        "scac": "TEST"
+      }
+    }
+  }'
+```
 
 ## Test numbers
 
-Number             | Use Case
--------------------|---------
- TEST-TR-SUCCEEDED | Test the `tracking_request.succeeded` outcome and webhook
- TEST-TR-FAILED    | Test the `tracking_request.failed` outcome and webhook
+| Number | Use Case |
+| --- | --- |
+| `TEST-TR-SUCCEEDED` | Test the `tracking_request.succeeded` outcome and webhook |
+| `TEST-TR-FAILED` | Test the `tracking_request.failed` outcome and webhook |
