@@ -61,7 +61,6 @@ export function readQueryGuidanceResource(): string {
     '  - "When should I get to LA this week?"',
     '- Primary tool: search_container then get_container for a specific container. For fleet arrivals, use list_shipments with pod_code and pod_arrival date bounds, or list_containers with arrival.',
     '- The current ETA is the arrival estimate in events.timeline with the latest reported_at, not the latest date',
-    '- One container per terminal arriving in a window: call summarize_containers with group_by pod_terminal and the arrival bounds (for example [">=1.days.from_now", "<=3.days.from_now"]), then for each group key call list_containers with advanced_filters.pod_terminal_id set to that key, the same arrival bounds, sort "arrival", and page_size 1. A row\'s shipment.port_of_discharge_locode starts with the port\'s country code (US for the United States); no filter selects a country.',
     '',
     '### 5) Shipment-level discovery',
     '- Question examples:',
