@@ -37,7 +37,7 @@ test('canonical terminal identifiers match the approved import mapping', async (
 });
 
 test('only approved public entities and complete feature assessments are exported', () => {
-  assert.equal(data.terminals.length, 176);
+  assert.equal(data.terminals.length, 175);
   assert.equal(
     data.shippingLines.filter((row) => row.access === 'public').length,
     35,
