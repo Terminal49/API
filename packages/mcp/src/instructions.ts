@@ -46,7 +46,7 @@ const PARAGRAPHS: readonly Paragraph[] = [
     aboutTools: true,
     segments: [
       {
-        text: 'Resolve numbers with search_container; get details, milestones and ETAs with get_container (it includes every event), or shipment details with get_shipment_details.',
+        text: 'Resolve numbers with search_container; get details, milestones, ETAs and every event with get_container, or shipment details with get_shipment_details.',
       },
       {
         text: ' Get carrier SCACs with get_supported_shipping_lines.',
@@ -65,7 +65,7 @@ const PARAGRAPHS: readonly Paragraph[] = [
   {
     segments: [
       {
-        text: 'Terms: SCAC = 4-letter carrier code; POL/POD = port of lading/discharge; LFD = last free day before demurrage (storage fees) starts; holds block pickup.',
+        text: 'Terms: SCAC = 4-letter carrier code; POL/POD = port of lading/discharge; LFD = last free day before demurrage starts; holds block pickup.',
       },
     ],
   },
@@ -88,7 +88,7 @@ const PARAGRAPHS: readonly Paragraph[] = [
     aboutTools: true,
     segments: [
       {
-        text: 'For account-wide counts and trends, use sql_query.',
+        text: 'Use sql_query for account-wide aggregates.',
       },
     ],
   },
