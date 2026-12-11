@@ -6271,6 +6271,34 @@
           },
           {
             "in": "query",
+            "name": "filter[pod_country_code]",
+            "description": "Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
+            "schema": {
+              "type": "string"
+            },
+            "x-t49-filter-kind": "string",
+            "x-t49-filter-key": "pod_country_code",
+            "example": "US"
+          },
+          {
+            "in": "query",
+            "name": "filter[pod_country_code][]",
+            "description": "Bracketed array form of filter[pod_country_code]. Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "style": "form",
+            "explode": true,
+            "example": [
+              "US"
+            ]
+          },
+          {
+            "in": "query",
             "name": "filter[destination_code]",
             "description": "Destination UN/LOCODE. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
             "schema": {
@@ -7694,6 +7722,17 @@
             "x-t49-filter-kind": "string",
             "x-t49-filter-key": "pod_code",
             "example": "USLAX"
+          },
+          {
+            "in": "query",
+            "name": "filter[pod_country_code]",
+            "description": "Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
+            "schema": {
+              "type": "string"
+            },
+            "x-t49-filter-kind": "string",
+            "x-t49-filter-key": "pod_country_code",
+            "example": "US"
           },
           {
             "in": "query",
