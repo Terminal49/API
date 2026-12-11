@@ -642,5 +642,65 @@
   "USILM:L194": {
     "smdgCode": "NCSPA",
     "firmsCode": "L194"
+  },
+  "BEZEE:BEZEECSPZ": {
+    "smdgCode": "CSPZ",
+    "firmsCode": ""
+  },
+  "FRLEH:FRLEHTDF": {
+    "smdgCode": "TDF",
+    "firmsCode": ""
+  },
+  "FRLEH:FRLEHQATL": {
+    "smdgCode": "QATL",
+    "firmsCode": ""
+  },
+  "FRLEH:FRLEHEUP": {
+    "smdgCode": "EUP",
+    "firmsCode": ""
+  },
+  "FRLEH:FRLEHTMS": {
+    "smdgCode": "TMS",
+    "firmsCode": ""
+  },
+  "GRSKG:GRSKGTHPASA": {
+    "smdgCode": "THPASA",
+    "firmsCode": ""
+  },
+  "ILHFA:ILHFABAYP": {
+    "smdgCode": "BAYP",
+    "firmsCode": ""
+  },
+  "PLGDN:PLGDNDCT": {
+    "smdgCode": "DCT",
+    "firmsCode": ""
+  },
+  "PLGDY:PLGDYGCT": {
+    "smdgCode": "PLGCT",
+    "firmsCode": ""
+  },
+  "PLSZZ:PLSZZDPSZ": {
+    "smdgCode": "DPSZ",
+    "firmsCode": ""
+  },
+  "ESVLC:ESVLCNOATV": {
+    "smdgCode": "NOATV",
+    "firmsCode": ""
+  },
+  "ESVLC:ESVLCMSCVC": {
+    "smdgCode": "MSCVC",
+    "firmsCode": ""
+  },
+  "SEHEL:SEHELSKT": {
+    "smdgCode": "SKT",
+    "firmsCode": ""
+  },
+  "SEHEL:SEHELVESTHA": {
+    "smdgCode": "VESTHA",
+    "firmsCode": ""
+  },
+  "TRIST:TRISTMRP": {
+    "smdgCode": "MRP",
+    "firmsCode": ""
   }
 }
