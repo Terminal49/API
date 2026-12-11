@@ -168,6 +168,24 @@
                                 {
                                     "disabled": true,
                                     "description": {
+                                        "content": "Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
+                                        "type": "text/plain"
+                                    },
+                                    "key": "filter[pod_country_code]",
+                                    "value": "<string>"
+                                },
+                                {
+                                    "disabled": true,
+                                    "description": {
+                                        "content": "Bracketed array form of filter[pod_country_code]. Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
+                                        "type": "text/plain"
+                                    },
+                                    "key": "filter[pod_country_code][]",
+                                    "value": "<string>"
+                                },
+                                {
+                                    "disabled": true,
+                                    "description": {
                                         "content": "Destination UN/LOCODE. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
                                         "type": "text/plain"
                                     },
@@ -1215,6 +1233,24 @@
                                                 "type": "text/plain"
                                             },
                                             "key": "filter[pod_code][]",
+                                            "value": "<string>"
+                                        },
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "filter[pod_country_code]",
+                                            "value": "<string>"
+                                        },
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "Bracketed array form of filter[pod_country_code]. Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "filter[pod_country_code][]",
                                             "value": "<string>"
                                         },
                                         {
@@ -2272,6 +2308,24 @@
                                         {
                                             "disabled": true,
                                             "description": {
+                                                "content": "Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "filter[pod_country_code]",
+                                            "value": "<string>"
+                                        },
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "Bracketed array form of filter[pod_country_code]. Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "filter[pod_country_code][]",
+                                            "value": "<string>"
+                                        },
+                                        {
+                                            "disabled": true,
+                                            "description": {
                                                 "content": "Destination UN/LOCODE. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
                                                 "type": "text/plain"
                                             },
@@ -3255,6 +3309,15 @@
                                 {
                                     "disabled": true,
                                     "description": {
+                                        "content": "Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
+                                        "type": "text/plain"
+                                    },
+                                    "key": "filter[pod_country_code]",
+                                    "value": "<string>"
+                                },
+                                {
+                                    "disabled": true,
+                                    "description": {
                                         "content": "Destination UN/LOCODE. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
                                         "type": "text/plain"
                                     },
@@ -3853,6 +3916,15 @@
                                                 "type": "text/plain"
                                             },
                                             "key": "filter[pod_code]",
+                                            "value": "<string>"
+                                        },
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "filter[pod_country_code]",
                                             "value": "<string>"
                                         },
                                         {
@@ -4465,6 +4537,15 @@
                                                 "type": "text/plain"
                                             },
                                             "key": "filter[pod_code]",
+                                            "value": "<string>"
+                                        },
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "filter[pod_country_code]",
                                             "value": "<string>"
                                         },
                                         {
