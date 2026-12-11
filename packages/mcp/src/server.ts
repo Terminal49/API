@@ -1880,7 +1880,7 @@ export function createTerminal49McpServer(
       {
         description:
           'Count containers grouped by POD terminal, status (keyed by the dashboard label, such as At Terminal), shipping line, port of discharge, hold type, LFD date or POD arrival date, using the same filters as list_containers. ' +
-          'Use it for "how many" and "break down by" questions; use list_containers for "which ones". ' +
+          'Use it for "how many" and "break down by" questions; use list_containers for "which ones". For one container per terminal, list_containers each non-null pod_terminal key as advanced_filters.pod_terminal_id with the same filters and page_size 1. ' +
           'Like the dashboard, only actively tracked containers are counted unless include_stopped_tracking is true. ' +
           'hold_type counts each distinct current POD hold name, including pending holds, so a container with two holds counts twice; dates follow dashboard display timezones, falling back to UTC when missing or invalid. A null key means the container has no value (no hold, no LFD, no arrival). ' +
           'Report the total, and say so when truncated is true (more than 200 groups). The result has total, group_by, groups (each with key, label, and count), truncated, and applied_filters.',
