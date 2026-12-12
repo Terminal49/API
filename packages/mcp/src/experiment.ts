@@ -68,6 +68,7 @@ function outcome(result: HandlerResultTypeMap['tools/call'] | undefined) {
     row.error ||
     resultFields.safeParse(row._metadata).data?.error ||
     failed ||
+    (Array.isArray(row.not_attempted) && row.not_attempted.length > 0) ||
     row.status === 'not_created' ||
     row.status === 'stale_preview' ||
     (Array.isArray(row.options_failed) && row.options_failed.length > 0)

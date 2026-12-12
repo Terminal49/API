@@ -1379,9 +1379,9 @@ export function createTerminal49McpServer(
         config && selectedTools.length ? {} : { tools: { listChanged: true } },
     },
   );
-  // Keep experimental fields out of existing MCP autocapture, even when
-  // Sentry has been configured to record request inputs.
-  const server = config
+  // A pilot client may have cached a schema from another instance. Even
+  // when this instance has no state capacity, keep raw inputs out of autocapture.
+  const server = policy
     ? baseServer
     : instrumentMcpServerWithPostHog(instrumentMcpServer(baseServer), {
         distinctId: accountId,

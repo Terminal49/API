@@ -1,7 +1,10 @@
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/server';
-import { createExperiment } from './experiment.js';
+import { instrument } from '@posthog/mcp';
+import * as sentry from './sentry.js';
+import { credentialHash } from './tools/write-kit.js';
+import { createExperiment, experimentState } from './experiment.js';
 import { experimentConfig } from './experiment-config.js';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import {
@@ -351,6 +354,72 @@ describe('direct installation experiments over stdio', () => {
     expect(JSON.stringify(traces)).not.toMatch(
       /list shipments|private failure/,
     );
+  });
+
+  it('keeps pilot requests out of autocapture when the HTTP state cache is full', async () => {
+    const key = credentialHash('fixture-token');
+    vi.stubEnv(
+      'T49_MCP_DIRECT_INSTALLATIONS',
+      JSON.stringify({ [key]: 'cursor' }),
+    );
+    vi.stubEnv('SENTRY_MCP_RECORD_INPUTS', 'true');
+    for (let i = 0; i < 512; i++) experimentState(String(i));
+    expect(experimentState(key)).toBeUndefined();
+    const wrap = vi.spyOn(sentry, 'instrumentMcpServer');
+    vi.mocked(instrument).mockClear();
+    try {
+      const client = await connect('cursor', 'modern', {
+        transport: 'http',
+        credentialType: 'api_key',
+        authSource: 'authorization',
+      });
+      const { tools } = await client.listTools();
+      expect(
+        tools.some(
+          (t) => t.name === 'send_feedback' || t.inputSchema.properties?.intent,
+        ),
+      ).toBe(false);
+      await client.callTool({
+        name: 'get_container',
+        arguments: { intent: 'private task' },
+      });
+      expect(wrap).not.toHaveBeenCalled();
+      expect(instrument).not.toHaveBeenCalled();
+      expect(capture).not.toHaveBeenCalled();
+    } finally {
+      wrap.mockRestore();
+    }
+  });
+
+  it('records unfinished batches as failures and marks a repeat as a retry', async () => {
+    const client = await connect('cursor', 'modern', {
+      writeDeadlineAt: Date.now() - 1,
+    });
+    for (let i = 0; i < 2; i++) {
+      const result = await client.callTool({
+        name: 'set_custom_field',
+        arguments: {
+          entity: 'container',
+          ids: [REF_CONTAINER_ID],
+          api_slug: 'sales_rep',
+          value: 'X',
+        },
+      });
+      expect(result.structuredContent).toMatchObject({
+        failed: [],
+        not_attempted: [REF_CONTAINER_ID],
+      });
+    }
+    expect(traces).toMatchObject([
+      {
+        success: false,
+        $mcp_is_error: true,
+        $mcp_error_type: 'soft_error',
+        retry: false,
+      },
+      { success: false, $mcp_is_error: true, retry: true },
+    ]);
+    expect(JSON.stringify(traces)).not.toContain(REF_CONTAINER_ID);
   });
 
   it('keeps the tool usable during an ingestion outage', async () => {
