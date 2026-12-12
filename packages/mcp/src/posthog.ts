@@ -49,7 +49,7 @@ type Environment = NodeJS.ProcessEnv;
 const DEFAULT_POSTHOG_HOST = 'https://f.terminal49.com';
 
 export const SERVER_NAME = 'terminal49-mcp';
-export const SERVER_VERSION = '2.0.0';
+export const SERVER_VERSION = '2.1.0';
 
 /**
  * Event properties stripped from every outgoing event.
