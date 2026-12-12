@@ -6,7 +6,6 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { z } from 'zod';
-import { createTerminal49McpServer } from '../src/server.js';
 import { feedbackInputSchema } from '../src/tools/send-feedback.js';
 
 vi.mock('../src/posthog.js', async (original) => ({
@@ -55,6 +54,8 @@ const scenarios = [
 ] as const;
 
 async function catalog(name: string) {
+  // Gateway-only CI runs the other evals without building the local SDK.
+  const { createTerminal49McpServer } = await import('../src/server.js');
   vi.stubEnv('T49_MCP_OBSERVABILITY', 'direct');
   vi.stubEnv('T49_MCP_DIRECT_INSTALLATIONS', undefined);
   vi.stubEnv('T49_MCP_INTENT_PERCENT', '100');
