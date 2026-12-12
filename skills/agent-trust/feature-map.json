@@ -136,6 +136,10 @@
     {
       "name": "get_trade_data_coverage",
       "implementation": "packages/mcp/src/tools/trade-intel.ts"
+    },
+    {
+      "name": "send_feedback",
+      "implementation": "packages/mcp/src/tools/send-feedback.ts"
     }
   ],
   "sdkEntrypoints": [

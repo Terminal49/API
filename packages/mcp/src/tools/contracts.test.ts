@@ -14,6 +14,7 @@ import { executeListContainers } from './list-containers.js';
 import { executeListShipments } from './list-shipments.js';
 import { executeListTrackingRequests } from './list-tracking-requests.js';
 import { executeResumeShipmentTracking } from './resume-shipment-tracking.js';
+import { createFeedbackHandler, executeSendFeedback } from './send-feedback.js';
 import { executeSearchContainer } from './search-container.js';
 import { executeStopShipmentTracking } from './stop-shipment-tracking.js';
 import { executeTrackContainer } from './track-container.js';
@@ -1767,6 +1768,35 @@ describe('MCP write tool contracts', () => {
     expect(result).toMatchObject({
       status: 'cancelled',
       tracking_request: { id: REQUEST_ID, status: 'cancelled' },
+    });
+  });
+});
+
+describe('send_feedback', () => {
+  it('queues technical terms from a known tool and acknowledges only acceptance', () => {
+    const handle = createFeedbackHandler(new Set(['list_containers']));
+    const submit = vi.fn(() => true);
+    const result = executeSendFeedback(
+      {
+        category: 'missing_capability',
+        tool_name: 'list_containers',
+        feedback:
+          'Missing CSV export for EXAM1234567 (sample@example.invalid).',
+        suggested_improvement: 'Add bulk export for ExampleCompany.',
+        severity: 'medium',
+      },
+      handle,
+      submit,
+    );
+    expect(submit).toHaveBeenCalledWith({
+      category: 'missing_capability',
+      tool_name: 'list_containers',
+      feedback: 'missing csv export',
+      suggested_improvement: 'add bulk export',
+      severity: 'medium',
+    });
+    expect(result).toEqual({
+      content: [{ type: 'text', text: 'Feedback queued.' }],
     });
   });
 });

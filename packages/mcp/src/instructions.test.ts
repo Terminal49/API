@@ -203,14 +203,14 @@ describe('server instructions', () => {
   it('stays within the 2 KB that Claude Code keeps for every selection', () => {
     for (const toolsets of toolsetSubsets()) {
       for (const readOnly of [false, true]) {
-        const instructions = buildServerInstructions(
-          selectTools({ toolsets, readOnly }),
-        );
-
-        expect(
-          Buffer.byteLength(instructions, 'utf8'),
-          `${toolsets.join(',')} readOnly=${readOnly}`,
-        ).toBeLessThanOrEqual(MAX_INSTRUCTIONS_BYTES);
+        const selected = selectTools({ toolsets, readOnly });
+        for (const feedback of [false, true]) {
+          const instructions = buildServerInstructions(selected, feedback);
+          expect(
+            Buffer.byteLength(instructions, 'utf8'),
+            `${toolsets.join(',')} readOnly=${readOnly} feedback=${feedback}`,
+          ).toBeLessThanOrEqual(MAX_INSTRUCTIONS_BYTES);
+        }
       }
     }
   });
