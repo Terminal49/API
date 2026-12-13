@@ -1,7 +1,38 @@
 # MCP Directory Preflight
 
-Run this checklist before submitting or resubmitting Terminal49 to the Claude or
-ChatGPT directory.
+Run these checks before submitting or editing a Terminal49 directory listing.
+
+## Update Claude's published listing
+
+1. Open the [existing connector](https://claude.ai/directory/manage/terminal49)
+   in the owning organization. Check pending edits and reviewer feedback first.
+   Keep the name, slug, OAuth settings and universal URL unchanged.
+2. Compare the connected server's tools with
+   [the portal reference](../../claude-connector-submission.json). This file
+   supplies copy and names for the editor. GitHub does not upload it to Claude.
+   Verify the default set of 31 tools (26 reads and five writes) and three
+   prompts. The optional tracking lifecycle tools and direct-installation
+   feedback pilot are outside this OAuth listing.
+3. Edit the description, categories, tool names and prompt names. Remove
+   `get_container_transport_events` if still listed. The replacement is
+   `get_container` with `events.timeline`. Include document access, record
+   changes, account requirements and trade intelligence availability.
+4. Check the links, both icons, support contact and privacy disclosures.
+   Verify account access, quota use and write previews in an authorized test
+   account. Do not certify tests that have not run. Notify Anthropic of material
+   changes under the [directory policy](https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy).
+5. Save and submit the [listing edit for review](https://claude.com/docs/connectors/building/managing-your-listing).
+   After approval, compare the [public card](https://claude.com/marketplace/connectors/terminal49)
+   with the portal reference again. A successful deployment or MCP Registry
+   publication does not update the card. If the editor cannot apply the change,
+   email `mcp-review@anthropic.com` with the listing URL and discrepancy.
+6. Check the separate [plugin submission](https://claude.com/docs/plugins/submit).
+   It tracks the `plugins/terminal49` folder of `Terminal49/agent-plugins`.
+   Verify the tracked branch or tag, check for new commits after a release,
+   and review the scan and publication status. Pair it with the existing
+   connector in the same organization when available.
+
+## Verify the server
 
 - [ ] Run `npm run test --workspace @terminal49/mcp -- --run`,
       `npm run build --workspace @terminal49/mcp`, and

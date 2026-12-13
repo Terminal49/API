@@ -71,6 +71,8 @@ type ClaudeSubmission = {
   };
   listing: {
     tool_names: string[];
+    description: string;
+    categories: string[];
     name: string;
     tagline: string;
     documentation_url: string;
@@ -312,7 +314,7 @@ describe('MCP tool annotations', () => {
     });
     expect(claude.listing).toMatchObject({
       name: 'Terminal49',
-      tagline: 'Track ocean shipments',
+      tagline: 'Track ocean shipments and containers',
       documentation_url: 'https://terminal49.com/docs/mcp/home',
       privacy_policy_url: 'https://terminal49.com/privacy',
       terms_of_service_url: 'https://terminal49.com/terms',
@@ -320,7 +322,11 @@ describe('MCP tool annotations', () => {
     });
     expect(claude.listing.icon).toMatch(/terminal49-light\.png$/);
     expect(claude.listing.icon_dark).toMatch(/terminal49-dark\.png$/);
-    expect(claude.listing.tagline.length).toBeLessThanOrEqual(55);
+    expect(claude.listing.tagline.length).toBeLessThanOrEqual(200);
+    expect(claude.listing.description.trim().length).toBeGreaterThan(0);
+    expect(claude.listing.description.length).toBeLessThanOrEqual(2000);
+    expect(claude.listing.categories.length).toBeGreaterThanOrEqual(1);
+    expect(claude.listing.categories.length).toBeLessThanOrEqual(5);
     expect(claude.capabilities).toMatchObject({
       reads_data: true,
       writes_data: true,
