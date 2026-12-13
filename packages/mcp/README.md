@@ -203,12 +203,13 @@ Do not commit the token. The endpoint returns an empty `404` response while
 `GOOGLE_CONNECTED_APPS_VERIFICATION` is unset or is not JSON with at least one
 verification token.
 
-### Submit to Claude
+### Update the Claude listing
 
-Use the [Claude Connectors Directory portal](https://claude.ai/admin-settings/directory/submissions/new)
-and enter the values in `claude-connector-submission.json`. Upload the light
-icon from `public/store-icons/terminal49-light.png`; the dark variant is
-available for clients that support theme-specific assets.
+Edit the [existing Terminal49 connector](https://claude.ai/directory/manage/terminal49).
+Use the [directory preflight](DIRECTORY_PREFLIGHT.md#update-claudes-published-listing)
+to check the tools and submit the listing edit for review. The connector,
+the [plugin bundle](https://github.com/Terminal49/agent-plugins) and the MCP
+Registry entry have separate release processes.
 
 ### Publish for Copilot discovery
 

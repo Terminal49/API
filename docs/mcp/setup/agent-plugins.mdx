@@ -1,7 +1,7 @@
 ---
 title: "Install the Terminal49 agent plugin"
 sidebarTitle: "Agent plugins"
-description: "Install the Terminal49 plugin in Claude Code, Cursor, Codex, or GitHub Copilot CLI — MCP connection plus a container-tracking skill, with OAuth and no API key."
+description: "Install the Terminal49 plugin in Claude Code, Cursor, Codex, or GitHub Copilot CLI — Connect with OAuth for container tracking, record updates, and US import research."
 keywords:
   - "Terminal49 agent plugins"
   - "Terminal49 plugin"
@@ -13,7 +13,7 @@ keywords:
   - "OAuth"
   - "container tracking"
 ---
-Install the **Terminal49** plugin from the [Terminal49/agent-plugins](https://github.com/Terminal49/agent-plugins) marketplace to set up your coding agent in one step. The plugin configures the Terminal49 MCP server connection (`https://mcp.terminal49.com`) and adds a shared `container-tracking` skill, so you don't have to add the server manually.
+Install the **Terminal49** plugin from the [Terminal49/agent-plugins](https://github.com/Terminal49/agent-plugins) marketplace to set up your coding agent in one step. The plugin configures the Terminal49 MCP server connection (`https://mcp.terminal49.com`) and adds three skills for shipment tracking, record updates, and US import research.
 
 <Note>
 **No API key required.** The plugin contains no API keys or customer data. Authentication uses the same OAuth 2.1 browser flow as a direct MCP connection. Sign in with your Terminal49 credentials when your agent first connects.
@@ -22,9 +22,9 @@ Install the **Terminal49** plugin from the [Terminal49/agent-plugins](https://gi
 ## What the plugin provides
 
 - OAuth connection to `https://mcp.terminal49.com` — the same hosted MCP server the [other setup guides](/mcp/home#setup-guides) configure directly
-- A shared `container-tracking` skill that teaches agents how to choose and sequence the Terminal49 tools when searching, tracking, and investigating container shipments
-- Workflow guidance for status, pickup readiness, holds, ETAs, routes, delays, and demurrage-risk questions
-- Guardrails around tracking-request creation, credentials, dates, and missing data
+- `container-tracking` helps you check pickup readiness, holds, arrival estimates, and delays. The agent reads the event timeline from `get_container`.
+- `record-updates` helps you change parties and custom fields when you request an update. Review the preview before approving a removal or replacement.
+- `trade-intelligence` helps you research US ocean imports by company, product, and trade lane if your account has access.
 
 ## Install
 
@@ -85,7 +85,7 @@ It should use tools such as `search_container` and `get_container` to look the n
 | Sign-in window never opens | Pop-up blocked or no default browser — allow pop-ups and retry the authenticate action (in Claude Code, run `/mcp` and select **Authenticate**) |
 | `401 Unauthorized` after connecting | Re-authenticate from your client's MCP settings to refresh the OAuth token |
 
-For plugin sources, the shared skill, and contribution guidelines, see the [repository README](https://github.com/Terminal49/agent-plugins#readme).
+For plugin sources, the shared skills, and contribution guidelines, see the [repository README](https://github.com/Terminal49/agent-plugins#readme).
 
 ## Related guides
 
