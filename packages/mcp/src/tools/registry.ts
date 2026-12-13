@@ -212,6 +212,18 @@ export const TOOL_REGISTRY = [
   readTool('get_trade_trends', 'Get Trade Trends', 'trade'),
   readTool('get_trade_breakdown', 'Get Trade Breakdown', 'trade'),
   readTool('get_trade_data_coverage', 'Get Trade Data Coverage', 'trade'),
+  {
+    name: 'send_feedback',
+    title: 'Send Product Feedback',
+    toolset: 'core',
+    tier: 'A',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    },
+  },
 ] as const satisfies readonly ToolDefinition[];
 
 export type RegisteredTool = (typeof TOOL_REGISTRY)[number];
@@ -230,12 +242,15 @@ export interface ToolSelection {
   toolsets: readonly Toolset[];
   /** Drop every tool whose readOnlyHint is false. */
   readOnly: boolean;
+  /** Only available in the direct-install experiment, after client checks. */
+  feedback?: boolean;
 }
 
 /** The registry entries a server with this selection registers, in order. */
 export function selectTools(selection: ToolSelection): RegisteredTool[] {
   return TOOL_REGISTRY.filter(
     (tool) =>
+      (tool.name !== 'send_feedback' || selection.feedback === true) &&
       selection.toolsets.includes(tool.toolset) &&
       (tool.annotations.readOnlyHint || !selection.readOnly),
   );

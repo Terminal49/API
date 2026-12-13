@@ -30,17 +30,33 @@ function registeredTools(
   )._registeredTools;
 }
 
+const standardTools = TOOL_REGISTRY.filter(
+  (tool) => tool.name !== 'send_feedback',
+);
+
 describe('tool registry', () => {
-  it('registers every registry tool in registry order', () => {
+  it('requires explicit selection and write access for feedback', () => {
+    for (const readOnly of [true, false]) {
+      const selected = selectTools({
+        toolsets: TOOLSETS,
+        readOnly,
+        feedback: true,
+      });
+      expect(selected.some((tool) => tool.name === 'send_feedback')).toBe(
+        !readOnly,
+      );
+    }
+  });
+  it('registers the standard tools in registry order', () => {
     expect(Object.keys(registeredTools())).toEqual(
-      TOOL_REGISTRY.map((tool) => tool.name),
+      standardTools.map((tool) => tool.name),
     );
   });
 
   it('takes each title and annotation set from the registry', () => {
     const tools = registeredTools();
 
-    for (const definition of TOOL_REGISTRY) {
+    for (const definition of standardTools) {
       expect(tools[definition.name]?.title, definition.name).toBe(
         definition.title,
       );
@@ -61,7 +77,7 @@ describe('tool registry', () => {
       defaultTools().map((tool) => tool.name),
     );
     expect(defaultTools()).toEqual(
-      TOOL_REGISTRY.filter((tool) => DEFAULT_TOOLSETS.includes(tool.toolset)),
+      standardTools.filter((tool) => DEFAULT_TOOLSETS.includes(tool.toolset)),
     );
   });
 
@@ -106,7 +122,7 @@ describe('tool registry', () => {
   it('keeps registry order when selecting', () => {
     const selected = selectTools({ toolsets: TOOLSETS, readOnly: false });
 
-    expect(selected).toEqual([...TOOL_REGISTRY]);
+    expect(selected).toEqual(standardTools);
   });
 
   it('answers tools/list with an empty list when no toolset has tools', async () => {

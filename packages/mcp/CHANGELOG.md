@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-12
+
+### Added
+- Direct installations in the [observability pilot](OBSERVABILITY.md) can submit user-approved product feedback with `send_feedback`. A stable 10% sample of verified installations also sees an optional `intent` field for sharing generic task descriptions with PostHog. Existing installations and public directory connectors require no changes.
+
 ## [2.0.0] - 2026-12-08
 
 This release breaks clients that read container status codes or call `get_container_transport_events`; see Changed and Removed.

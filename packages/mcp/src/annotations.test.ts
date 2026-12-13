@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { createTerminal49McpServer } from './server.js';
 import {
   DEFAULT_TOOLSETS,
+  selectTools,
   TOOL_REGISTRY,
   type ToolDefinition,
   TOOLSETS,
@@ -107,7 +108,9 @@ describe('MCP tool annotations', () => {
   it('annotates every registered tool with a title and boolean hints', () => {
     const tools = getRegisteredTools(TOOLSETS);
 
-    expect(Object.keys(tools)).toHaveLength(TOOL_REGISTRY.length);
+    expect(Object.keys(tools)).toHaveLength(
+      selectTools({ toolsets: TOOLSETS, readOnly: false }).length,
+    );
     for (const [name, tool] of Object.entries(tools)) {
       expect(tool.title?.trim(), `${name}.title`).toBeTruthy();
       for (const hint of [
@@ -211,12 +214,12 @@ describe('MCP tool annotations', () => {
     }
   });
 
-  it('marks only search_docs as open world', () => {
+  it('marks docs search and feedback as open world', () => {
     expect(
       TOOL_REGISTRY.filter((tool) => tool.annotations.openWorldHint).map(
         (tool) => tool.name,
       ),
-    ).toEqual(['search_docs']);
+    ).toEqual(['search_docs', 'send_feedback']);
   });
 
   it('lists exactly the default toolset tools, with live annotations, in the store submissions', () => {

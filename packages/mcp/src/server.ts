@@ -6,6 +6,8 @@ import { randomBytes } from 'node:crypto';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import {
   completable,
+  type CallToolResult,
+  isCallToolResult,
   type InputRequiredResult,
   isInputRequiredResult,
   type Implementation,
@@ -211,6 +213,14 @@ import {
 import { logMcpEvent } from './logging.js';
 import { resolveToolSelection } from './toolsets.js';
 import { buildServerInstructions } from './instructions.js';
+import { createExperiment, experimentState } from './experiment.js';
+import { experimentConfig } from './experiment-config.js';
+import {
+  createFeedbackHandler,
+  executeSendFeedback,
+  feedbackDescription,
+  feedbackInputSchema,
+} from './tools/send-feedback.js';
 import { attachSkills } from './skills/index.js';
 
 type TextContent = {
@@ -1059,20 +1069,15 @@ function wrapTool<TArgs>(
 ): (
   args: TArgs,
   ctx: ServerContext,
-) => Promise<
-  | {
-      content: ToolContent[];
-      structuredContent?: any;
-      isError?: boolean;
-    }
-  | InputRequiredResult
-> {
+) => Promise<CallToolResult | InputRequiredResult> {
   return async (args: TArgs, ctx: ServerContext) => {
     try {
       const result = await handler(args, ctx);
       // The client fulfils the embedded request and calls the tool again, so
       // there is no content to build yet.
       if (isInputRequiredResult(result)) return result;
+      if (toolName === 'send_feedback' && isCallToolResult(result))
+        return result;
       const structuredContent = stripResponseSteering(
         result,
         false,
@@ -1327,53 +1332,76 @@ export function createTerminal49McpServer(
     defaultFormat: 'mapped',
   });
 
+  const key = credentialHash(apiToken);
+  const policy = experimentConfig(process.env, {
+    ...options,
+    credentialHash: key,
+  });
+  const state =
+    policy && experimentState(policy.transport === 'http' ? key : undefined);
+  const config = state && policy;
   const toolsets = options.toolsets ?? DEFAULT_TOOLSETS;
   const selectedTools = selectTools({
     toolsets,
     readOnly: options.readOnly ?? false,
+    feedback: config?.feedback,
   });
+  const accountTools = selectedTools.filter(
+    (tool) => tool.name !== 'send_feedback',
+  );
   const session: ToolSession = {
     credentialType: options.credentialType ?? 'api_key',
     toolsets,
-    writeToolsAvailable: selectedTools.some(
+    writeToolsAvailable: accountTools.some(
       (tool) => !tool.annotations.readOnlyHint,
     ),
-    credentialHash: credentialHash(apiToken),
+    credentialHash: key,
     confirmationSecret: usableConfirmationSecret(options.confirmationSecret),
     gatewayAccountId: accountId,
     writeDeadlineAt: options.writeDeadlineAt,
   };
   const completeCarrierScac = createCarrierScacCompleter(client);
 
-  // Observability wrapping, outermost last. Sentry's wrapper returns a wrapped
-  // server; PostHog's `instrument()` patches request handlers in place and also
-  // proxies `_registeredTools`, so it is applied to the object the tools below
-  // are actually registered on and picks up every one of them. Both are no-ops
-  // when their respective env vars are unset.
-  const server = instrumentMcpServerWithPostHog(
-    instrumentMcpServer(
-      new McpServer(
-        {
-          name: SERVER_NAME,
-          version: SERVER_VERSION,
-          ...SERVER_IDENTITY,
-        },
-        {
-          instructions: buildServerInstructions(selectedTools),
-          // Answer tools/list with an empty list, not "method not found",
-          // when the selected toolsets have no tools.
-          capabilities: { tools: { listChanged: true } },
-        },
-      ),
-    ),
-    // Groups the stateless HTTP path's events per account instead of minting an
-    // anonymous person per request.
+  const baseServer = new McpServer(
     {
-      distinctId: accountId,
-      transport: options.transport,
-      authSource: options.authSource,
+      name: SERVER_NAME,
+      version: SERVER_VERSION,
+      ...SERVER_IDENTITY,
+    },
+    {
+      instructions: buildServerInstructions(
+        accountTools,
+        selectedTools.some((tool) => tool.name === 'send_feedback'),
+      ),
+      // An empty selection still needs tools/list. Experiment sessions with
+      // tools use lazy registration so we can decorate the SDK handlers.
+      capabilities:
+        config && selectedTools.length ? {} : { tools: { listChanged: true } },
     },
   );
+  // A pilot client may have cached a schema from another instance. Even
+  // when this instance has no state capacity, keep raw inputs out of autocapture.
+  const server = policy
+    ? baseServer
+    : instrumentMcpServerWithPostHog(instrumentMcpServer(baseServer), {
+        distinctId: accountId,
+        transport: options.transport,
+        authSource: options.authSource,
+      });
+  const experiment =
+    config &&
+    createExperiment(
+      server,
+      config,
+      new Set(selectedTools.map((tool) => tool.name)),
+      state,
+    );
+  const feedback =
+    experiment &&
+    createFeedbackHandler(
+      new Set(accountTools.map((tool) => tool.name)),
+      state?.accepted,
+    );
 
   // ==================== TOOLS ====================
 
@@ -1385,11 +1413,12 @@ export function createTerminal49McpServer(
       spec: {
         description: string;
         inputSchema: InputArgs;
-        outputSchema: OutputArgs;
+        outputSchema?: OutputArgs;
       },
       handler: (
         args: StandardSchemaWithJSON.InferOutput<InputArgs>,
         context: ToolContext,
+        ctx: ServerContext,
       ) => Promise<unknown>,
       buildResourceLinks?: (result: unknown) => ResourceLinkContent[],
     ): ToolRegistrar =>
@@ -1420,6 +1449,7 @@ export function createTerminal49McpServer(
                 session,
                 confirmationChannel(ctx?.mcpReq),
               ),
+              ctx,
             ),
           buildResourceLinks,
         ) as ToolCallback<InputArgs>,
@@ -1441,6 +1471,16 @@ export function createTerminal49McpServer(
     .optional();
 
   const tools = {
+    send_feedback: tool(
+      { description: feedbackDescription, inputSchema: feedbackInputSchema },
+      async (args, _context, ctx) => {
+        if (!feedback || !experiment) throw new Error('Feedback unavailable');
+        const start = performance.now();
+        return executeSendFeedback(args, feedback, (event) =>
+          experiment.submitFeedback(ctx, event, start),
+        );
+      },
+    ),
     search_container: tool(
       {
         description:
@@ -2334,9 +2374,13 @@ export function createTerminal49McpServer(
     ),
   } satisfies Record<ToolName, ToolRegistrar>;
 
-  for (const definition of selectedTools) {
-    tools[definition.name](definition);
-  }
+  const registerTools = () => {
+    for (const definition of selectedTools) {
+      tools[definition.name](definition);
+    }
+  };
+  if (experiment) experiment.register(registerTools);
+  else registerTools();
 
   // ==================== PROMPTS ====================
 

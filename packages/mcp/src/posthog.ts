@@ -18,6 +18,7 @@
  */
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { BeforeSendFn, UserIdentity } from '@posthog/mcp';
+import type { Feedback } from './tools/send-feedback.js';
 import { redactSecretsDeep } from './redaction.js';
 // `PostHog` is imported from `@posthog/mcp`'s re-export rather than from
 // `posthog-node` directly, and deliberately so. `posthog-node` is a *peer*
@@ -48,7 +49,7 @@ type Environment = NodeJS.ProcessEnv;
 const DEFAULT_POSTHOG_HOST = 'https://f.terminal49.com';
 
 export const SERVER_NAME = 'terminal49-mcp';
-export const SERVER_VERSION = '2.0.0';
+export const SERVER_VERSION = '2.1.0';
 
 /**
  * Event properties stripped from every outgoing event.
@@ -304,6 +305,86 @@ export function captureMcpEvent(
     });
   } catch {
     // Analytics must never fail a tool call.
+  }
+}
+
+const feedbackTypes = {
+  missing_capability: 'missing_capability',
+  tool_error: 'issue',
+  confusing_interface: 'issue',
+  incorrect_result: 'issue',
+  performance: 'issue',
+  other: 'other',
+} as const satisfies Record<
+  Feedback['category'],
+  'missing_capability' | 'issue' | 'other'
+>;
+
+interface ExperimentProperties {
+  transport: McpTransportKind;
+  protocol_version?: string;
+  tool: string;
+  client: string;
+  client_version: string;
+  duration_ms?: number;
+  success?: boolean;
+  confirmation?: 'pending' | 'declined';
+  error_category?: string;
+  result_count?: number;
+  intent?: string;
+  intent_enabled?: boolean;
+  feedback_enabled?: boolean;
+  retry?: boolean;
+  feedback?: Feedback;
+}
+
+/** Mirror the native events without injecting PostHog's required context or virtual tool. */
+export function captureExperimentEvent(fields: ExperimentProperties): boolean {
+  if (!client) return false;
+  const { feedback } = fields;
+  const intent = feedback?.feedback ?? fields.intent;
+  const prop = PostHogMCPAnalyticsProperty;
+  try {
+    client.capture({
+      event: feedback
+        ? PostHogMCPAnalyticsEvent.Feedback
+        : PostHogMCPAnalyticsEvent.ToolCall,
+      distinctId: 'terminal49-mcp-experiment',
+      properties: {
+        $process_person_profile: false,
+        [prop.Source]: 'posthog_mcp_analytics',
+        [prop.ServerName]: SERVER_NAME,
+        [prop.ServerVersion]: SERVER_VERSION,
+        [prop.ProtocolVersion]: fields.protocol_version,
+        [prop.ClientName]: fields.client,
+        [prop.ClientVersion]: fields.client_version,
+        [prop.ResourceName]: fields.tool,
+        [prop.ToolName]: feedback ? undefined : fields.tool,
+        [prop.DurationMs]: fields.duration_ms,
+        [prop.IsError]:
+          fields.success === undefined ? undefined : !fields.success,
+        [prop.ErrorType]: fields.error_category,
+        [prop.Intent]: intent,
+        [prop.IntentSource]: intent ? 'context_parameter' : undefined,
+        [prop.FeedbackType]: feedback && feedbackTypes[feedback.category],
+        [prop.FeedbackSummary]: feedback?.feedback,
+        [prop.FeedbackTool]: feedback?.tool_name,
+        [prop.FeedbackSuggestedImprovement]: feedback?.suggested_improvement,
+        ...buildEventProperties({ transport: fields.transport }),
+        mcp_experiment: true,
+        feedback_category: feedback?.category,
+        feedback_severity: feedback?.severity,
+        success: fields.success,
+        confirmation: fields.confirmation,
+        result_count: fields.result_count,
+        intent_enabled: fields.intent_enabled,
+        feedback_enabled: fields.feedback_enabled,
+        retry: fields.retry,
+      },
+    });
+    return true;
+  } catch {
+    return false;
   }
 }
 
