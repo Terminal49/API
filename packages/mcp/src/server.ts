@@ -1485,10 +1485,10 @@ export function createTerminal49McpServer(
       {
         description:
           'Search for containers, shipments, and tracking information by container number, ' +
-          'booking number, bill of lading, or reference number. Returns matching private-account containers, shipments, and tracking requests. Only a request whose tracking was stopped (status tracking_stopped) carries shipment_id. Succeeded requests appear as their container or shipment, and a request whose number matches a returned shipment is omitted. ' +
+          'booking number, bill of lading, or reference number. Returns matching private-account containers, shipments, and tracking requests. A container carries shipment_id when the search result links its shipment. Among tracking requests, only one whose tracking was stopped (status tracking_stopped) carries shipment_id. Succeeded requests appear as their container or shipment, and a request whose number matches a returned shipment is omitted. ' +
           'Use get_container or get_shipment_details with a returned UUID for a detailed snapshot. ' +
           'Pass one identifier as query, never a user message or conversation history. ' +
-          'Examples: CAIU2885402, MAEU123456789, or a customer reference number. The result has containers (id, container_number, status when known, shipping_line, terminals), shipments (id, ref_numbers, shipping_line, container_count), tracking_requests (id, request_number, status of the request, failed_reason, scac), and total_results. A container status is the dashboard label, such as At Terminal; use get_container when it is missing. ' +
+          'Examples: CAIU2885402, MAEU123456789, or a customer reference number. The result has containers (id, container_number, status when known, shipping_line, terminals, shipment_id when linked), shipments (id, ref_numbers, shipping_line, container_count), tracking_requests (id, request_number, status of the request, failed_reason, scac), and total_results. A container status is the dashboard label, such as At Terminal; use get_container when it is missing. ' +
           `For two or more identifiers, pass them all in one call as queries (up to ${MAX_BATCH_QUERIES}) instead of calling once per identifier. Case and spaces are ignored. A batch returns results: one row per input, in order and including repeats, with match: exact when a result's number equals the input (container, shipment number, BL, booking, user-provided MBL or booking, reference, or tracking request); partial when a result contains the identifier but none equals it; not_found; or error when that input's search failed, with error saying why. Exact rows carry shipments with bill_of_lading, ref_numbers, container_numbers (first ${MAX_BATCH_CONTAINER_NUMBERS}), container_count and port_of_discharge (name, terminal, eta, ata, timezone), so no get_shipment_details call is needed for POD or ETA; an exact container match includes the shipment carrying it. Partial rows list shipment ids and numbers only. A failed lookup never fails the batch: failed counts error rows, a row whose shipment details failed to load names them in error, and details_skipped lists shipments past the per-call limit of ${MAX_BATCH_DETAIL_FETCHES} detail fetches (use get_shipment_details for those).`,
         inputSchema: z.object({
           query: z
@@ -1524,6 +1524,12 @@ export function createTerminal49McpServer(
               pod_terminal: z.string().optional(),
               pol_terminal: z.string().optional(),
               destination: z.string().optional(),
+              shipment_id: z
+                .string()
+                .optional()
+                .describe(
+                  'Shipment that carries this container, when the search result links one. Pass it to get_shipment_details.',
+                ),
               duplicate_number: z.boolean().optional(),
             }),
           ),
