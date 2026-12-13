@@ -222,7 +222,8 @@ A row whose shipment details could not load names them in `error`. A call loads 
     {
       "id": "abc-123-uuid",
       "container_number": "MSKU4330011",
-      "shipping_line": "MAEU"
+      "shipping_line": "MAEU",
+      "shipment_id": "ghi-789-uuid"
     }
   ],
   "shipments": [],
@@ -245,7 +246,7 @@ A row whose shipment details could not load names them in `error`. A call loads 
 }
 ```
 
-`total_results` counts containers, shipments, and tracking requests. The search API returns no status for a container hit, so `status` is left out. Use `get_container` for the current status. `pod_terminal`, `pol_terminal`, and `destination` appear only when the search API returns them. Only a request whose tracking was stopped (status `tracking_stopped`) has `shipment_id`. A failed request has `failed_reason`. `not_found` and `invalid_number` mean the carrier rejected the number, so check the number and carrier before you track it again. `retries_exhausted` and `expired` can succeed on a later request with the same values. `duplicate` means the shipment already exists. See [failed reasons](/api-docs/in-depth-guides/tracking-request-lifecycle#permanent-reasons) for the full list. Requests that succeeded (status `created`) never appear in `tracking_requests`. Search returns the tracked container under `containers`, or the tracked shipment under `shipments` for a bill of lading or booking number. A tracking request whose number matches a returned shipment's number is left out.
+`total_results` counts containers, shipments, and tracking requests. The search API returns no status for a container hit, so `status` is left out. Use `get_container` for the current status. `pod_terminal`, `pol_terminal`, and `destination` appear only when the search API returns them. A container has `shipment_id` when the search API links it to a shipment; pass it to `get_shipment_details`. Among tracking requests, only a request whose tracking was stopped (status `tracking_stopped`) has `shipment_id`. A failed request has `failed_reason`. `not_found` and `invalid_number` mean the carrier rejected the number, so check the number and carrier before you track it again. `retries_exhausted` and `expired` can succeed on a later request with the same values. `duplicate` means the shipment already exists. See [failed reasons](/api-docs/in-depth-guides/tracking-request-lifecycle#permanent-reasons) for the full list. Requests that succeeded (status `created`) never appear in `tracking_requests`. Search returns the tracked container under `containers`, or the tracked shipment under `shipments` for a bill of lading or booking number. A tracking request whose number matches a returned shipment's number is left out.
 </Accordion>
 
 **Good for**
