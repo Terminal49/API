@@ -147,7 +147,7 @@ describe('evaluateDemurrageUrgency', () => {
     fees_at_pod_terminal: [{ amount: 90, currency_code: 'USD' }],
   };
 
-  it('retains charges and dates after pickup without urging another pickup', () => {
+  it('retains charges and dates after pickup', () => {
     for (const current_status of ['picked_up', 'delivered', 'empty_returned']) {
       const result = evaluateDemurrageUrgency(
         { ...pastDeadline, current_status },
@@ -161,7 +161,7 @@ describe('evaluateDemurrageUrgency', () => {
     }
   });
 
-  it('withholds a terminal-only deadline on rail but preserves other signals', () => {
+  it('limits rail suppression to a terminal-only deadline', () => {
     const rail = {
       ...pastDeadline,
       current_status: 'on_rail',
@@ -182,10 +182,8 @@ describe('evaluateDemurrageUrgency', () => {
       );
       expect(result.urgency).toBe('overdue');
     }
-    expect(
-      evaluateDemurrageUrgency({ ...rail, current_status: 'not_available' }, NOW)
-        .urgency,
-    ).toBe('overdue');
+    const blocked = { ...rail, current_status: 'not_available' };
+    expect(evaluateDemurrageUrgency(blocked, NOW).urgency).toBe('overdue');
   });
 
   it('preserves null fees as null rather than coercing to an empty array', () => {
