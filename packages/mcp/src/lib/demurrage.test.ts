@@ -230,6 +230,52 @@ describe('evaluateDemurrageUrgency', () => {
     }
   });
 
+  it('recognizes the same local pickup day only after a confirmed transfer', () => {
+    const rail = {
+      ...pastDeadline,
+      current_status: 'on_rail',
+      pod_timezone: 'America/Los_Angeles',
+      pod_rail_departed_at: '2026-02-07T20:00:00Z',
+      holds_at_pod_terminal: [],
+      pickup_lfd: '2026-02-08T08:00:00Z',
+      import_deadlines: {
+        pickup_lfd_terminal: '2026-02-09T07:59:59Z',
+        pickup_lfd_line: '2026-02-08T08:00:00Z',
+        pickup_lfd_rail: null,
+        pickup_lfd_line_ind: null,
+      },
+    };
+    const result = evaluateDemurrageUrgency(rail, NOW);
+    expect(result.urgency_suppressed).toBe(true);
+    expect(result.total_amount).toBe(90);
+
+    for (const change of [
+      { pickup_lfd: '2026-02-08T08:00:01Z' },
+      { pod_timezone: null },
+      { pod_timezone: 'Invalid/Zone' },
+      { pod_timezone: 'UTC' },
+      { pod_rail_departed_at: null },
+      { holds_at_pod_terminal: null },
+      { holds_at_pod_terminal: [{ status: 'hold' }] },
+    ]) {
+      const active = evaluateDemurrageUrgency({ ...rail, ...change }, NOW);
+      expect(active.urgency).toBe('overdue');
+    }
+    for (const change of [
+      { pickup_lfd_terminal: 'invalid' },
+      { pickup_lfd_terminal: '2026-02-09T08:00:00Z' },
+      { pickup_lfd_rail: '2026-02-08' },
+      { pickup_lfd_line_ind: '2026-02-08' },
+      { pickup_lfd_line: null },
+    ]) {
+      const active = {
+        ...rail,
+        import_deadlines: { ...rail.import_deadlines, ...change },
+      };
+      expect(evaluateDemurrageUrgency(active, NOW).urgency).toBe('overdue');
+    }
+  });
+
   it('preserves null fees as null rather than coercing to an empty array', () => {
     const result = evaluateDemurrageUrgency(
       {

@@ -98,6 +98,8 @@ function generateSummary(id: string, container: any, shipment?: any): string {
   const demurrage = evaluateDemurrageUrgency({
     current_status: container.current_status,
     pod_rail_departed_at: container.pod_rail_departed_at,
+    pod_timezone: podTimezone,
+    holds_at_pod_terminal: container.holds_at_pod_terminal,
     import_deadlines: container.import_deadlines,
     fees_at_pod_terminal: container.fees_at_pod_terminal,
     pickup_lfd: container.pickup_lfd ?? null,

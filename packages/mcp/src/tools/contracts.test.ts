@@ -488,16 +488,16 @@ describe('MCP tool contracts', () => {
     expect(result.demurrage.urgency_reason).toContain('pickup');
   });
 
-  it('get_container keeps matching port dates after rail departure', async () => {
+  it('get_container recognizes matching local port dates after rail departure', async () => {
     const raw = buildContainerRaw('on-rail');
     Object.assign(raw.data.attributes, {
       current_status: 'on_rail',
       available_for_pickup: false,
       pod_rail_departed_at: '2025-01-04T12:00:00Z',
-      pickup_lfd: '2025-01-05',
+      pickup_lfd: '2025-01-05T08:00:00Z',
       import_deadlines: {
-        pickup_lfd_terminal: '2025-01-05T00:00:00Z',
-        pickup_lfd_line: '2025-01-05T00:00:00Z',
+        pickup_lfd_terminal: '2025-01-06T07:59:59Z',
+        pickup_lfd_line: '2025-01-05T08:00:00Z',
         pickup_lfd_rail: null,
         pickup_lfd_line_ind: null,
       },
@@ -510,7 +510,7 @@ describe('MCP tool contracts', () => {
 
     const result = await executeGetContainer({ id: 'on-rail' }, client);
 
-    expect(result.demurrage.pickup_lfd).toBe('2025-01-05');
+    expect(result.demurrage.pickup_lfd).toBe('2025-01-05T08:00:00Z');
     expect(result.demurrage.urgency).toBe('unknown');
     expect(result.demurrage.urgency_reason).toContain('port leg');
   });

@@ -11,6 +11,8 @@
  *     cannot trust availability/LFD enough to push the user to act.
  */
 
+import { localCalendarDate } from './temporal.js';
+
 export type TerminalFee = {
   type?: string;
   amount?: number;
@@ -37,6 +39,8 @@ export interface DemurrageEvaluation {
 interface DemurrageAttrs {
   /** Raw API status only. Derived labels do not establish a pickup or transfer. */
   current_status?: string | null;
+  pod_timezone?: string | null;
+  holds_at_pod_terminal?: readonly unknown[] | null;
   pod_rail_departed_at?: string | null;
   import_deadlines?: {
     pickup_lfd_terminal?: string | null;
@@ -62,6 +66,24 @@ interface DemurrageAttrs {
 /** Terminal data older than this is treated as too stale to drive urgency. */
 const STALE_THRESHOLD_MS = 7 * 24 * 60 * 60 * 1000;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+// Terminal and line feeds can encode the same last free day at opposite
+// ends of the local day. Never infer that match from a UTC fallback.
+function sameTerminalDay(attrs: DemurrageAttrs): boolean {
+  const zone = attrs.pod_timezone;
+  const terminal = attrs.import_deadlines?.pickup_lfd_terminal;
+  const holds = attrs.holds_at_pod_terminal;
+  if (!zone || !terminal || !Array.isArray(holds) || holds.length !== 0) {
+    return false;
+  }
+  try {
+    Intl.DateTimeFormat('en', { timeZone: zone });
+  } catch {
+    return false;
+  }
+  const day = localCalendarDate(attrs.pickup_lfd, zone);
+  return day !== null && day === localCalendarDate(terminal, zone);
+}
 
 function summarizeFees(fees: TerminalFee[] | null | undefined): {
   fees: TerminalFee[] | null;
@@ -161,7 +183,8 @@ export function evaluateDemurrageUrgency(
     Date.parse(attrs.pod_rail_departed_at ?? '') <= now.getTime();
   const onRailWithPortDeadline =
     attrs.current_status === 'on_rail' &&
-    pickupDate === Date.parse(deadlines?.pickup_lfd_terminal ?? '') &&
+    (pickupDate === Date.parse(deadlines?.pickup_lfd_terminal ?? '') ||
+      (matchingPortDates && sameTerminalDay(attrs))) &&
     !deadlines?.pickup_lfd_rail &&
     !deadlines?.pickup_lfd_line_ind &&
     !deadlines?.ind?.unified?.current_value &&
