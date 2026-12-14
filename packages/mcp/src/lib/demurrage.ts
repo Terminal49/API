@@ -37,10 +37,13 @@ export interface DemurrageEvaluation {
 interface DemurrageAttrs {
   /** Raw API status only. Derived labels do not establish a pickup or transfer. */
   current_status?: string | null;
+  pod_rail_departed_at?: string | null;
   import_deadlines?: {
     pickup_lfd_terminal?: string | null;
     pickup_lfd_rail?: string | null;
     pickup_lfd_line?: string | null;
+    pickup_lfd_line_ind?: string | null;
+    ind?: { unified?: { current_value?: string | null } | null } | null;
   } | null;
   fees_at_pod_terminal?: TerminalFee[] | null;
   pickup_lfd?: string | null;
@@ -150,17 +153,24 @@ export function evaluateDemurrageUrgency(
   }
 
   const deadlines = attrs.import_deadlines;
-  const onRailWithTerminalOnlyDeadline =
+  const pickupDate = Date.parse(attrs.pickup_lfd ?? '');
+  const matchingPortDates =
+    pickupDate === Date.parse(deadlines?.pickup_lfd_line ?? '') &&
+    deadlines?.pickup_lfd_line_ind === null &&
+    deadlines.pickup_lfd_rail === null &&
+    Date.parse(attrs.pod_rail_departed_at ?? '') <= now.getTime();
+  const onRailWithPortDeadline =
     attrs.current_status === 'on_rail' &&
-    Date.parse(attrs.pickup_lfd ?? '') ===
-      Date.parse(deadlines?.pickup_lfd_terminal ?? '') &&
+    pickupDate === Date.parse(deadlines?.pickup_lfd_terminal ?? '') &&
     !deadlines?.pickup_lfd_rail &&
-    !deadlines?.pickup_lfd_line;
+    !deadlines?.pickup_lfd_line_ind &&
+    !deadlines?.ind?.unified?.current_value &&
+    (!deadlines?.pickup_lfd_line || matchingPortDates);
   const pickedUp =
     attrs.current_status === 'picked_up' ||
     attrs.current_status === 'delivered' ||
     attrs.current_status === 'empty_returned';
-  if (attrs.pickup_lfd && (pickedUp || onRailWithTerminalOnlyDeadline)) {
+  if (attrs.pickup_lfd && (pickedUp || onRailWithPortDeadline)) {
     return {
       fees,
       total_amount: total,
@@ -170,7 +180,7 @@ export function evaluateDemurrageUrgency(
       urgency_suppressed: true,
       suppression_reason: pickedUp
         ? 'pickup is already complete'
-        : 'terminal deadline precedes the current rail leg',
+        : 'pickup deadline belongs to the previous port leg',
     };
   }
 

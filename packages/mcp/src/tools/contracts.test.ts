@@ -488,6 +488,33 @@ describe('MCP tool contracts', () => {
     expect(result.demurrage.urgency_reason).toContain('pickup');
   });
 
+  it('get_container keeps matching port dates after rail departure', async () => {
+    const raw = buildContainerRaw('on-rail');
+    Object.assign(raw.data.attributes, {
+      current_status: 'on_rail',
+      available_for_pickup: false,
+      pod_rail_departed_at: '2025-01-04T12:00:00Z',
+      pickup_lfd: '2025-01-05',
+      import_deadlines: {
+        pickup_lfd_terminal: '2025-01-05T00:00:00Z',
+        pickup_lfd_line: '2025-01-05T00:00:00Z',
+        pickup_lfd_rail: null,
+        pickup_lfd_line_ind: null,
+      },
+    });
+    const client = asClient({
+      containers: {
+        get: vi.fn().mockResolvedValue({ raw, mapped: { id: 'on-rail' } }),
+      },
+    });
+
+    const result = await executeGetContainer({ id: 'on-rail' }, client);
+
+    expect(result.demurrage.pickup_lfd).toBe('2025-01-05');
+    expect(result.demurrage.urgency).toBe('unknown');
+    expect(result.demurrage.urgency_reason).toContain('port leg');
+  });
+
   it('get_container suppresses demurrage urgency when terminal data is stale', async () => {
     const rawContainer = buildContainerRaw('container-stale');
     (rawContainer.data.attributes as any).pickup_lfd = '2020-01-01';

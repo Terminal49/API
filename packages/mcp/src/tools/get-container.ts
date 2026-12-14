@@ -282,6 +282,7 @@ function formatContainerResponse(
   const localDaysUntilLfd = dayDeltaInZone(container.pickup_lfd, podTimezone);
   const demurrage: DemurrageEvaluation = evaluateDemurrageUrgency({
     current_status: container.current_status,
+    pod_rail_departed_at: container.pod_rail_departed_at,
     import_deadlines: container.import_deadlines,
     fees_at_pod_terminal: container.fees_at_pod_terminal,
     pickup_lfd: container.pickup_lfd ?? null,

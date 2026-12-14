@@ -161,7 +161,7 @@ describe('evaluateDemurrageUrgency', () => {
     }
   });
 
-  it('limits rail suppression to a terminal-only deadline', () => {
+  it('keeps competing dates when rail departure is unconfirmed', () => {
     const rail = {
       ...pastDeadline,
       current_status: 'on_rail',
@@ -192,6 +192,42 @@ describe('evaluateDemurrageUrgency', () => {
     }
     const blocked = { ...rail, current_status: 'not_available' };
     expect(evaluateDemurrageUrgency(blocked, NOW).urgency).toBe('overdue');
+  });
+
+  it('recognizes matching port dates after rail departure with no inland deadline', () => {
+    const deadlines = {
+      pickup_lfd_terminal: pastDeadline.pickup_lfd,
+      pickup_lfd_line: '2026-02-08',
+      pickup_lfd_rail: null,
+      pickup_lfd_line_ind: null,
+    };
+    const rail = {
+      ...pastDeadline,
+      current_status: 'on_rail',
+      pod_rail_departed_at: '2026-02-07T18:00:00Z',
+      import_deadlines: deadlines,
+    };
+    const result = evaluateDemurrageUrgency(rail, NOW);
+    expect(result.urgency_suppressed).toBe(true);
+    expect(result.urgency).toBe('unknown');
+    expect(result.total_amount).toBe(90);
+    expect(result.days_until_lfd).toBe(-2);
+
+    for (const departure of [null, 'invalid', '2026-02-11T00:00:00Z']) {
+      const pending = { ...rail, pod_rail_departed_at: departure };
+      expect(evaluateDemurrageUrgency(pending, NOW).urgency).toBe('overdue');
+    }
+    for (const other of [
+      { pickup_lfd_line: '2026-02-09' },
+      { pickup_lfd_line_ind: undefined },
+      { pickup_lfd_line_ind: '2026-02-08' },
+      { pickup_lfd_rail: '2026-02-08' },
+      { ind: { unified: { current_value: '2026-02-08' } } },
+      { pickup_lfd_line: null, pickup_lfd_line_ind: '2026-02-08' },
+    ]) {
+      const active = { ...rail, import_deadlines: { ...deadlines, ...other } };
+      expect(evaluateDemurrageUrgency(active, NOW).urgency).toBe('overdue');
+    }
   });
 
   it('preserves null fees as null rather than coercing to an empty array', () => {
