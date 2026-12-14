@@ -96,6 +96,8 @@ function generateSummary(id: string, container: any, shipment?: any): string {
   // from the sideloaded shipment's attributes (absent shipment → not-stopped).
   const shipmentAttrs = shipment?.attributes;
   const demurrage = evaluateDemurrageUrgency({
+    current_status: container.current_status,
+    import_deadlines: container.import_deadlines,
     fees_at_pod_terminal: container.fees_at_pod_terminal,
     pickup_lfd: container.pickup_lfd ?? null,
     terminal_checked_at: container.terminal_checked_at ?? null,

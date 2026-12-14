@@ -471,6 +471,23 @@ describe('MCP tool contracts', () => {
     expect(JSON.stringify(result)).not.toMatch(/75-150/);
   });
 
+  it('get_container keeps the historical deadline after pickup', async () => {
+    const raw = buildContainerRaw('picked-up');
+    raw.data.attributes.current_status = 'picked_up';
+    raw.data.attributes.pickup_lfd = '2020-01-01';
+    const client = asClient({
+      containers: {
+        get: vi.fn().mockResolvedValue({ raw, mapped: { id: 'picked-up' } }),
+      },
+    });
+
+    const result = await executeGetContainer({ id: 'picked-up' }, client);
+
+    expect(result.demurrage.pickup_lfd).toBe('2020-01-01');
+    expect(result.demurrage.urgency).toBe('unknown');
+    expect(result.demurrage.urgency_reason).toContain('pickup');
+  });
+
   it('get_container suppresses demurrage urgency when terminal data is stale', async () => {
     const rawContainer = buildContainerRaw('container-stale');
     (rawContainer.data.attributes as any).pickup_lfd = '2020-01-01';

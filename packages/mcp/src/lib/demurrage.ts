@@ -29,12 +29,19 @@ export interface DemurrageEvaluation {
   /** Whole days until LFD, computed by the caller's clock; null when no LFD. */
   days_until_lfd: number | null;
   urgency: DemurrageUrgency;
-  /** True when a real LFD signal was withheld due to stale/closed data. */
+  /** True when a real LFD signal was withheld due to stale data or a completed leg. */
   urgency_suppressed: boolean;
   suppression_reason: string | null;
 }
 
 interface DemurrageAttrs {
+  /** Raw API status only. Derived labels do not establish a pickup or transfer. */
+  current_status?: string | null;
+  import_deadlines?: {
+    pickup_lfd_terminal?: string | null;
+    pickup_lfd_rail?: string | null;
+    pickup_lfd_line?: string | null;
+  } | null;
   fees_at_pod_terminal?: TerminalFee[] | null;
   pickup_lfd?: string | null;
   terminal_checked_at?: string | null;
@@ -139,6 +146,32 @@ export function evaluateDemurrageUrgency(
       urgency: 'unknown',
       urgency_suppressed: true,
       suppression_reason: 'tracking is stopped/closed for this container',
+    };
+  }
+
+  // Keep historical dates and fees visible. On rail, suppress only a date
+  // known to belong exclusively to the prior terminal leg.
+  const deadlines = attrs.import_deadlines;
+  const pastPort =
+    attrs.current_status === 'on_rail' &&
+    attrs.pickup_lfd === deadlines?.pickup_lfd_terminal &&
+    !deadlines?.pickup_lfd_rail &&
+    !deadlines?.pickup_lfd_line;
+  const pickedUp =
+    attrs.current_status === 'picked_up' ||
+    attrs.current_status === 'delivered' ||
+    attrs.current_status === 'empty_returned';
+  if (attrs.pickup_lfd && (pickedUp || pastPort)) {
+    return {
+      fees,
+      total_amount: total,
+      currency_code: currency,
+      days_until_lfd: daysUntilLfd,
+      urgency: 'unknown',
+      urgency_suppressed: true,
+      suppression_reason: pickedUp
+        ? 'pickup is already complete'
+        : 'terminal deadline precedes the current rail leg',
     };
   }
 

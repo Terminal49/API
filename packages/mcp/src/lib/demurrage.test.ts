@@ -141,6 +141,53 @@ describe('evaluateDemurrageUrgency', () => {
     expect(result.urgency).toBe('unknown');
   });
 
+  const pastDeadline = {
+    pickup_lfd: '2026-02-08T00:00:00Z',
+    terminal_checked_at: '2026-02-09T00:00:00Z',
+    fees_at_pod_terminal: [{ amount: 90, currency_code: 'USD' }],
+  };
+
+  it('retains charges and dates after pickup without urging another pickup', () => {
+    for (const current_status of ['picked_up', 'delivered', 'empty_returned']) {
+      const result = evaluateDemurrageUrgency(
+        { ...pastDeadline, current_status },
+        NOW,
+      );
+      expect(result.urgency).toBe('unknown');
+      expect(result.urgency_suppressed).toBe(true);
+      expect(result.days_until_lfd).toBe(-2);
+      expect(result.total_amount).toBe(90);
+      expect(result.fees).toEqual(pastDeadline.fees_at_pod_terminal);
+    }
+  });
+
+  it('withholds a terminal-only deadline on rail but preserves other signals', () => {
+    const rail = {
+      ...pastDeadline,
+      current_status: 'on_rail',
+      import_deadlines: { pickup_lfd_terminal: pastDeadline.pickup_lfd },
+    };
+    expect(evaluateDemurrageUrgency(rail, NOW).urgency_suppressed).toBe(true);
+    for (const alternative of [
+      { pickup_lfd_rail: pastDeadline.pickup_lfd },
+      { pickup_lfd_line: pastDeadline.pickup_lfd },
+      { pickup_lfd_terminal: null },
+    ]) {
+      const result = evaluateDemurrageUrgency(
+        {
+          ...rail,
+          import_deadlines: { ...rail.import_deadlines, ...alternative },
+        },
+        NOW,
+      );
+      expect(result.urgency).toBe('overdue');
+    }
+    expect(
+      evaluateDemurrageUrgency({ ...rail, current_status: 'not_available' }, NOW)
+        .urgency,
+    ).toBe('overdue');
+  });
+
   it('preserves null fees as null rather than coercing to an empty array', () => {
     const result = evaluateDemurrageUrgency(
       {

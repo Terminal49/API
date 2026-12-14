@@ -281,6 +281,8 @@ function formatContainerResponse(
   // threshold (e.g. 3 vs 4 days).
   const localDaysUntilLfd = dayDeltaInZone(container.pickup_lfd, podTimezone);
   const demurrage: DemurrageEvaluation = evaluateDemurrageUrgency({
+    current_status: container.current_status,
+    import_deadlines: container.import_deadlines,
     fees_at_pod_terminal: container.fees_at_pod_terminal,
     pickup_lfd: container.pickup_lfd ?? null,
     terminal_checked_at: container.terminal_checked_at ?? null,
