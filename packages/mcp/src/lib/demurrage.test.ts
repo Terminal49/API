@@ -273,6 +273,34 @@ describe('evaluateDemurrageUrgency', () => {
     }
   });
 
+  it('handles the public deadline fields without an inland line extension', () => {
+    const deadlines = {
+      pickup_lfd_terminal: pastDeadline.pickup_lfd,
+      pickup_lfd_line: pastDeadline.pickup_lfd,
+      pickup_lfd_rail: null,
+    };
+    const rail = {
+      ...pastDeadline,
+      current_status: 'on_rail',
+      pod_rail_departed_at: '2026-02-07T18:00:00Z',
+      holds_at_pod_terminal: [],
+      import_deadlines: deadlines,
+    };
+    expect(evaluateDemurrageUrgency(rail, NOW).urgency_suppressed).toBe(true);
+
+    for (const change of [
+      { holds_at_pod_terminal: [{ status: 'hold' }] },
+      { holds_at_pod_terminal: null },
+      { pod_rail_departed_at: null },
+      { import_deadlines: { ...deadlines, pickup_lfd_rail: undefined } },
+      { import_deadlines: { ...deadlines, pickup_lfd_rail: '2026-02-08' } },
+      { import_deadlines: { ...deadlines, pickup_lfd_line_ind: '2026-02-08' } },
+    ]) {
+      const result = evaluateDemurrageUrgency({ ...rail, ...change }, NOW);
+      expect(result.urgency).toBe('overdue');
+    }
+  });
+
   it('recognizes the same local pickup day only after a confirmed transfer', () => {
     const rail = {
       ...pastDeadline,

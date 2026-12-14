@@ -499,7 +499,6 @@ describe('MCP tool contracts', () => {
         pickup_lfd_terminal: '2025-01-06T07:59:59Z',
         pickup_lfd_line: '2025-01-05T08:00:00Z',
         pickup_lfd_rail: null,
-        pickup_lfd_line_ind: null,
       },
     });
     const client = asClient({

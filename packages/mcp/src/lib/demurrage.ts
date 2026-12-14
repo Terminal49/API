@@ -176,12 +176,19 @@ export function evaluateDemurrageUrgency(
 
   const deadlines = attrs.import_deadlines;
   const pickupDate = Date.parse(attrs.pickup_lfd ?? '');
+  const holds = attrs.holds_at_pod_terminal;
+  // The public deadline schema omits the inland line extension. In that
+  // shape, require explicit confirmation that there are no port holds.
+  const noInlandLine =
+    deadlines?.pickup_lfd_line_ind === null ||
+    (deadlines?.pickup_lfd_line_ind === undefined &&
+      Array.isArray(holds) &&
+      holds.length === 0);
   const matchingPortDates =
     pickupDate === Date.parse(deadlines?.pickup_lfd_line ?? '') &&
-    deadlines?.pickup_lfd_line_ind === null &&
-    deadlines.pickup_lfd_rail === null &&
+    noInlandLine &&
+    deadlines?.pickup_lfd_rail === null &&
     Date.parse(attrs.pod_rail_departed_at ?? '') <= now.getTime();
-  const holds = attrs.holds_at_pod_terminal;
   const hasActiveHold =
     Array.isArray(holds) && holds.some((hold) => hold?.status === 'hold');
   const onRailWithPortDeadline =
