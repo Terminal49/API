@@ -95,7 +95,6 @@ interface ContainerStatusAttrs {
  */
 function deriveStatusCode(attrs: ContainerStatusAttrs): string {
   // A discharge can be reported before the ship's arrival reaches the API.
-  // Keep the arrival unknown without discarding the later container milestone.
   if (!attrs.pod_discharged_at) return 'on_ship';
   if (attrs.delivered_at) return 'delivered';
   if (attrs.pod_rail_loaded_at && !attrs.final_destination_full_out_at) {
