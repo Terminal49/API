@@ -79,6 +79,30 @@ describe('resolveContainerStatus', () => {
     ).toBe('On Ship');
   });
 
+  it('uses a discharge without inferring an arrival or pickup availability', () => {
+    const attrs = {
+      pod_arrived_at: null,
+      pod_discharged_at: '2026-01-02T00:00:00Z',
+    };
+    expect(resolveContainerStatus(attrs)).toEqual({
+      status: 'At Terminal',
+      status_source: 'derived',
+    });
+    expect(
+      resolveContainerStatus({ ...attrs, available_for_pickup: true }).status,
+    ).toBe('Available');
+    expect(
+      resolveContainerStatus({
+        ...attrs,
+        pod_rail_loaded_at: '2026-01-03T00:00:00Z',
+      }).status,
+    ).toBe('On Rail');
+    expect(
+      resolveContainerStatus({ ...attrs, current_status: 'on_ship' }),
+    ).toEqual({ status: 'On Ship', status_source: 'current_status' });
+    expect(attrs.pod_arrived_at).toBeNull();
+  });
+
   it('derives Available or Not available from availability after discharge', () => {
     const discharged = {
       pod_arrived_at: '2026-01-01T00:00:00Z',
