@@ -213,7 +213,11 @@ describe('evaluateDemurrageUrgency', () => {
     expect(evaluateDemurrageUrgency(rail, NOW).urgency_suppressed).toBe(true);
     for (const date of ['2026-02-08', '2026-02-08T00:00:00+00:00']) {
       const result = evaluateDemurrageUrgency(
-        { ...rail, import_deadlines: { pickup_lfd_terminal: date } },
+        {
+          ...rail,
+          pod_timezone: 'UTC',
+          import_deadlines: { pickup_lfd_terminal: date },
+        },
         NOW,
       );
       expect(result.urgency_suppressed).toBe(true);
@@ -249,6 +253,7 @@ describe('evaluateDemurrageUrgency', () => {
       current_status: 'on_rail',
       pod_rail_departed_at: '2026-02-07T18:00:00Z',
       import_deadlines: deadlines,
+      pod_timezone: 'UTC',
     };
     const result = evaluateDemurrageUrgency(rail, NOW);
     expect(result.urgency_suppressed).toBe(true);
@@ -298,6 +303,45 @@ describe('evaluateDemurrageUrgency', () => {
     ]) {
       const result = evaluateDemurrageUrgency({ ...rail, ...change }, NOW);
       expect(result.urgency).toBe('overdue');
+    }
+  });
+
+  it('compares date-only deadlines in the port calendar in either direction', () => {
+    const midnightUtc = pastDeadline.pickup_lfd;
+    const rail = {
+      ...pastDeadline,
+      current_status: 'on_rail',
+      pod_timezone: 'America/Los_Angeles',
+      pod_rail_departed_at: '2026-02-07T18:00:00Z',
+      holds_at_pod_terminal: [],
+    };
+    for (const day of ['2026-02-08', '2026-02-07']) {
+      for (const [pickup, terminal, line] of [
+        [midnightUtc, day, midnightUtc],
+        [midnightUtc, midnightUtc, day],
+        [day, midnightUtc, day],
+        [day, day, midnightUtc],
+        [midnightUtc, day, null],
+      ]) {
+        const attrs = {
+          ...rail,
+          pickup_lfd: pickup,
+          import_deadlines: {
+            pickup_lfd_terminal: terminal,
+            pickup_lfd_line: line,
+            pickup_lfd_rail: null,
+          },
+        };
+        const result = evaluateDemurrageUrgency(attrs, NOW);
+        expect(result.urgency_suppressed).toBe(day === '2026-02-07');
+        for (const pod_timezone of [null, 'Invalid/Zone']) {
+          const unknown = evaluateDemurrageUrgency(
+            { ...attrs, pod_timezone },
+            NOW,
+          );
+          expect(unknown.urgency_suppressed).toBe(false);
+        }
+      }
     }
   });
 

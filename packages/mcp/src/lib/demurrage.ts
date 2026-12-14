@@ -11,7 +11,7 @@
  *     cannot trust availability/LFD enough to push the user to act.
  */
 
-import { localCalendarDate } from './temporal.js';
+import { isDateOnly, localCalendarDate } from './temporal.js';
 
 export type TerminalFee = {
   type?: string;
@@ -67,22 +67,32 @@ interface DemurrageAttrs {
 const STALE_THRESHOLD_MS = 7 * 24 * 60 * 60 * 1000;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-// Terminal and line feeds can encode the same last free day at opposite
-// ends of the local day. Never infer that match from a UTC fallback.
-function sameTerminalDay(attrs: DemurrageAttrs): boolean {
-  const zone = attrs.pod_timezone;
-  const terminal = attrs.import_deadlines?.pickup_lfd_terminal;
-  const holds = attrs.holds_at_pod_terminal;
-  if (!zone || !terminal || !Array.isArray(holds) || holds.length !== 0) {
-    return false;
+// A calendar date represents a local day, never a UTC-midnight instant.
+// Two different instants can match by day only for a confirmed transfer.
+function matchesPickup(
+  attrs: DemurrageAttrs,
+  deadline: string | null | undefined,
+  allowDifferentTimes = false,
+): boolean {
+  const pickup = attrs.pickup_lfd;
+  if (!pickup || !deadline) return false;
+  if (isDateOnly(pickup) && isDateOnly(deadline)) {
+    return pickup === deadline && Number.isFinite(Date.parse(pickup));
   }
+  if (!isDateOnly(pickup) && !isDateOnly(deadline)) {
+    if (Date.parse(pickup) === Date.parse(deadline)) return true;
+    if (!allowDifferentTimes) return false;
+  }
+
+  const zone = attrs.pod_timezone;
+  if (!zone) return false;
   try {
     Intl.DateTimeFormat('en', { timeZone: zone });
   } catch {
     return false;
   }
-  const day = localCalendarDate(attrs.pickup_lfd, zone);
-  return day !== null && day === localCalendarDate(terminal, zone);
+  const day = localCalendarDate(pickup, zone);
+  return day !== null && day === localCalendarDate(deadline, zone);
 }
 
 function summarizeFees(fees: TerminalFee[] | null | undefined): {
@@ -175,7 +185,6 @@ export function evaluateDemurrageUrgency(
   }
 
   const deadlines = attrs.import_deadlines;
-  const pickupDate = Date.parse(attrs.pickup_lfd ?? '');
   const holds = attrs.holds_at_pod_terminal;
   // The public deadline schema omits the inland line extension. In that
   // shape, require explicit confirmation that there are no port holds.
@@ -185,17 +194,18 @@ export function evaluateDemurrageUrgency(
       Array.isArray(holds) &&
       holds.length === 0);
   const matchingPortDates =
-    pickupDate === Date.parse(deadlines?.pickup_lfd_line ?? '') &&
+    matchesPickup(attrs, deadlines?.pickup_lfd_line) &&
     noInlandLine &&
     deadlines?.pickup_lfd_rail === null &&
     Date.parse(attrs.pod_rail_departed_at ?? '') <= now.getTime();
+  const allowDifferentTimes =
+    matchingPortDates && Array.isArray(holds) && holds.length === 0;
   const hasActiveHold =
     Array.isArray(holds) && holds.some((hold) => hold?.status === 'hold');
   const onRailWithPortDeadline =
     attrs.current_status === 'on_rail' &&
     !hasActiveHold &&
-    (pickupDate === Date.parse(deadlines?.pickup_lfd_terminal ?? '') ||
-      (matchingPortDates && sameTerminalDay(attrs))) &&
+    matchesPickup(attrs, deadlines?.pickup_lfd_terminal, allowDifferentTimes) &&
     !deadlines?.pickup_lfd_rail &&
     !deadlines?.pickup_lfd_line_ind &&
     !deadlines?.ind?.unified?.current_value &&
