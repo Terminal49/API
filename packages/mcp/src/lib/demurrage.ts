@@ -29,7 +29,7 @@ export interface DemurrageEvaluation {
   /** Whole days until LFD, computed by the caller's clock; null when no LFD. */
   days_until_lfd: number | null;
   urgency: DemurrageUrgency;
-  /** True when a real LFD signal was withheld due to stale data or a completed leg. */
+  /** True for stopped tracking, stale data or a completed pickup leg. */
   urgency_suppressed: boolean;
   suppression_reason: string | null;
 }
@@ -149,10 +149,8 @@ export function evaluateDemurrageUrgency(
     };
   }
 
-  // Keep historical dates and fees visible. On rail, suppress only a date
-  // known to belong exclusively to the prior terminal leg.
   const deadlines = attrs.import_deadlines;
-  const pastPort =
+  const onRailWithTerminalOnlyDeadline =
     attrs.current_status === 'on_rail' &&
     Date.parse(attrs.pickup_lfd ?? '') ===
       Date.parse(deadlines?.pickup_lfd_terminal ?? '') &&
@@ -162,7 +160,7 @@ export function evaluateDemurrageUrgency(
     attrs.current_status === 'picked_up' ||
     attrs.current_status === 'delivered' ||
     attrs.current_status === 'empty_returned';
-  if (attrs.pickup_lfd && (pickedUp || pastPort)) {
+  if (attrs.pickup_lfd && (pickedUp || onRailWithTerminalOnlyDeadline)) {
     return {
       fees,
       total_amount: total,
