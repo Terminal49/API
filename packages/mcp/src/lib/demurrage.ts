@@ -40,7 +40,7 @@ interface DemurrageAttrs {
   /** Raw API status only. Derived labels do not establish a pickup or transfer. */
   current_status?: string | null;
   pod_timezone?: string | null;
-  holds_at_pod_terminal?: readonly unknown[] | null;
+  holds_at_pod_terminal?: readonly { status?: string | null }[] | null;
   pod_rail_departed_at?: string | null;
   import_deadlines?: {
     pickup_lfd_terminal?: string | null;
@@ -181,8 +181,12 @@ export function evaluateDemurrageUrgency(
     deadlines?.pickup_lfd_line_ind === null &&
     deadlines.pickup_lfd_rail === null &&
     Date.parse(attrs.pod_rail_departed_at ?? '') <= now.getTime();
+  const holds = attrs.holds_at_pod_terminal;
+  const hasActiveHold =
+    Array.isArray(holds) && holds.some((hold) => hold?.status === 'hold');
   const onRailWithPortDeadline =
     attrs.current_status === 'on_rail' &&
+    !hasActiveHold &&
     (pickupDate === Date.parse(deadlines?.pickup_lfd_terminal ?? '') ||
       (matchingPortDates && sameTerminalDay(attrs))) &&
     !deadlines?.pickup_lfd_rail &&

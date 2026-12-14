@@ -161,6 +161,49 @@ describe('evaluateDemurrageUrgency', () => {
     }
   });
 
+  for (const line of [null, pastDeadline.pickup_lfd]) {
+    const source = line ? 'matching line and terminal dates' : 'terminal only';
+    const rail = {
+      ...pastDeadline,
+      current_status: 'on_rail',
+      pod_rail_departed_at: '2026-02-07T18:00:00Z',
+      import_deadlines: {
+        pickup_lfd_terminal: pastDeadline.pickup_lfd,
+        pickup_lfd_line: line,
+        pickup_lfd_rail: null,
+        pickup_lfd_line_ind: null,
+      },
+    };
+
+    it(`keeps urgency for an active port hold on rail (${source})`, () => {
+      const result = evaluateDemurrageUrgency(
+        {
+          ...rail,
+          holds_at_pod_terminal: [{ status: 'released' }, { status: 'hold' }],
+        },
+        NOW,
+      );
+      expect(result.urgency).toBe('overdue');
+      expect(result.urgency_suppressed).toBe(false);
+      expect(result.total_amount).toBe(90);
+    });
+
+    it(`suppresses the old port deadline without an active hold (${source})`, () => {
+      for (const holds of [
+        [],
+        [{ status: 'pending' }],
+        [{ status: 'released' }],
+      ]) {
+        const result = evaluateDemurrageUrgency(
+          { ...rail, holds_at_pod_terminal: holds },
+          NOW,
+        );
+        expect(result.urgency_suppressed).toBe(true);
+        expect(result.total_amount).toBe(90);
+      }
+    });
+  }
+
   it('keeps competing dates when rail departure is unconfirmed', () => {
     const rail = {
       ...pastDeadline,
