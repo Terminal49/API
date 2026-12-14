@@ -154,7 +154,8 @@ export function evaluateDemurrageUrgency(
   const deadlines = attrs.import_deadlines;
   const pastPort =
     attrs.current_status === 'on_rail' &&
-    attrs.pickup_lfd === deadlines?.pickup_lfd_terminal &&
+    Date.parse(attrs.pickup_lfd ?? '') ===
+      Date.parse(deadlines?.pickup_lfd_terminal ?? '') &&
     !deadlines?.pickup_lfd_rail &&
     !deadlines?.pickup_lfd_line;
   const pickedUp =

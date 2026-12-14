@@ -168,7 +168,15 @@ describe('evaluateDemurrageUrgency', () => {
       import_deadlines: { pickup_lfd_terminal: pastDeadline.pickup_lfd },
     };
     expect(evaluateDemurrageUrgency(rail, NOW).urgency_suppressed).toBe(true);
+    for (const date of ['2026-02-08', '2026-02-08T00:00:00+00:00']) {
+      const result = evaluateDemurrageUrgency(
+        { ...rail, import_deadlines: { pickup_lfd_terminal: date } },
+        NOW,
+      );
+      expect(result.urgency_suppressed).toBe(true);
+    }
     for (const alternative of [
+      { pickup_lfd_terminal: '2026-02-07' },
       { pickup_lfd_rail: pastDeadline.pickup_lfd },
       { pickup_lfd_line: pastDeadline.pickup_lfd },
       { pickup_lfd_terminal: null },
