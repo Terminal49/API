@@ -6,6 +6,16 @@ required. It answers: _do the tools work, return well-shaped data, handle errors
 sanely, respond quickly, and omit the runtime steering metadata removed from the
 public tool contract?_
 
+## Public documentation retrieval
+
+The documentation-only eval calls the real `search_docs` executor against the public developer docs and Help Center. It needs no account credentials and performs no writes or model calls. It is skipped unless explicitly enabled:
+
+```sh
+DOCS_SEARCH_LIVE=1 npm run eval --workspace @terminal49/mcp -- eval/docs-search.eval.ts
+```
+
+It checks routing-guide discovery (short and natural-language queries), endpoint instructions, webhooks, and API-key documentation. Run the same eval file in separate baseline and fix worktrees for a before/after comparison. This measures retrieval, not the agent's final answer or a deployed gateway.
+
 ## Run it
 
 The suite is **skipped unless auth is configured**, so the default unit-test run
