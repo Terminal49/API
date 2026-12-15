@@ -95,6 +95,53 @@ function matchesPickup(
   return day !== null && day === localCalendarDate(deadline, zone);
 }
 
+export function pickupDeadline(
+  attrs: DemurrageAttrs & {
+    ind_ata_at?: string | null;
+    final_destination_timezone?: string | null;
+  },
+  now = new Date(),
+) {
+  const original = {
+    value: attrs.pickup_lfd ?? null,
+    zone: attrs.pod_timezone,
+  };
+  const deadlines = attrs.import_deadlines;
+  const rail = deadlines?.pickup_lfd_rail;
+  const zone = attrs.final_destination_timezone;
+  const departed = Date.parse(attrs.pod_rail_departed_at ?? '');
+  const arrived = Date.parse(attrs.ind_ata_at ?? '');
+  if (
+    attrs.current_status !== 'available' ||
+    !rail ||
+    !zone ||
+    !Number.isFinite(Date.parse(rail)) ||
+    !(departed < arrived && arrived <= now.getTime()) ||
+    !Array.isArray(attrs.holds_at_pod_terminal) ||
+    attrs.holds_at_pod_terminal.length !== 0 ||
+    !matchesPickup(attrs, deadlines.pickup_lfd_line) ||
+    !matchesPickup(attrs, deadlines.pickup_lfd_terminal)
+  )
+    return original;
+
+  try {
+    Intl.DateTimeFormat('en', { timeZone: zone });
+  } catch {
+    return original;
+  }
+  const day = localCalendarDate(rail, zone);
+  const arrivalDay = localCalendarDate(attrs.ind_ata_at, zone);
+  if (!day || !arrivalDay || day < arrivalDay) return original;
+  for (const other of [
+    deadlines.pickup_lfd_line_ind,
+    deadlines.ind?.unified?.current_value,
+  ]) {
+    if (other != null && localCalendarDate(other, zone) !== day)
+      return original;
+  }
+  return { value: rail, zone };
+}
+
 function summarizeFees(fees: TerminalFee[] | null | undefined): {
   fees: TerminalFee[] | null;
   total: number | null;
