@@ -17,9 +17,9 @@
 
 ## 📦 What's Included
 
-### 🛠️ Tools (34 Available)
+### 🛠️ Tools (35 Available)
 
-The default toolsets, `core`, `documents`, `operations` and `trade`, serve these 31:
+The default toolsets, `core`, `documents`, `operations` and `trade`, serve these 32:
 
 | Tool | Description | Key Features |
 |------|-------------|--------------|
@@ -43,6 +43,7 @@ The default toolsets, `core`, `documents`, `operations` and `trade`, serve these
 | **`get_document`** | Get one document, with opt-in extracted data, source email, and download link | Untrusted content is labeled |
 | **`search_docs`** | Search the public Terminal49 documentation | Returns links to cite |
 | **`whoami`** | Identify the credential, its account, the features it can use, and the session's toolsets | Explains empty or unauthorized results |
+| **`list_account_users`** | List the company's users with role and active or deactivated status, optionally by name or email | Read-only; needs a signed-in user |
 | **`set_party_role`** | Attach, replace, or detach a party (such as the drayage carrier) on up to 50 containers or shipments | C: asks before a record loses a party; add runs at once |
 | **`set_custom_field`** | Set or clear one of the account's custom fields on up to 50 containers or shipments | C: asks before overwriting or clearing a value; filling empty fields runs at once |
 | **`create_custom_field_definition`** | Create a container or shipment custom field on the account, with its enum options | A: only adds, runs at once |
