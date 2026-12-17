@@ -1,3 +1,4 @@
+import { readContainerResource } from '../resources/container.js';
 import {
   FeatureNotEnabledError,
   mapContainerRoute,
@@ -478,6 +479,49 @@ describe('MCP tool contracts', () => {
     expect(result.demurrage.fees_currency_code).toBe('USD');
     expect(JSON.stringify(result.demurrage)).not.toMatch(/\/day/);
     expect(JSON.stringify(result)).not.toMatch(/75-150/);
+  });
+
+  it('get_container keeps the historical deadline after pickup', async () => {
+    const raw = buildContainerRaw('picked-up');
+    raw.data.attributes.current_status = 'picked_up';
+    raw.data.attributes.pickup_lfd = '2020-01-01';
+    const client = asClient({
+      containers: {
+        get: vi.fn().mockResolvedValue({ raw, mapped: { id: 'picked-up' } }),
+      },
+    });
+
+    const result = await executeGetContainer({ id: 'picked-up' }, client);
+
+    expect(result.demurrage.pickup_lfd).toBe('2020-01-01');
+    expect(result.demurrage.urgency).toBe('unknown');
+    expect(result.demurrage.urgency_reason).toContain('pickup');
+  });
+
+  it('get_container recognizes matching local port dates after rail departure', async () => {
+    const raw = buildContainerRaw('on-rail');
+    Object.assign(raw.data.attributes, {
+      current_status: 'on_rail',
+      available_for_pickup: false,
+      pod_rail_departed_at: '2025-01-04T12:00:00Z',
+      pickup_lfd: '2025-01-05T08:00:00Z',
+      import_deadlines: {
+        pickup_lfd_terminal: '2025-01-06T07:59:59Z',
+        pickup_lfd_line: '2025-01-05T08:00:00Z',
+        pickup_lfd_rail: null,
+      },
+    });
+    const client = asClient({
+      containers: {
+        get: vi.fn().mockResolvedValue({ raw, mapped: { id: 'on-rail' } }),
+      },
+    });
+
+    const result = await executeGetContainer({ id: 'on-rail' }, client);
+
+    expect(result.demurrage.pickup_lfd).toBe('2025-01-05T08:00:00Z');
+    expect(result.demurrage.urgency).toBe('unknown');
+    expect(result.demurrage.urgency_reason).toContain('port leg');
   });
 
   it('get_container suppresses demurrage urgency when terminal data is stale', async () => {
@@ -1944,5 +1988,85 @@ describe('send_feedback', () => {
     expect(result).toEqual({
       content: [{ type: 'text', text: 'Feedback queued.' }],
     });
+  });
+});
+
+describe('pickup deadline after inland arrival', () => {
+  const port = '2025-01-05T08:00:00Z';
+  const rail = '2025-01-10T07:00:00Z';
+  const deadlines = {
+    pickup_lfd_terminal: port,
+    pickup_lfd_line: port,
+    pickup_lfd_rail: rail,
+  };
+
+  afterEach(() => vi.useRealTimers());
+
+  async function read(overrides: Record<string, unknown> = {}) {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2025-01-08T15:00:00Z'));
+    const raw = buildContainerRaw();
+    Object.assign(raw.data.attributes, {
+      final_destination_timezone: 'America/Chicago',
+      pod_rail_departed_at: '2025-01-04T09:00:00Z',
+      ind_ata_at: '2025-01-07T08:00:00Z',
+      terminal_checked_at: '2025-01-06T12:00:00Z',
+      fees_at_pod_terminal: [{ amount: 25, currency_code: 'USD' }],
+      pickup_lfd: port,
+      import_deadlines: deadlines,
+      ...overrides,
+    });
+    const client = asClient({
+      containers: {
+        get: vi.fn().mockResolvedValue({ raw, mapped: { id: raw.data.id } }),
+      },
+      getContainer: vi.fn().mockResolvedValue(raw),
+    });
+    const result = await executeGetContainer({ id: raw.data.id }, client);
+    const resource = await readContainerResource(
+      't49:container/123e4567-e89b-12d3-a456-426614174000',
+      client,
+    );
+    return { ...result.demurrage, text: resource.text };
+  }
+
+  it('uses the destination calendar for the rail deadline and keeps port fees', async () => {
+    const result = await read();
+    expect(result).toMatchObject({
+      pickup_lfd: rail,
+      days_until_lfd: 2,
+      urgency: 'imminent',
+      last_free_days: { terminal: port, line: port, rail },
+      fees_total_amount: 25,
+    });
+    expect(result.pickup_lfd_local).toContain('01/10/2025');
+  });
+
+  it('displays the same primary deadline in the container resource', async () => {
+    expect((await read()).text).toContain('Last Free Day (LFD):** 01/10/2025');
+  });
+
+  it('keeps the port deadline without unambiguous onward evidence', async () => {
+    for (const change of [
+      { ind_ata_at: null },
+      { ind_ata_at: '2025-01-03T00:00:00Z' },
+      { ind_ata_at: '2025-01-09T00:00:00Z' },
+      { pod_rail_departed_at: null },
+      { final_destination_timezone: 'invalid' },
+      { holds_at_pod_terminal: [{ status: 'hold' }] },
+      { holds_at_pod_terminal: null },
+      { import_deadlines: { ...deadlines, pickup_lfd_line: rail } },
+      { import_deadlines: { ...deadlines, pickup_lfd_line_ind: port } },
+      {
+        import_deadlines: {
+          ...deadlines,
+          ind: { unified: { current_value: port } },
+        },
+      },
+    ]) {
+      const result = await read(change);
+      expect(result.pickup_lfd).toBe(port);
+      expect(result.urgency).toBe('overdue');
+    }
   });
 });

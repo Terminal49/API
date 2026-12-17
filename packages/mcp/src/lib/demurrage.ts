@@ -11,6 +11,8 @@
  *     cannot trust availability/LFD enough to push the user to act.
  */
 
+import { isDateOnly, localCalendarDate } from './temporal.js';
+
 export type TerminalFee = {
   type?: string;
   amount?: number;
@@ -29,12 +31,24 @@ export interface DemurrageEvaluation {
   /** Whole days until LFD, computed by the caller's clock; null when no LFD. */
   days_until_lfd: number | null;
   urgency: DemurrageUrgency;
-  /** True when a real LFD signal was withheld due to stale/closed data. */
+  /** True for stopped tracking, stale data or a completed pickup leg. */
   urgency_suppressed: boolean;
   suppression_reason: string | null;
 }
 
 interface DemurrageAttrs {
+  /** Raw API status only. Derived labels do not establish a pickup or transfer. */
+  current_status?: string | null;
+  pod_timezone?: string | null;
+  holds_at_pod_terminal?: readonly { status?: string | null }[] | null;
+  pod_rail_departed_at?: string | null;
+  import_deadlines?: {
+    pickup_lfd_terminal?: string | null;
+    pickup_lfd_rail?: string | null;
+    pickup_lfd_line?: string | null;
+    pickup_lfd_line_ind?: string | null;
+    ind?: { unified?: { current_value?: string | null } | null } | null;
+  } | null;
   fees_at_pod_terminal?: TerminalFee[] | null;
   pickup_lfd?: string | null;
   terminal_checked_at?: string | null;
@@ -52,6 +66,81 @@ interface DemurrageAttrs {
 /** Terminal data older than this is treated as too stale to drive urgency. */
 const STALE_THRESHOLD_MS = 7 * 24 * 60 * 60 * 1000;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+// A calendar date represents a local day, never a UTC-midnight instant.
+// Two different instants can match by day only for a confirmed transfer.
+function matchesPickup(
+  attrs: DemurrageAttrs,
+  deadline: string | null | undefined,
+  allowDifferentTimes = false,
+): boolean {
+  const pickup = attrs.pickup_lfd;
+  if (!pickup || !deadline) return false;
+  if (isDateOnly(pickup) && isDateOnly(deadline)) {
+    return pickup === deadline && Number.isFinite(Date.parse(pickup));
+  }
+  if (!isDateOnly(pickup) && !isDateOnly(deadline)) {
+    if (Date.parse(pickup) === Date.parse(deadline)) return true;
+    if (!allowDifferentTimes) return false;
+  }
+
+  const zone = attrs.pod_timezone;
+  if (!zone) return false;
+  try {
+    Intl.DateTimeFormat('en', { timeZone: zone });
+  } catch {
+    return false;
+  }
+  const day = localCalendarDate(pickup, zone);
+  return day !== null && day === localCalendarDate(deadline, zone);
+}
+
+export function pickupDeadline(
+  attrs: DemurrageAttrs & {
+    ind_ata_at?: string | null;
+    final_destination_timezone?: string | null;
+  },
+  now = new Date(),
+) {
+  const original = {
+    value: attrs.pickup_lfd ?? null,
+    zone: attrs.pod_timezone,
+  };
+  const deadlines = attrs.import_deadlines;
+  const rail = deadlines?.pickup_lfd_rail;
+  const zone = attrs.final_destination_timezone;
+  const departed = Date.parse(attrs.pod_rail_departed_at ?? '');
+  const arrived = Date.parse(attrs.ind_ata_at ?? '');
+  if (
+    attrs.current_status !== 'available' ||
+    !rail ||
+    !zone ||
+    !Number.isFinite(Date.parse(rail)) ||
+    !(departed < arrived && arrived <= now.getTime()) ||
+    !Array.isArray(attrs.holds_at_pod_terminal) ||
+    attrs.holds_at_pod_terminal.length !== 0 ||
+    !matchesPickup(attrs, deadlines.pickup_lfd_line) ||
+    !matchesPickup(attrs, deadlines.pickup_lfd_terminal)
+  )
+    return original;
+
+  try {
+    Intl.DateTimeFormat('en', { timeZone: zone });
+  } catch {
+    return original;
+  }
+  const day = localCalendarDate(rail, zone);
+  const arrivalDay = localCalendarDate(attrs.ind_ata_at, zone);
+  if (!day || !arrivalDay || day < arrivalDay) return original;
+  for (const other of [
+    deadlines.pickup_lfd_line_ind,
+    deadlines.ind?.unified?.current_value,
+  ]) {
+    if (other != null && localCalendarDate(other, zone) !== day)
+      return original;
+  }
+  return { value: rail, zone };
+}
 
 function summarizeFees(fees: TerminalFee[] | null | undefined): {
   fees: TerminalFee[] | null;
@@ -143,6 +232,50 @@ export function evaluateDemurrageUrgency(
       urgency: 'unknown',
       urgency_suppressed: true,
       suppression_reason: 'tracking is stopped/closed for this container',
+    };
+  }
+
+  const deadlines = attrs.import_deadlines;
+  const holds = attrs.holds_at_pod_terminal;
+  // The public deadline schema omits the inland line extension. In that
+  // shape, require explicit confirmation that there are no port holds.
+  const noInlandLine =
+    deadlines?.pickup_lfd_line_ind === null ||
+    (deadlines?.pickup_lfd_line_ind === undefined &&
+      Array.isArray(holds) &&
+      holds.length === 0);
+  const matchingPortDates =
+    matchesPickup(attrs, deadlines?.pickup_lfd_line) &&
+    noInlandLine &&
+    deadlines?.pickup_lfd_rail === null &&
+    Date.parse(attrs.pod_rail_departed_at ?? '') <= now.getTime();
+  const allowDifferentTimes =
+    matchingPortDates && Array.isArray(holds) && holds.length === 0;
+  const hasActiveHold =
+    Array.isArray(holds) && holds.some((hold) => hold?.status === 'hold');
+  const onRailWithPortDeadline =
+    attrs.current_status === 'on_rail' &&
+    !hasActiveHold &&
+    matchesPickup(attrs, deadlines?.pickup_lfd_terminal, allowDifferentTimes) &&
+    !deadlines?.pickup_lfd_rail &&
+    !deadlines?.pickup_lfd_line_ind &&
+    !deadlines?.ind?.unified?.current_value &&
+    (!deadlines?.pickup_lfd_line || matchingPortDates);
+  const pickedUp =
+    attrs.current_status === 'picked_up' ||
+    attrs.current_status === 'delivered' ||
+    attrs.current_status === 'empty_returned';
+  if (attrs.pickup_lfd && (pickedUp || onRailWithPortDeadline)) {
+    return {
+      fees,
+      total_amount: total,
+      currency_code: currency,
+      days_until_lfd: daysUntilLfd,
+      urgency: 'unknown',
+      urgency_suppressed: true,
+      suppression_reason: pickedUp
+        ? 'pickup is already complete'
+        : 'pickup deadline belongs to the previous port leg',
     };
   }
 
