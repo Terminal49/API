@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Reading `terminal49://container/{id}` with a malformed id now answers JSON-RPC `-32602` (invalid params) instead of `-32603` (internal error). A container read that Terminal49 refuses for the caller's credential or id answers a protocol error with a fixed message instead of the upstream text.
+- A `401` that Terminal49 returns for a restricted account or a user who may not perform the action now says so, instead of telling the caller to check the credential.
+
 ## [2.1.0] - 2026-12-12
 
 ### Added
