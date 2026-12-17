@@ -150,11 +150,12 @@ The MCP server depends on the workspace package `@terminal49/sdk`. Build that pa
 ## Store submission
 
 The public connector URL is `https://mcp.terminal49.com`. Store assets and
-submission metadata are checked in at the repository root:
+submission metadata are in this repository:
 
 - `chatgpt-app-submission.json` — locked ChatGPT listing copy and review cases
 - `claude-connector-submission.json` — values to enter in Claude's submission portal
-- `server.json` — official MCP Registry metadata used for Copilot discovery
+- `server.json` — official MCP Registry metadata used for GitHub Copilot discovery
+- [Microsoft 365 Copilot app package and release checks](../../integrations/microsoft-365-copilot/README.md) — [Microsoft Marketplace](https://marketplace.microsoft.com/en-us/product/WA200013909)
 - `public/store-icons/terminal49-{light,dark}.png` — 512×512 brand icons
 
 Cline and other clients that read a marketplace install guide from the server
@@ -212,7 +213,7 @@ to check the tools and submit the listing edit for review. The connector,
 the [plugin bundle](https://github.com/Terminal49/agent-plugins) and the MCP
 Registry entry have separate release processes.
 
-### Publish for Copilot discovery
+### Publish for GitHub Copilot discovery
 
 GitHub's Copilot registry is a curated downstream discovery surface. The root
 `server.json` is the official MCP Registry entry
