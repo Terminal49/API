@@ -967,6 +967,8 @@ Cancel a tracking request that Terminal49 is still working on, such as one with 
 
 Search the public Terminal49 documentation and the [Help Center](https://help.terminal49.com). The documentation covers API guides, webhooks, container statuses, holds and Last Free Day rules, DataSync, the SDK, and this MCP server. The Help Center covers dashboard how-tos. It returns matching sections from both sources, mixed together, each with a title, link, and excerpt. Help Center results link to help.terminal49.com. It does not read account data.
 
+If the documentation search is unavailable, the result has a `warnings` field and lists Help Center results only. Those results do not mean the documentation lacks the topic.
+
 **Parameters**
 
 - `query` *(string, required)* - a short documentation search query, such as `webhook retries`.
