@@ -122,6 +122,11 @@ import {
 import { executeSearchDocs } from './tools/search-docs.js';
 import { executeWhoami } from './tools/whoami.js';
 import {
+  executeListAccountUsers,
+  listAccountUsersInputSchema,
+  listAccountUsersOutputSchema,
+} from './tools/list-account-users.js';
+import {
   cancelTrackingRequestInputSchema,
   cancelTrackingRequestOutputSchema,
   executeCancelTrackingRequest,
@@ -2248,6 +2253,18 @@ export function createTerminal49McpServer(
         }),
       },
       async (_args, context) => executeWhoami(context),
+    ),
+    list_account_users: tool(
+      {
+        description:
+          "List the users on this account's company: name, email, role (member or account_manager), and whether each is active or deactivated, the same list everyone on the account sees under Settings → Company. " +
+          'Use it to answer "who is on our account?", "is Jordan a user here?", or "who are our account managers?". Pass query to match part of a name or email; status narrows to active or deactivated users. ' +
+          'Read-only: it cannot invite, deactivate, or change anyone; for those, point the user to Settings → Company, where an account manager can do it. Pending invitations are not listed. ' +
+          'Needs a signed-in user; with an API key, users is null and users_note explains why.',
+        inputSchema: listAccountUsersInputSchema,
+        outputSchema: listAccountUsersOutputSchema,
+      },
+      async (args) => executeListAccountUsers(args, client),
     ),
     search_importers: tool(
       {

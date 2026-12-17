@@ -1005,6 +1005,26 @@ Identify the caller: API key or signed-in user, the account the session is scope
 
 ---
 
+### `list_account_users`
+
+List the users on your company: the same people everyone on the account sees under **Settings → Company**. It is read-only. It cannot invite, deactivate, or change anyone.
+
+**Parameters**
+- `query` (optional) – part of a name or email address, case-insensitive, such as `jordan` or `@acme.com`
+- `status` (optional) – `active`, `deactivated`, or `all` (default)
+
+**Returns**
+- `users` – `name`, `email`, `role` (`member` or `account_manager`), and `status` (`active` or `deactivated`); active users first, at most 100
+- `total_matched` and `truncated` – how many users matched, and whether the list was cut at 100
+- `users_note` – why `users` is `null`: listing users needs a signed-in user, so an API key cannot call it
+
+**Good for**
+- "Who is on our account?"
+- "Is Jordan a user here?"
+- "Who are our account managers?"
+
+---
+
 ## Trade intelligence tools
 
 Trade intelligence answers market questions about US ocean imports: who imports a product, what a named company imports and how that is changing, where goods come from, and port, carrier, and lane volumes. It is built from US Customs bill-of-lading records from January 2022 to today, refreshed daily. These tools read market data, not your account's shipments, and all of them are read-only.
