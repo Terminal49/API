@@ -1,6 +1,6 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "aspen",
+  "theme": "sequoia",
   "name": "Terminal49",
   "description": "Developer documentation for the Terminal49 API, DataSync, SDK, and MCP server for container tracking, shipment visibility, webhooks, and integrations.",
   "colors": {
@@ -763,5 +763,6 @@
     "gtm": {
       "tagId": "GTM-K8CDPJJG"
     }
-  }
+  },
+  "version": 2
 }
