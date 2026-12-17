@@ -237,6 +237,7 @@ printf '%s\n' \
 | `get_document` | Get one document, with opt-in extracted data and source email (both labeled untrusted) and a download link returned as a `resource_link` | `id: uuid`, `include_extracted_data?: boolean`, `include_source_email?: boolean`, `include_download_url?: boolean` |
 | `search_docs` | Search the public Terminal49 documentation and Help Center | `query: string`, `limit?` (1-10, default 5) |
 | `whoami` | Identify the credential, its account, available features, and the session's toolsets | none |
+| `list_account_users` | List your company's users with their role and active or deactivated status. Read-only; needs a signed-in user, not an API key. | `query?: string` (part of a name or email), `status?` (`active`, `deactivated`, or `all`, default `all`) |
 
 The `operations` toolset adds `set_party_role`, `set_custom_field` and `create_custom_field_definition` and is in the default toolsets. Send `X-T49-MCP-Toolsets: core,documents,trade` to leave them out. The `tracking_lifecycle` toolset adds `stop_shipment_tracking`, `resume_shipment_tracking` and `cancel_tracking_request`; a deployment serves it only when `T49_MCP_TOOLSETS` lists it.
 
