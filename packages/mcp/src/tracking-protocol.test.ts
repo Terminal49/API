@@ -715,6 +715,32 @@ describe('caller errors stay out of exception reporting', () => {
     },
   );
 
+  it.each([
+    { detail: 'account access restricted', credentialType: 'user' },
+    {
+      detail: 'You are not allowed to perform this action',
+      credentialType: 'user',
+    },
+    { detail: 'account access restricted', credentialType: 'shared_token' },
+  ] as const)(
+    'returns a 401 "$detail" for a $credentialType credential as a tool error only',
+    async ({ detail, credentialType }) => {
+      stubApi({
+        'GET /me': () =>
+          new Response(JSON.stringify({ errors: [{ detail }] }), {
+            status: 401,
+            headers: { 'content-type': 'application/vnd.api+json' },
+          }),
+      });
+      const result = await callOnce('whoami', {}, credentialType);
+
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toContain('The credential itself is valid.');
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+      expect(Sentry.flush).not.toHaveBeenCalled();
+    },
+  );
+
   it('does not report a container lookup that finds nothing', async () => {
     stubApi({});
     const result = await callOnce('get_container', {

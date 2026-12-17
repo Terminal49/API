@@ -12,6 +12,9 @@ import {
   isInputRequiredResult,
   type Implementation,
   McpServer,
+  ProtocolError,
+  ProtocolErrorCode,
+  ResourceNotFoundError,
   ResourceTemplate,
   type ServerContext,
   type StandardSchemaWithJSON,
@@ -1040,10 +1043,13 @@ const CALLER_ERROR_STATUSES: ReadonlySet<number> = new Set([
  * The tool still returns it as a tool error and the operator log records it;
  * Sentry is for faults the server can fix.
  *
- * A 401 counts as the caller's only when the caller supplied the credential
- * Terminal49 rejected. The gateway itself resolves a `user` credential (a
- * WorkOS grant) and configures a `shared_token`, so a 401 for either means
+ * A 401 that rejects the credential counts as the caller's only when the
+ * caller supplied it. The gateway itself resolves a `user` credential (a
+ * WorkOS grant) and configures a `shared_token`, so that 401 for either means
  * the gateway and the API disagree about a credential, which is a fault.
+ * Terminal49 also answers 401 for a valid credential whose account is
+ * restricted or whose user may not make the request; that is the caller's
+ * whatever the credential.
  */
 function isCallerError(
   error: unknown,
@@ -1061,9 +1067,43 @@ function isCallerError(
   const status = httpStatus(error);
   if (status === undefined || !CALLER_ERROR_STATUSES.has(status)) return false;
   if (status === 401) {
-    return credentialType === 'api_key' || credentialType === 'agent';
+    return (
+      credentialType === 'api_key' ||
+      credentialType === 'agent' ||
+      isAccessDenial(error)
+    );
   }
   return true;
+}
+
+const ACCESS_DENIAL_DETAILS: ReadonlySet<string> = new Set([
+  'account access restricted',
+  'You are not allowed to perform this action',
+]);
+
+function isAccessDenial(error: unknown): boolean {
+  return (
+    error instanceof Error && ACCESS_DENIAL_DETAILS.has(error.message.trim())
+  );
+}
+
+const RESOURCE_REFUSED_MESSAGE =
+  'Terminal49 refused the request for this resource. Check that the credential is valid and can access it.';
+
+function resourceReadError(
+  uri: string,
+  error: unknown,
+  credentialType: McpCredentialType,
+): unknown {
+  if (error instanceof ProtocolError || !isCallerError(error, credentialType)) {
+    return error;
+  }
+  return httpStatus(error) === 404
+    ? new ResourceNotFoundError(uri)
+    : new ProtocolError(
+        ProtocolErrorCode.InvalidRequest,
+        RESOURCE_REFUSED_MESSAGE,
+      );
 }
 
 function wrapTool<TArgs>(
@@ -1253,6 +1293,10 @@ function formatToolError(
       return `${err.message.replace(/[.\s]*$/, '.')} Use the filter values and operators documented in the tool schema.`;
     }
     return 'Invalid or unsupported list filter. Use the names, values, and operators documented in the tool schema.';
+  }
+
+  if (err.status === 401 && isAccessDenial(error)) {
+    return 'Terminal49 did not allow this request (HTTP 401): access to the account is restricted, or this user may not perform the action. The credential itself is valid.';
   }
 
   if (err.name === 'AuthenticationError' || err.status === 401) {
@@ -2512,10 +2556,14 @@ export function createTerminal49McpServer(
       description: 'Access container data as a resource',
     },
     async (uri, { id: _id }) => {
-      const resource = await readContainerResource(uri.href, client);
-      return {
-        contents: [resource],
-      };
+      try {
+        const resource = await readContainerResource(uri.href, client);
+        return {
+          contents: [resource],
+        };
+      } catch (error) {
+        throw resourceReadError(uri.href, error, session.credentialType);
+      }
     },
   );
 
