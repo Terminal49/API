@@ -450,10 +450,12 @@ describe('MCP tool contracts', () => {
     ]);
   });
 
-  it('get_container returns real fees + currency and never fabricates a daily rate', async () => {
+  it('get_container preserves fee rows without adding the total twice', async () => {
     const rawContainer = buildContainerRaw('container-fees');
     (rawContainer.data.attributes as any).fees_at_pod_terminal = [
-      { type: 'demurrage', amount: 240, currency_code: 'USD' },
+      { type: 'demurrage', amount: 200, currency_code: 'USD' },
+      { type: 'exam', amount: 40, currency_code: 'USD' },
+      { type: 'total', amount: 240, currency_code: 'USD' },
     ];
 
     const client = asClient({
@@ -468,7 +470,9 @@ describe('MCP tool contracts', () => {
     const result = await executeGetContainer({ id: 'container-fees' }, client);
 
     expect(result.demurrage.fees_at_pod_terminal).toEqual([
-      { type: 'demurrage', amount: 240, currency_code: 'USD' },
+      { type: 'demurrage', amount: 200, currency_code: 'USD' },
+      { type: 'exam', amount: 40, currency_code: 'USD' },
+      { type: 'total', amount: 240, currency_code: 'USD' },
     ]);
     expect(result.demurrage.fees_total_amount).toBe(240);
     expect(result.demurrage.fees_currency_code).toBe('USD');
