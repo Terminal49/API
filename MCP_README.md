@@ -12,6 +12,8 @@
 
 ### Microsoft 365 Copilot
 
+Install Terminal49 MCP from [Microsoft Marketplace](https://marketplace.microsoft.com/en-us/product/WA200013909) or follow the [setup guide](https://terminal49.com/docs/mcp/setup/microsoft-copilot).
+
 The [Terminal49 MCP app package](integrations/microsoft-365-copilot/README.md) connects
 Microsoft 365 Copilot to the hosted MCP server using user OAuth. Its manifests
 and provisioning configuration ship independently of the MCP server.

@@ -1,7 +1,7 @@
 ---
 title: "Terminal49 MCP server"
 sidebarTitle: "MCP Overview"
-description: "Connect Claude, ChatGPT, Cursor, or any MCP client to the Terminal49 MCP server to query live shipment tracking data with OAuth sign-in and no API key."
+description: "Connect Claude, ChatGPT, Cursor, Microsoft 365 Copilot, or any MCP client to the Terminal49 MCP server to query live shipment tracking data with OAuth sign-in and no API key."
 keywords:
   - "Terminal49 MCP server"
   - "AI container tracking"
@@ -9,14 +9,14 @@ keywords:
   - "Claude"
   - "ChatGPT"
   - "Cursor"
-  - "Microsoft Copilot"
+  - "Microsoft 365 Copilot"
   - "Gemini"
   - "Antigravity"
   - "OAuth"
   - "MCP config"
   - "shipment data assistant"
 ---
-Use the Terminal49 MCP server to let Claude, ChatGPT, Cursor, Microsoft Copilot, Gemini, or any MCP client answer questions with live container and shipment data—without writing custom glue code.
+Use the Terminal49 MCP server to let Claude, ChatGPT, Cursor, Microsoft 365 Copilot, Gemini, or any MCP client answer questions with live container and shipment data—without writing custom glue code.
 
 ## TL;DR – get started in 5 minutes
 
@@ -28,15 +28,15 @@ Use the Terminal49 MCP server to let Claude, ChatGPT, Cursor, Microsoft Copilot,
     - [Claude Code](/mcp/setup/claude-code)
     - [ChatGPT](/mcp/setup/chatgpt)
     - [Cursor](/mcp/setup/cursor)
-    - [Microsoft Copilot](/mcp/setup/microsoft-copilot) (Copilot Studio)
+    - [Microsoft 365 Copilot](/mcp/setup/microsoft-copilot) (install from [Microsoft Marketplace](https://marketplace.microsoft.com/en-us/product/WA200013909))
     - [VS Code](/mcp/setup/vs-code) (GitHub Copilot)
     - [Gemini](/mcp/setup/gemini) (personal Google accounts)
     - [Antigravity](/mcp/setup/antigravity)
     - [Agent plugins](/mcp/setup/agent-plugins) (Claude Code, Cursor, Codex, GitHub Copilot CLI)
     - [Other MCP clients](/mcp/setup/other-clients)
   </Step>
-  <Step title="Add the connector URL">
-    For Claude, add Terminal49 from the [Claude Directory](https://claude.ai/directory/connectors/terminal49). For other clients, point the client at `https://mcp.terminal49.com`. No API key needed.
+  <Step title="Connect your client">
+    For Claude, add Terminal49 from the [Claude Directory](https://claude.ai/directory/connectors/terminal49). For Microsoft 365 Copilot, open **Plugins** and add **Terminal49 MCP**. For other clients, point the client at `https://mcp.terminal49.com`. No API key needed.
   </Step>
   <Step title="Sign in to Terminal49">
     The server supports OAuth 2.1: your client opens a browser window, you sign in with your Terminal49 credentials and approve access. That's it.
@@ -64,7 +64,7 @@ For the full walkthrough (including local stdio dev, deployment, and SDK example
 | HTTP (streamable) | `POST https://mcp.terminal49.com` | Serverless, short-lived requests |
 
 **Authentication**:
-- **OAuth 2.1 (recommended)** – no API key needed. Add the connector URL, sign in with your Terminal49 credentials in the browser window your client opens, and approve access. Clients discover the authorization server (`https://auth.terminal49.com`) automatically and use authorization code with PKCE and Dynamic Client Registration.
+- **OAuth 2.1 (recommended)** – no API key needed. Connect your client, sign in with your Terminal49 credentials in the browser window your client opens, and approve access. Clients discover the authorization server (`https://auth.terminal49.com`) automatically and use authorization code with PKCE and Dynamic Client Registration.
 - **API key (for clients without OAuth support)** – create a key in the [developer portal](https://app.terminal49.com/developers/api-keys) and pass `Authorization: Token YOUR_API_KEY`. Use the `Token` scheme for API keys. OAuth clients use the `Bearer` scheme for OAuth access tokens, which they obtain automatically.
 - The [local stdio server](/api-docs/in-depth-guides/mcp#local-stdio-development) reads the `T49_API_TOKEN` environment variable instead.
 
@@ -87,8 +87,8 @@ Connector URL: `https://mcp.terminal49.com`. It is the canonical OAuth resource 
   <Card title="Cursor" href="/mcp/setup/cursor">
     `mcp.json` or Cursor Settings → MCP
   </Card>
-  <Card title="Microsoft Copilot" href="/mcp/setup/microsoft-copilot">
-    Copilot Studio agent tools
+  <Card title="Microsoft 365 Copilot" href="/mcp/setup/microsoft-copilot">
+    Install from Microsoft Marketplace or configure a custom agent
   </Card>
   <Card title="VS Code" href="/mcp/setup/vs-code">
     GitHub Copilot agent mode
@@ -222,7 +222,8 @@ A row whose shipment details could not load names them in `error`. A call loads 
     {
       "id": "abc-123-uuid",
       "container_number": "MSKU4330011",
-      "shipping_line": "MAEU"
+      "shipping_line": "MAEU",
+      "shipment_id": "ghi-789-uuid"
     }
   ],
   "shipments": [],
@@ -245,7 +246,7 @@ A row whose shipment details could not load names them in `error`. A call loads 
 }
 ```
 
-`total_results` counts containers, shipments, and tracking requests. The search API returns no status for a container hit, so `status` is left out. Use `get_container` for the current status. `pod_terminal`, `pol_terminal`, and `destination` appear only when the search API returns them. Only a request whose tracking was stopped (status `tracking_stopped`) has `shipment_id`. A failed request has `failed_reason`. `not_found` and `invalid_number` mean the carrier rejected the number, so check the number and carrier before you track it again. `retries_exhausted` and `expired` can succeed on a later request with the same values. `duplicate` means the shipment already exists. See [failed reasons](/api-docs/in-depth-guides/tracking-request-lifecycle#permanent-reasons) for the full list. Requests that succeeded (status `created`) never appear in `tracking_requests`. Search returns the tracked container under `containers`, or the tracked shipment under `shipments` for a bill of lading or booking number. A tracking request whose number matches a returned shipment's number is left out.
+`total_results` counts containers, shipments, and tracking requests. The search API returns no status for a container hit, so `status` is left out. Use `get_container` for the current status. `pod_terminal`, `pol_terminal`, and `destination` appear only when the search API returns them. A container has `shipment_id` when the search API links it to a shipment; pass it to `get_shipment_details`. Among tracking requests, only a request whose tracking was stopped (status `tracking_stopped`) has `shipment_id`. A failed request has `failed_reason`. `not_found` and `invalid_number` mean the carrier rejected the number, so check the number and carrier before you track it again. `retries_exhausted` and `expired` can succeed on a later request with the same values. `duplicate` means the shipment already exists. See [failed reasons](/api-docs/in-depth-guides/tracking-request-lifecycle#permanent-reasons) for the full list. Requests that succeeded (status `created`) never appear in `tracking_requests`. Search returns the tracked container under `containers`, or the tracked shipment under `shipments` for a bill of lading or booking number. A tracking request whose number matches a returned shipment's number is left out.
 </Accordion>
 
 **Good for**
@@ -966,6 +967,8 @@ Cancel a tracking request that Terminal49 is still working on, such as one with 
 
 Search the public Terminal49 documentation and the [Help Center](https://help.terminal49.com). The documentation covers API guides, webhooks, container statuses, holds and Last Free Day rules, DataSync, the SDK, and this MCP server. The Help Center covers dashboard how-tos. It returns matching sections from both sources, mixed together, each with a title, link, and excerpt. Help Center results link to help.terminal49.com. It does not read account data.
 
+If the documentation search is unavailable, the result has a `warnings` field and lists Help Center results only. Those results do not mean the documentation lacks the topic.
+
 **Parameters**
 
 - `query` *(string, required)* - a short documentation search query, such as `webhook retries`.
@@ -1001,6 +1004,26 @@ Identify the caller: API key or signed-in user, the account the session is scope
 - Checking `routing_data`, `custom_fields`, or `stop_tracking` before relying on them
 
 **REST equivalent**: [GET /me](/api-docs/api-reference/account/get-the-current-credential)
+
+---
+
+### `list_account_users`
+
+List the users in your company: the same people everyone on the account sees under **Settings → Company**. It is read-only. It cannot invite, deactivate, or change anyone.
+
+**Parameters**
+- `query` (optional) – part of a name or email address, case-insensitive, such as `jordan` or `@acme.com`
+- `status` (optional) – `active`, `deactivated`, or `all` (default)
+
+**Returns**
+- `users` – `name`, `email`, `role` (`member` or `account_manager`), and `status` (`active` or `deactivated`); active users first, at most 100
+- `total_matched` and `truncated` – how many users matched, and whether the list was cut at 100
+- `users_note` – why `users` is `null`: listing users needs a signed-in user, so an API key cannot call it
+
+**Good for**
+- "Who is on our account?"
+- "Is Jordan a user here?"
+- "Who are our account managers?"
 
 ---
 

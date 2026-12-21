@@ -675,6 +675,16 @@ export class Terminal49Client {
     return this.formatResult(raw, options?.format, mapCurrentCredential);
   }
 
+  /**
+   * The signed-in user's company users, as the dashboard's Settings → Company list shows them.
+   * Backs the MCP `list_account_users` tool. Not a public API endpoint, so it is not in the
+   * OpenAPI spec. Needs a user token; API keys get `AuthenticationError`.
+   * @internal
+   */
+  async listUsers(): Promise<unknown> {
+    return this.transport.executeManual(`${this.transport.baseUrl}/users`);
+  }
+
   /** List webhook source IP ranges. */
   async getWebhookIps(options?: CallOptions): Promise<any> {
     const raw = await this.transport.execute(() =>

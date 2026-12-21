@@ -1,27 +1,43 @@
 ---
-title: "Connect Microsoft Copilot to Terminal49"
-sidebarTitle: "Microsoft Copilot"
-description: "Add the Terminal49 MCP server as a tool in Microsoft Copilot Studio agents using OAuth 2.0 with dynamic discovery — no API key required."
+title: "Connect Microsoft 365 Copilot to Terminal49"
+sidebarTitle: "Microsoft 365 Copilot"
+description: "Install Terminal49 MCP from Microsoft Marketplace to ask about your shipments in Microsoft 365 Copilot, or add the server to a custom Copilot Studio agent."
 keywords:
-  - "Terminal49 MCP server"
-  - "Microsoft Copilot Studio"
-  - "Copilot MCP"
+  - "Terminal49 MCP"
+  - "Microsoft 365 Copilot"
+  - "Microsoft Marketplace"
+  - "Copilot Studio"
   - "OAuth"
-  - "dynamic client registration"
-  - "container tracking"
+  - "shipment tracking"
 ---
-Add the Terminal49 MCP server as a tool in a Microsoft Copilot Studio agent so Copilot can answer questions with live container and shipment tracking data. Agents built in Copilot Studio can then be published to Microsoft 365 Copilot, Teams, and other channels.
+
+## Install from Microsoft Marketplace
+
+Use the Terminal49 MCP agent to ask about your shipments in Microsoft 365 Copilot. You need a Microsoft work or school account with Copilot access and a Terminal49 login. You don't need Copilot Studio or an API key.
+
+1. Open [Terminal49 MCP in Microsoft Marketplace](https://marketplace.microsoft.com/en-us/product/WA200013909) and select **Get it now**. Already in Copilot? Open [Plugins](https://copilot.cloud.microsoft/plugins), search for **Terminal49**, and select [Terminal49 MCP](https://m365.cloud.microsoft/chat/?titleId=P_323f4226-a01f-26bd-bc52-7ad960be10eb&source=agentCenterDialog) by Terminal49.
+2. Select **Add** if prompted, then **Open**. If you see **Request approval**, ask your Microsoft 365 administrator to approve Terminal49 MCP before continuing.
+3. Ask the agent *Which of my shipments have changed arrival estimates?*
+4. When prompted, sign in to Terminal49 and review the requested permissions. Approve access to connect your account.
+
+The agent uses your Terminal49 permissions. Each teammate signs in separately. See [which tools can change your data](/mcp/home#write-tools).
+
+Using GitHub Copilot instead? See the guides for [VS Code](/mcp/setup/vs-code) or [GitHub Copilot CLI](/mcp/setup/agent-plugins).
+
+## Manual setup for a custom Copilot Studio agent
+
+Follow these steps only if you want to add the Terminal49 Model Context Protocol (MCP) server to an agent you manage in Copilot Studio.
 
 <Note>
 **No API key required.** The Terminal49 MCP server supports OAuth 2.1 with Dynamic Client Registration, which maps to Copilot Studio's **OAuth 2.0 → Dynamic discovery** authentication option. Users sign in with their Terminal49 credentials in the browser.
 </Note>
 
-## Prerequisites
+### Prerequisites
 
 - Access to [Microsoft Copilot Studio](https://copilotstudio.microsoft.com) with permission to edit an agent and add tools.
-- The MCP tool configuration wizard enabled in your environment (Microsoft is rolling it out by region and tenant; if selecting the MCP option only opens documentation, the wizard isn't enabled for your tenant yet).
+- The MCP tool configuration wizard enabled in your environment. Microsoft is rolling it out by region and tenant. If selecting the MCP option only opens documentation, the wizard isn't enabled for your tenant yet.
 
-## Add the server to an agent
+### Add the server to an agent
 
 <Steps>
   <Step title="Open your agent's tools">
@@ -45,11 +61,11 @@ Add the Terminal49 MCP server as a tool in a Microsoft Copilot Studio agent so C
   <Step title="Add the tool to the agent and test">
     Make sure the tool is enabled for the agent, then ask in the test pane:
 
-    > "Using Terminal49, search for container CAIU1234567 and summarize its status."
+    > "Which of my shipments have changed arrival estimates?"
   </Step>
 </Steps>
 
-## Test your connection
+### Test your connection
 
 Ask the agent:
 
@@ -57,7 +73,7 @@ Ask the agent:
 
 It should list tools such as `search_container`, `track_container`, and `get_container`. See the [tools reference](/mcp/home#tools-reference) for the full list, and [Test Numbers](/api-docs/useful-info/test-numbers) for containers you can use during development.
 
-## Troubleshooting
+### Troubleshoot Copilot Studio
 
 | Symptom | How to fix |
 |---------|------------|

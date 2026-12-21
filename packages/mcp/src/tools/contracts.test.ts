@@ -10,6 +10,11 @@ import { auditEvents, tokenOf, writeContext } from '../test/write-context.js';
 import { executeGetContainer } from './get-container.js';
 import { executeGetContainerRoute } from './get-container-route.js';
 import { executeGetShipmentDetails } from './get-shipment-details.js';
+import {
+  executeListAccountUsers,
+  MAX_USERS,
+  USERS_AUTH_NOTE,
+} from './list-account-users.js';
 import { executeListContainers } from './list-containers.js';
 import { executeListShipments } from './list-shipments.js';
 import { executeListTrackingRequests } from './list-tracking-requests.js';
@@ -445,10 +450,12 @@ describe('MCP tool contracts', () => {
     ]);
   });
 
-  it('get_container returns real fees + currency and never fabricates a daily rate', async () => {
+  it('get_container preserves fee rows without adding the total twice', async () => {
     const rawContainer = buildContainerRaw('container-fees');
     (rawContainer.data.attributes as any).fees_at_pod_terminal = [
-      { type: 'demurrage', amount: 240, currency_code: 'USD' },
+      { type: 'demurrage', amount: 200, currency_code: 'USD' },
+      { type: 'exam', amount: 40, currency_code: 'USD' },
+      { type: 'total', amount: 240, currency_code: 'USD' },
     ];
 
     const client = asClient({
@@ -463,7 +470,9 @@ describe('MCP tool contracts', () => {
     const result = await executeGetContainer({ id: 'container-fees' }, client);
 
     expect(result.demurrage.fees_at_pod_terminal).toEqual([
-      { type: 'demurrage', amount: 240, currency_code: 'USD' },
+      { type: 'demurrage', amount: 200, currency_code: 'USD' },
+      { type: 'exam', amount: 40, currency_code: 'USD' },
+      { type: 'total', amount: 240, currency_code: 'USD' },
     ]);
     expect(result.demurrage.fees_total_amount).toBe(240);
     expect(result.demurrage.fees_currency_code).toBe('USD');
@@ -1623,6 +1632,143 @@ describe('MCP tool contracts', () => {
     expect(result.containers.every((c) => c.duplicate_number === true)).toBe(
       true,
     );
+  });
+});
+
+describe('list_account_users', () => {
+  function user(
+    id: string,
+    attributes: Record<string, unknown>,
+  ): Record<string, unknown> {
+    return {
+      id,
+      type: 'user',
+      attributes: {
+        role: 'member',
+        disabled: false,
+        notification_settings: { daily_delivery_digest: true },
+        phone_number: '+1 555 0100',
+        ...attributes,
+      },
+    };
+  }
+
+  function clientListing(data: unknown[]) {
+    const list = vi.fn().mockResolvedValue({ data });
+    return { client: asClient({ listUsers: list }), list };
+  }
+
+  const roster = [
+    user('u-3', { name: 'Zoe Old', email: 'zoe@acme.example', disabled: true }),
+    user('u-1', {
+      name: 'Jordan Lee',
+      email: 'jordan@acme.example',
+      role: 'account_manager',
+      job_title: 'Logistics Manager',
+    }),
+    user('u-2', { name: null, email: 'ops@acme.example' }),
+  ];
+
+  it('lists active users first, then by name, with only name, email, role and status', async () => {
+    const { client, list } = clientListing(roster);
+
+    const result = await executeListAccountUsers({}, client);
+
+    expect(list).toHaveBeenCalledOnce();
+    expect(result).toEqual({
+      total_matched: 3,
+      truncated: false,
+      users: [
+        {
+          name: 'Jordan Lee',
+          email: 'jordan@acme.example',
+          role: 'account_manager',
+          status: 'active',
+        },
+        {
+          name: null,
+          email: 'ops@acme.example',
+          role: 'member',
+          status: 'active',
+        },
+        {
+          name: 'Zoe Old',
+          email: 'zoe@acme.example',
+          role: 'member',
+          status: 'deactivated',
+        },
+      ],
+    });
+  });
+
+  it('matches part of a name or email case-insensitively and filters by status', async () => {
+    const { client } = clientListing(roster);
+
+    const byName = await executeListAccountUsers({ query: ' JORD ' }, client);
+    const byEmail = await executeListAccountUsers({ query: 'ops@' }, client);
+    const deactivated = await executeListAccountUsers(
+      { query: 'acme', status: 'deactivated' },
+      client,
+    );
+
+    expect(byName.users?.map((row) => row.email)).toEqual([
+      'jordan@acme.example',
+    ]);
+    expect(byEmail.users?.map((row) => row.email)).toEqual([
+      'ops@acme.example',
+    ]);
+    expect(deactivated.users?.map((row) => row.email)).toEqual([
+      'zoe@acme.example',
+    ]);
+    expect(
+      (await executeListAccountUsers({ query: 'nobody' }, client)).users,
+    ).toEqual([]);
+  });
+
+  it(`caps the list at ${MAX_USERS} users and says so`, async () => {
+    const many = Array.from({ length: MAX_USERS + 5 }, (_, index) =>
+      user(`u-${index}`, {
+        name: `User ${String(index).padStart(3, '0')}`,
+        email: `u${index}@acme.example`,
+      }),
+    );
+    const { client } = clientListing(many);
+
+    const result = await executeListAccountUsers({}, client);
+
+    expect(result.total_matched).toBe(MAX_USERS + 5);
+    expect(result.users).toHaveLength(MAX_USERS);
+    expect(result.truncated).toBe(true);
+  });
+
+  it('explains instead of failing when the credential cannot list users', async () => {
+    const list = vi
+      .fn()
+      .mockRejectedValue(
+        Object.assign(new Error('Unauthorized'), { status: 401 }),
+      );
+
+    const result = await executeListAccountUsers(
+      {},
+      asClient({ listUsers: list }),
+    );
+
+    expect(result).toEqual({
+      total_matched: 0,
+      users: null,
+      truncated: false,
+      users_note: USERS_AUTH_NOTE,
+    });
+  });
+
+  it('rethrows other errors', async () => {
+    const list = vi
+      .fn()
+      .mockRejectedValue(Object.assign(new Error('boom'), { status: 500 }));
+
+    await expect(
+      executeListAccountUsers({}, asClient({ listUsers: list })),
+    ).rejects.toThrow('boom');
   });
 });
 

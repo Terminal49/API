@@ -41,7 +41,8 @@ vi.mock('../src/server.js', () => ({
   ),
 }));
 
-vi.mock('@modelcontextprotocol/server', () => ({
+vi.mock('@modelcontextprotocol/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@modelcontextprotocol/server')>()),
   createMcpHandler: vi.fn((factory: () => unknown, options: unknown) => {
     const handler = {
       close: vi.fn().mockResolvedValue(undefined),
@@ -51,6 +52,13 @@ vi.mock('@modelcontextprotocol/server', () => ({
     mockState.handlerOptions.push(options);
     return handler;
   }),
+}));
+
+vi.mock('@sentry/node', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@sentry/node')>()),
+  isInitialized: vi.fn(() => true),
+  captureException: vi.fn(),
+  flush: vi.fn().mockResolvedValue(true),
 }));
 
 vi.mock('@modelcontextprotocol/node', () => ({
@@ -155,6 +163,50 @@ describe('api/mcp handler lifecycle', () => {
     });
     expect(mockState.handlers[0].close).toHaveBeenCalledTimes(1);
   });
+
+  it.each([400, 404, 406])(
+    'does not report an error the transport observed on a request it answered with %i',
+    async (status) => {
+      mockState.handleRequestImpl = async (_req, res) => {
+        mockState.handlerOptions[0].onerror(
+          new Error('Rejected inbound request (cell): bad header'),
+        );
+        (res as MockResponse).status(status).end();
+      };
+
+      const Sentry = await import('@sentry/node');
+      const { default: handler } = await import('../../../api/mcp.ts');
+      const res = new MockResponse();
+
+      await handler(createRequest() as any, res as any);
+
+      expect(res.statusCode).toBe(status);
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([200, 500])(
+    'reports an error the transport observed on a request it answered with %i',
+    async (status) => {
+      mockState.handleRequestImpl = async (_req, res) => {
+        mockState.handlerOptions[0].onerror(new Error('stream write failed'));
+        (res as MockResponse).status(status).end();
+      };
+
+      const Sentry = await import('@sentry/node');
+      const { default: handler } = await import('../../../api/mcp.ts');
+      const res = new MockResponse();
+
+      await handler(createRequest() as any, res as any);
+
+      expect(Sentry.captureException).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          message: 'The Terminal49 upstream request could not be completed.',
+        }),
+        expect.anything(),
+      );
+    },
+  );
 
   it('returns 500 and still closes transport and server when handler throws', async () => {
     mockState.handleRequestImpl = async () => {

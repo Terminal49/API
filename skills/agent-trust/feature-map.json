@@ -110,6 +110,10 @@
       "implementation": "packages/mcp/src/tools/whoami.ts"
     },
     {
+      "name": "list_account_users",
+      "implementation": "packages/mcp/src/tools/list-account-users.ts"
+    },
+    {
       "name": "search_importers",
       "implementation": "packages/mcp/src/tools/trade-intel.ts"
     },
