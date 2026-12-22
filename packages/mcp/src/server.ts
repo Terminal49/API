@@ -1783,6 +1783,7 @@ export function createTerminal49McpServer(
         description:
           'Get container information with flexible data loading. Returns core container data (status, location, equipment, dates) ' +
           'plus its shipment, terminal and every transport event (events.timeline), so one call answers status, ETA and history questions. ' +
+          'Use carrier_freight_releases for shipping line freight release, even before arrival. Only cleared confirms release for that bill. An empty list means unknown. Check facility_holds separately for the latest reports, including clearances. ' +
           'Carriers report several ETAs: the current one is the estimate with the latest reported_at, not the latest date. ' +
           'The result has status (as the dashboard shows it, such as At Terminal) and status_source, equipment, location (current location, availability, POD arrival and discharge times), demurrage (last free days, fees, holds, urgency, days_until_lfd), rail, shipment, pod_terminal, events (count, rail_events_count, timeline), and the custom_fields or party_roles you asked for.',
         inputSchema: z.object({
@@ -1819,6 +1820,7 @@ export function createTerminal49McpServer(
         description:
           'Get detailed shipment information including routing, BOL, containers, and port details. ' +
           'Returns: Bill of Lading, shipping line, port details, vessel info, ETAs, container list. ' +
+          'Each container includes carrier_freight_releases by bill of lading and separate facility_holds. Only a cleared carrier freight report confirms release. An empty list means unknown. ' +
           'Use get_container with a returned container UUID for pickup availability, holds, fees, and last free day. The result has status, shipping_line, reference_numbers, tags, routing (port of lading, port of discharge with terminal and ETA/ATA, destination), vessel_at_pod, containers, tracking, and the custom_fields or party_roles you asked for.',
         inputSchema: z.object({
           id: z

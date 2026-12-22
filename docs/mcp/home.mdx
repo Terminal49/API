@@ -317,6 +317,15 @@ Get detailed container information with flexible data loading. Choose what to in
 
 The response may also include `_metadata` with factual details such as `includes_loaded`.
 
+**Freight release and facility holds**
+
+- Check `carrier_freight_releases` for the latest shipping line report per Bill of Lading, even before arrival. Match rows by `bill_of_lading_id`. Only `cleared` confirms freight release for that bill. The carrier can also report `held` or `pending`. An empty list or `unknown` means Terminal49 has no carrier report for the bill.
+- Check `facility_holds` for the current state at each pickup facility, including cleared holds. Each hold lists the latest report from each source in `sources`, with the original wording in `detail` when available. The response omits earlier reports from the same source.
+- Only reports in `facility_holds.sources` include `observed_at`, the time the source supplied. A null value means the time is unknown.
+- In both fields, `recorded_at` tells you when Terminal49 recorded the report. It cannot establish when the carrier released the freight or when a facility hold began or ended.
+
+`demurrage.holds_at_pod_terminal` still lists only active terminal holds. An empty list, a cleared terminal line hold, or pickup availability alone cannot confirm carrier freight release.
+
 <Accordion title="Example MCP request">
 ```json
 {
@@ -357,6 +366,15 @@ The response may also include `_metadata` with factual details such as `includes
     "pod_discharged_at_local": "10/13/2026, 07:20 AM PDT",
     "pod_timezone": "America/Los_Angeles"
   },
+  "carrier_freight_releases": [
+    {
+      "bill_of_lading_id": "00000000-0000-4000-8000-000000000001",
+      "source": "shipping_line",
+      "state": "cleared",
+      "recorded_at": "2026-10-08T14:10:00Z"
+    }
+  ],
+  "facility_holds": [],
   "demurrage": {
     "pickup_lfd": "2026-10-20T07:00:00Z",
     "pickup_lfd_local": "10/20/2026, 12:00 AM PDT",
@@ -423,6 +441,8 @@ The response may also include `_metadata` with factual details such as `includes
 ### `get_shipment_details`
 
 Get shipment-level information including routing, BOL, and all containers.
+
+With `include_containers` enabled, each entry in `containers.containers` includes the same `carrier_freight_releases` and `facility_holds` fields as `get_container`. Check each bill separately when a container carries freight under multiple bills.
 
 **Parameters**
 - `id` *(uuid, required)* – Terminal49 shipment UUID
