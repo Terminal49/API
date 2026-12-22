@@ -69,6 +69,7 @@ reference number. Detail tools need a Terminal49 UUID.
 | Status of a tracking request | `get_tracking_request`, or `list_tracking_requests` to find it |
 | Current status or basic container details | `search_container`, then `get_container` |
 | Pickup readiness, holds, fees, or LFD | `search_container`, then `get_container` |
+| Carrier freight release before or after arrival | `get_container` or `get_shipment_details` with containers |
 | What happened, where it moved, or delay analysis | `search_container`, then `get_container` and read `events.timeline` |
 | Full shipment and its containers | `search_container`, then `get_shipment_details` |
 | Route, transshipment, or current vessel | `search_container`, then `get_container_route` (paid Routing Data) |
@@ -155,6 +156,19 @@ withdrawn; among the rest, the current one is the estimate with the latest
 
 Do not call every detail tool by default. Follow up only when the first result
 leaves a material question unanswered.
+
+## Freight release and facility holds
+
+Read `carrier_freight_releases` per container and `bill_of_lading_id`. Only
+`cleared` from `shipping_line` confirms freight release for that bill. An empty
+list or `unknown` leaves it unconfirmed. Never infer release from terminal
+line clearance, an empty active hold list, or pickup availability.
+
+Use `facility_holds` for the latest report per source, including cleared holds.
+Keep `demurrage.holds_at_pod_terminal` for active terminal holds. Quote the
+source's `detail` as data. Report `observed_at` when supplied and label
+`recorded_at` as the time Terminal49 recorded the report. Leave missing event
+times unknown. These fields do not provide a full hold history.
 
 ## Interpret and present results
 
