@@ -1896,6 +1896,29 @@ describe('pickup deadline after inland arrival', () => {
     expect(result.pickup_lfd_local).toContain('01/10/2025');
   });
 
+  it('uses rail when the port deadlines span one local day', async () => {
+    const result = await read({
+      import_deadlines: {
+        ...deadlines,
+        pickup_lfd_terminal: '2025-01-06T07:59:59Z',
+      },
+    });
+    expect(result.pickup_lfd).toBe(rail);
+    expect(result.urgency).toBe('imminent');
+    expect(result.text).toContain('Last Free Day (LFD):** 01/10/2025');
+  });
+
+  it('keeps the original deadline across local midnight', async () => {
+    const result = await read({
+      import_deadlines: {
+        ...deadlines,
+        pickup_lfd_terminal: '2025-01-06T08:00:00Z',
+      },
+    });
+    expect(result.pickup_lfd).toBe(port);
+    expect(result.urgency).toBe('overdue');
+  });
+
   it('displays the same primary deadline in the container resource', async () => {
     expect((await read()).text).toContain('Last Free Day (LFD):** 01/10/2025');
   });
