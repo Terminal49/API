@@ -11,6 +11,7 @@ import {
 } from './server.js';
 import { defaultTools, TOOL_REGISTRY } from './tools/registry.js';
 import { TRADE_INTEL_TOOL_NAMES } from './tools/trade-intel.js';
+import { bothFormats } from './test/both-formats.js';
 
 vi.mock('@sentry/node', () => ({
   captureException: vi.fn(),
@@ -967,14 +968,16 @@ describe('MCP server wiring', () => {
   });
 
   it('list_containers result includes resource_link blocks with valid container URIs', async () => {
-    containersList.mockResolvedValue({
-      items: [
-        { id: '11111111-1111-1111-1111-111111111111', number: 'CAIU1234567' },
-        { id: '22222222-2222-2222-2222-222222222222', number: 'MSCU7654321' },
-      ],
-      links: {},
-      meta: {},
-    });
+    containersList.mockResolvedValue(
+      bothFormats({
+        items: [
+          { id: '11111111-1111-1111-1111-111111111111', number: 'CAIU1234567' },
+          { id: '22222222-2222-2222-2222-222222222222', number: 'MSCU7654321' },
+        ],
+        links: {},
+        meta: {},
+      }),
+    );
 
     const server = createTerminal49McpServer('token');
     const result = await (
@@ -1059,7 +1062,9 @@ describe('MCP server wiring', () => {
   ])(
     '$name structured content validates with mapped list sidecars',
     async ({ name, args, listMock, payload, expectedItem }) => {
-      listMock.mockResolvedValue(payload);
+      listMock.mockResolvedValue(
+        name === 'list_containers' ? bothFormats(payload) : payload,
+      );
       const { client, handler } = await connectClientForToolCall();
 
       try {
@@ -1084,7 +1089,9 @@ describe('MCP server wiring', () => {
   );
 
   it('returns data without assistant-only steering content', async () => {
-    containersList.mockResolvedValue({ items: [], links: {}, meta: {} });
+    containersList.mockResolvedValue(
+      bothFormats({ items: [], links: {}, meta: {} }),
+    );
 
     const server = createTerminal49McpServer('token');
     const result = await (
@@ -1279,10 +1286,12 @@ describe('ignored-filter errors at the MCP server boundary', () => {
     '%s exposes correction guidance without any result payload',
     async (name) => {
       const ignored = ['current_status', 'custom_fields.unknown'];
-      containersList.mockResolvedValue({
-        items: [{ id: 'must-not-leak' }],
-        meta: { total: 99, ignored_filters: ignored },
-      });
+      containersList.mockResolvedValue(
+        bothFormats({
+          items: [{ id: 'must-not-leak' }],
+          meta: { total: 99, ignored_filters: ignored },
+        }),
+      );
       containersSummary.mockResolvedValue({
         groups: [{ key: 'must-not-leak', count: 99 }],
         total: 99,
@@ -1313,10 +1322,12 @@ describe('ignored-filter errors at the MCP server boundary', () => {
   );
 
   it('keeps malformed upstream diagnostics behind the generic error boundary', async () => {
-    containersList.mockResolvedValue({
-      items: [],
-      meta: { ignored_filters: ['private upstream message: secret'] },
-    });
+    containersList.mockResolvedValue(
+      bothFormats({
+        items: [],
+        meta: { ignored_filters: ['private upstream message: secret'] },
+      }),
+    );
     const { client, handler } = await connectClientForToolCall();
     try {
       const result = await client.callTool({

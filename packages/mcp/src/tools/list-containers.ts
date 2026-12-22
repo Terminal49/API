@@ -8,6 +8,7 @@ import { logMcpEvent } from '../logging.js';
 import { assertNoIgnoredFilters } from './ignored-filters.js';
 import { compactContainer } from './compact-rows.js';
 import { statusLabel } from '../lib/container-status.js';
+import { indexHoldReports } from '../lib/hold-observations.js';
 
 const MAX_PAGE_SIZE = 25;
 
@@ -46,18 +47,20 @@ export async function executeListContainers(
   });
 
   try {
-    const result = await client.containers.list(
+    const response = await client.containers.list(
       {
         ...filters,
         sort: args.sort,
         include,
       },
       {
-        format: 'mapped',
+        format: 'both',
+        includeHolds: true,
         page: args.page,
         pageSize,
       },
     );
+    const result = response.mapped;
 
     assertNoIgnoredFilters(result?.meta?.ignored_filters);
 
@@ -73,8 +76,12 @@ export async function executeListContainers(
     });
 
     const rawItems = (result as any)?.items;
+    const releases = releasesById(response.raw);
     const items = Array.isArray(rawItems)
-      ? rawItems.map(compact ? compactContainer : labelFullRow)
+      ? rawItems.map((item) => ({
+          ...(compact ? compactContainer(item) : labelFullRow(item)),
+          shipping_line_release: releases.get(item.id),
+        }))
       : rawItems;
     return {
       ...result,
@@ -98,6 +105,16 @@ export async function executeListContainers(
     });
     throw error;
   }
+}
+
+function releasesById(document: any) {
+  const holdReports = indexHoldReports(document?.included ?? []);
+  return new Map(
+    (document?.data ?? []).map((container: any) => [
+      container.id,
+      holdReports(container.relationships).shipping_line_release,
+    ]),
+  );
 }
 
 /** Full rows show the dashboard status label in place of the code. */

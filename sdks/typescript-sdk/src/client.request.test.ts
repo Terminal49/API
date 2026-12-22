@@ -33,6 +33,24 @@ describe('Terminal49Client request building', () => {
     expect(calls).toHaveLength(4);
   });
 
+  it('requests hold resources on a container list when opted in', async () => {
+    const urls: string[] = [];
+    const client = new Terminal49Client({
+      apiToken: 'test',
+      apiBaseUrl: baseUrl,
+      fetchImpl: async (request) => {
+        urls.push(decodeURIComponent((request as Request).url));
+        return jsonResponse({ data: [] });
+      },
+    });
+    const filters = { include: ['shipment' as const] };
+    await client.containers.list(filters, { includeHolds: true });
+    await client.containers.list(filters);
+    expect(urls[0]).toContain('include=shipment,general_holds,container_holds');
+    expect(urls[0]).toContain('flag[holds_v2]=true');
+    expect(urls[1]).not.toContain('holds');
+  });
+
   it('normalizes base URL without /v2', async () => {
     const { fetchImpl, calls } = createMockFetch({
       '/shipping_lines': () => jsonResponse({ data: [] }),
