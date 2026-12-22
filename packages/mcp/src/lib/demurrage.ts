@@ -120,7 +120,7 @@ export function pickupDeadline(
     !Array.isArray(attrs.holds_at_pod_terminal) ||
     attrs.holds_at_pod_terminal.length !== 0 ||
     !matchesPickup(attrs, deadlines.pickup_lfd_line) ||
-    !matchesPickup(attrs, deadlines.pickup_lfd_terminal)
+    !matchesPickup(attrs, deadlines.pickup_lfd_terminal, true)
   )
     return original;
 
