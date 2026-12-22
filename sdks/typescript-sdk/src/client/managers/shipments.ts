@@ -12,6 +12,7 @@ import { mapCustomFields, mapShipment, mapShipmentList } from '../mappers.js';
 import {
   applyTypedPagination,
   buildShipmentListQuery,
+  detailQuery,
   normalizeIncludeWithDefault,
 } from '../query.js';
 import { callerPayload, type JsonBody } from '../spec.js';
@@ -49,10 +50,14 @@ const SHIPMENT_INCLUDES_WITHOUT_CONTAINERS = [
 ] as const satisfies readonly ShipmentInclude[];
 
 export class ShipmentManager extends BaseManager {
+  /** Set `includeHolds: true` with `format: 'raw'` to include hold reports for the requested containers. */
   async get(
     id: string,
     includeContainers = true,
-    options?: CallOptions & { include?: IncludeParam<ShipmentInclude> },
+    options?: CallOptions & {
+      include?: IncludeParam<ShipmentInclude>;
+      includeHolds?: boolean;
+    },
   ): Promise<any> {
     const includesStr = normalizeIncludeWithDefault(
       options?.include,
@@ -65,7 +70,7 @@ export class ShipmentManager extends BaseManager {
       this.transport.client.GET('/shipments/{id}', {
         params: {
           path: { id },
-          query: includesStr ? ({ include: includesStr } as any) : undefined,
+          query: detailQuery(includesStr, options?.includeHolds, 'shipment'),
         },
       }),
     );

@@ -9,6 +9,30 @@ function buildSearchParams(entries: Array<[string, string]>) {
 }
 
 describe('Terminal49Client request building', () => {
+  it('only requests hold resources on opted-in details that load containers', async () => {
+    const respond = () => jsonResponse({ data: {} });
+    const { fetchImpl, calls } = createMockFetch({
+      '/containers/c?include=shipment,transport_events,general_holds,container_holds&flag[holds_v2]=true':
+        respond,
+      '/shipments/s?include=containers,pod_terminal,port_of_lading,port_of_discharge,destination,destination_terminal,containers.general_holds,containers.container_holds&flag[holds_v2]=true':
+        respond,
+      '/shipments/s?include=pod_terminal,port_of_lading,port_of_discharge,destination,destination_terminal':
+        respond,
+      '/containers/c?include=shipment': respond,
+    });
+    const client = new Terminal49Client({
+      apiToken: 'test',
+      apiBaseUrl: baseUrl,
+      fetchImpl,
+    });
+    const options = { format: 'raw', includeHolds: true } as const;
+    await client.containers.get('c', ['shipment', 'transport_events'], options);
+    await client.shipments.get('s', true, options);
+    await client.shipments.get('s', false, options);
+    await client.containers.get('c', ['shipment'], { format: 'raw' });
+    expect(calls).toHaveLength(4);
+  });
+
   it('normalizes base URL without /v2', async () => {
     const { fetchImpl, calls } = createMockFetch({
       '/shipping_lines': () => jsonResponse({ data: [] }),

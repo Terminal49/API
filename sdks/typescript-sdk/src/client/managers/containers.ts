@@ -20,6 +20,7 @@ import {
 import {
   applyTypedPagination,
   buildContainerListQuery,
+  detailQuery,
   MAX_CONTAINER_PAGE_SIZE,
   normalizeInclude,
 } from '../query.js';
@@ -101,6 +102,7 @@ function parseSummaryResponse(
 }
 
 export class ContainerManager extends BaseManager {
+  /** Set `includeHolds: true` with `format: 'raw'` to include bill of lading and facility hold reports. */
   async get(
     id: string,
     include: IncludeParam<ContainerInclude> = [
@@ -108,14 +110,14 @@ export class ContainerManager extends BaseManager {
       'pod_terminal',
       'pickup_facility',
     ],
-    options?: CallOptions,
+    options?: CallOptions & { includeHolds?: boolean },
   ): Promise<any> {
     const includeParam = normalizeInclude(include);
     const raw = await this.transport.execute(() =>
       this.transport.client.GET('/containers/{id}', {
         params: {
           path: { id },
-          query: includeParam ? ({ include: includeParam } as any) : undefined,
+          query: detailQuery(includeParam, options?.includeHolds, 'container'),
         },
       }),
     );
