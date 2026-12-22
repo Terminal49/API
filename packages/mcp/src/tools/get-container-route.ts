@@ -155,10 +155,9 @@ const FEATURE_NOT_ENABLED: FeatureNotEnabledResult = {
 
 const NOT_FOUND: NotFoundResult = {
   error: 'NotFound',
-  message:
-    'No container was found with this ID, so there is no route to return.',
+  message: 'No route was found for this container ID.',
   alternative:
-    'Use search_container to find the correct container ID, or get_container for basic details.',
+    'Use get_container for details or search_container to verify the ID.',
 };
 
 const NO_ROUTE_DATA: NoRouteDataResult = {
