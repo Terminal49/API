@@ -348,7 +348,6 @@ describe('MCP tool contracts', () => {
     const carrier = {
       source: 'shipping_line',
       state: 'cleared',
-      observed_at: '2025-01-02T03:00:00Z',
       recorded_at: '2025-01-02T08:00:00Z',
     };
     const freight = {
@@ -357,7 +356,7 @@ describe('MCP tool contracts', () => {
       attributes: {
         hold_type: 'freight',
         state: 'cleared',
-        sources: [carrier],
+        sources: [{ ...carrier, observed_at: '2025-01-02T03:00:00Z' }],
       },
       relationships: {
         bill_of_lading: { data: { type: 'bill_of_lading', id: 'bill-1' } },
@@ -410,18 +409,19 @@ describe('MCP tool contracts', () => {
       },
     });
 
-    const result = containerStatusSchema.parse(
-      await executeGetContainer({ id: container.id }, client),
-    );
+    const result = await executeGetContainer({ id: container.id }, client);
+    containerStatusSchema.parse(result);
     expect(result.carrier_freight_releases).toEqual([
       { ...carrier, bill_of_lading_id: 'bill-1' },
       { ...carrier, bill_of_lading_id: 'bill-2', state: 'pending' },
     ]);
     expect(result.demurrage.holds_at_pod_terminal).toEqual(active);
     expect(result.location.available_for_pickup).toBe(false);
-    const details = shipmentDetailsSchema.parse(
-      await executeGetShipmentDetails({ id: shipment.data.id }, client),
+    const details = await executeGetShipmentDetails(
+      { id: shipment.data.id },
+      client,
     );
+    shipmentDetailsSchema.parse(details);
     expect(details.containers?.containers[0].carrier_freight_releases).toEqual(
       result.carrier_freight_releases,
     );
@@ -430,87 +430,89 @@ describe('MCP tool contracts', () => {
     );
   });
 
-  it('keeps cleared facility reports separate from line clearance and unconfirmed freight', async () => {
-    const raw = buildContainerRaw();
-    const terminal = {
-      source: 'terminal',
-      state: 'cleared',
-      observed_at: null,
-      recorded_at: '2025-01-03T08:00:00Z',
-      detail: 'Facility check complete',
-      reported_names: ['facility check'],
-    };
-    const facility = {
-      type: 'container_hold',
-      id: 'hold-1',
-      attributes: {
-        hold_type: 'other',
+  it.each([null, '2025-01-03T07:00:00Z'])(
+    'keeps facility observed_at (%s) separate from unconfirmed freight',
+    async (observedAt) => {
+      const raw = buildContainerRaw();
+      const terminal = {
+        source: 'terminal',
         state: 'cleared',
-        sources: [{ ...terminal, raw_holds: ['unlisted'] }],
-      },
-      relationships: {
-        terminal: { data: { type: 'terminal', id: 'terminal-1' } },
-      },
-    };
-    const freight = {
-      type: 'bill_of_lading_hold',
-      id: 'hold-1',
-      attributes: {
-        hold_type: 'freight',
-        state: 'cleared',
-        sources: [terminal],
-      },
-      relationships: {
-        bill_of_lading: { data: { type: 'bill_of_lading', id: 'bill-1' } },
-      },
-    };
-    const line = {
-      ...freight,
-      id: 'hold-2',
-      attributes: {
-        hold_type: 'line',
-        state: 'cleared',
-        sources: [{ ...terminal, source: 'shipping_line' }],
-      },
-    };
-    const data = {
-      ...raw.data,
-      relationships: {
-        ...raw.data.relationships,
-        general_holds: {
-          data: [freight, line].map(({ type, id }) => ({ type, id })),
+        observed_at: observedAt,
+        recorded_at: '2025-01-03T08:00:00Z',
+        detail: 'Facility check complete',
+        reported_names: ['facility check'],
+      };
+      const facility = {
+        type: 'container_hold',
+        id: 'hold-1',
+        attributes: {
+          hold_type: 'other',
+          state: 'cleared',
+          sources: [{ ...terminal, raw_holds: ['unlisted'] }],
         },
-        container_holds: { data: [{ type: facility.type, id: facility.id }] },
-      },
-    };
-    const client = asClient({
-      containers: {
-        get: vi
-          .fn()
-          .mockResolvedValue({ data, included: [facility, line, freight] }),
-      },
-    });
-    const result = await executeGetContainer({ id: data.id }, client);
-    expect(result.carrier_freight_releases).toEqual([
-      {
-        bill_of_lading_id: 'bill-1',
-        state: 'unknown',
-        source: null,
-        observed_at: null,
-        recorded_at: null,
-      },
-    ]);
-    expect(result.facility_holds).toEqual([
-      {
-        terminal_id: 'terminal-1',
-        hold_type: 'other',
-        state: 'cleared',
-        disposition: null,
-        sources: [terminal],
-      },
-    ]);
-    expect(result.demurrage.holds_at_pod_terminal).toEqual([]);
-  });
+        relationships: {
+          terminal: { data: { type: 'terminal', id: 'terminal-1' } },
+        },
+      };
+      const freight = {
+        type: 'bill_of_lading_hold',
+        id: 'hold-1',
+        attributes: {
+          hold_type: 'freight',
+          state: 'cleared',
+          sources: [terminal],
+        },
+        relationships: {
+          bill_of_lading: { data: { type: 'bill_of_lading', id: 'bill-1' } },
+        },
+      };
+      const line = {
+        ...freight,
+        id: 'hold-2',
+        attributes: {
+          hold_type: 'line',
+          state: 'cleared',
+          sources: [{ ...terminal, source: 'shipping_line' }],
+        },
+      };
+      const data = {
+        ...raw.data,
+        relationships: {
+          ...raw.data.relationships,
+          general_holds: {
+            data: [freight, line].map(({ type, id }) => ({ type, id })),
+          },
+          container_holds: { data: [{ type: facility.type, id: facility.id }] },
+        },
+      };
+      const client = asClient({
+        containers: {
+          get: vi
+            .fn()
+            .mockResolvedValue({ data, included: [facility, line, freight] }),
+        },
+      });
+      const result = await executeGetContainer({ id: data.id }, client);
+      expect(result.carrier_freight_releases).toEqual([
+        {
+          bill_of_lading_id: 'bill-1',
+          state: 'unknown',
+          source: null,
+          recorded_at: null,
+        },
+      ]);
+      expect(result.facility_holds).toEqual([
+        {
+          terminal_id: 'terminal-1',
+          hold_type: 'other',
+          state: 'cleared',
+          disposition: null,
+          sources: [terminal],
+        },
+      ]);
+      expect(result.demurrage.holds_at_pod_terminal).toEqual([]);
+    },
+  );
 
   it('omits shipment hold data when containers are disabled', async () => {
     const get = vi.fn().mockResolvedValue(buildShipmentRaw());

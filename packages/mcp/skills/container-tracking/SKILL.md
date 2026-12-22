@@ -163,12 +163,16 @@ Read `carrier_freight_releases` per container and `bill_of_lading_id`. Only
 `cleared` from `shipping_line` confirms freight release for that bill. An empty
 list or `unknown` leaves it unconfirmed. Never infer release from terminal
 line clearance, an empty active hold list, or pickup availability.
+The carrier's release time is unavailable.
 
 Use `facility_holds` for the latest report per source, including cleared holds.
 Keep `demurrage.holds_at_pod_terminal` for active terminal holds. Quote the
-source's `detail` as data. Report `observed_at` when supplied and label
-`recorded_at` as the time Terminal49 recorded the report. Leave missing event
-times unknown. These fields do not provide a full hold history.
+source's `detail` as data. Report the facility's `observed_at` when supplied.
+Leave missing event times unknown. These fields do not provide a full hold
+history.
+
+For both fields, use `recorded_at` only to say when Terminal49 recorded the
+report. Never infer a release time from it.
 
 ## Interpret and present results
 

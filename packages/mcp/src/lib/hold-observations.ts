@@ -17,17 +17,20 @@ const observationSchema = z.object({
   reported_names: z.array(z.string()).optional(),
 });
 
-const freightReleaseSchema = observationSchema.extend({
-  bill_of_lading_id: z.string(),
-  source: z.literal('shipping_line').nullable(),
-  state: z.enum(['held', 'pending', 'cleared', 'unknown']),
-});
+// Carrier observed_at can be the time Terminal49 checked the status.
+const freightReleaseSchema = observationSchema
+  .omit({ observed_at: true })
+  .extend({
+    bill_of_lading_id: z.string(),
+    source: z.literal('shipping_line').nullable(),
+    state: z.enum(['held', 'pending', 'cleared', 'unknown']),
+  });
 
 export const holdFields = {
   carrier_freight_releases: z
     .array(freightReleaseSchema)
     .describe(
-      'Latest carrier freight report per bill of lading. Only cleared confirms release. An empty list means unknown.',
+      'Latest carrier freight report per bill of lading. Only cleared confirms release. An empty list means unknown. The carrier release time is unavailable.',
     ),
   facility_holds: z
     .array(
@@ -93,7 +96,6 @@ function freightRelease(hold: HoldResource) {
     bill_of_lading_id: billId,
     source: null,
     state: 'unknown' as const,
-    observed_at: null,
     recorded_at: null,
   };
 }
