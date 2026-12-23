@@ -22,10 +22,6 @@
       "implementation": "packages/mcp/src/tools/get-shipment-details.ts"
     },
     {
-      "name": "get_container_transport_events",
-      "implementation": "packages/mcp/src/tools/get-container-transport-events.ts"
-    },
-    {
       "name": "get_supported_shipping_lines",
       "implementation": "packages/mcp/src/tools/get-supported-shipping-lines.ts"
     },
@@ -86,12 +82,36 @@
       "implementation": "packages/mcp/src/tools/get-document.ts"
     },
     {
+      "name": "create_custom_field_definition",
+      "implementation": "packages/mcp/src/tools/create-custom-field-definition.ts"
+    },
+    {
+      "name": "stop_shipment_tracking",
+      "implementation": "packages/mcp/src/tools/stop-shipment-tracking.ts"
+    },
+    {
+      "name": "resume_shipment_tracking",
+      "implementation": "packages/mcp/src/tools/resume-shipment-tracking.ts"
+    },
+    {
+      "name": "cancel_tracking_request",
+      "implementation": "packages/mcp/src/tools/cancel-tracking-request.ts"
+    },
+    {
+      "name": "update_record",
+      "implementation": "packages/mcp/src/tools/update-record.ts"
+    },
+    {
       "name": "search_docs",
       "implementation": "packages/mcp/src/tools/search-docs.ts"
     },
     {
       "name": "whoami",
       "implementation": "packages/mcp/src/tools/whoami.ts"
+    },
+    {
+      "name": "list_account_users",
+      "implementation": "packages/mcp/src/tools/list-account-users.ts"
     },
     {
       "name": "search_importers",
@@ -120,6 +140,10 @@
     {
       "name": "get_trade_data_coverage",
       "implementation": "packages/mcp/src/tools/trade-intel.ts"
+    },
+    {
+      "name": "send_feedback",
+      "implementation": "packages/mcp/src/tools/send-feedback.ts"
     }
   ],
   "sdkEntrypoints": [

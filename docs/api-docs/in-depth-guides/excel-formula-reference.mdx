@@ -1,0 +1,192 @@
+---
+title: "Terminal49 for Excel: formula and field reference"
+sidebarTitle: "Excel formulas and fields"
+description: "Look up Terminal49 container and shipment data in Excel using supported formulas and field keys."
+---
+
+{/* Generated from the Terminal49 spreadsheet field registry and Excel formula metadata. */}
+
+Use the current Terminal49 for Excel add-in. Open the add-in and sign in to Terminal49. Put a tracked container, booking, or bill of lading (BOL) number in cell A4 to try the examples. Format the identifier column as text to preserve leading zeros.
+
+To look up a container-specific field for a shipment with more than one container, use the container number or [return one row per container](#t49-containers). To find a field by its Containers dashboard label, use the add-in's field picker or the [field table](#supported-field-names).
+
+## Functions
+
+<a id="t49-ping"></a>
+
+### `T49.PING`
+
+Returns "pong" — connectivity check that the Terminal49 add-in's custom functions runtime is loaded.
+
+```text
+=T49.PING()
+```
+
+<a id="t49-status"></a>
+
+### `T49.STATUS`
+
+Current container status from Terminal49, or the tracking state ("Tracking…", "Awaiting manifest", error text) while it resolves.
+
+```text
+=T49.STATUS(A4)
+```
+
+<a id="t49-eta"></a>
+
+### `T49.ETA`
+
+Vessel ETA at the port of discharge as an Excel date. Returns the actual arrival time instead once the vessel has arrived.
+
+```text
+=T49.ETA(A4)
+```
+
+<a id="t49-vessel"></a>
+
+### `T49.VESSEL`
+
+Vessel name (plus voyage number when known) for the port-of-discharge leg.
+
+```text
+=T49.VESSEL(A4)
+```
+
+<a id="t49-lfd"></a>
+
+### `T49.LFD`
+
+Last free day for container pickup as an Excel date.
+
+```text
+=T49.LFD(A4)
+```
+
+<a id="t49-available"></a>
+
+### `T49.AVAILABLE`
+
+Whether the container is available for pickup at the terminal.
+
+```text
+=T49.AVAILABLE(A4)
+```
+
+<a id="t49-field"></a>
+
+### `T49.FIELD`
+
+Any Terminal49 field by name — see the taskpane field reference for the full list (status, eta, vessel, pickup_lfd, holds, terminal, …).
+
+```text
+=T49.FIELD(A4,"eta")
+```
+
+Use a quoted key from the field table, or point to a cell containing the key.
+
+<a id="t49-fields"></a>
+
+### `T49.FIELDS`
+
+Several Terminal49 fields at once, spilled horizontally in argument order — one API fetch for the whole row.
+
+```text
+=T49.FIELDS(A4,"status","pickup_lfd")
+```
+
+Leave empty cells to the right for the results.
+
+<a id="t49-get"></a>
+
+### `T49.GET`
+
+A shipment or container field from a container, bill of lading, booking number, or Terminal49 ID.
+
+```text
+=T49.GET(A4,"eta")
+```
+
+The eta field stays an estimate after arrival. Use ata for the actual arrival time.
+
+<a id="t49-containers"></a>
+
+### `T49.CONTAINERS`
+
+One row per related container, sorted by container number and ID, without headers.
+
+```text
+=T49.CONTAINERS(A4,"container_number","status","pickup_lfd")
+```
+
+Leave empty cells below and to the right. Add your own column headings.
+
+## Supported field names
+
+Use the field key in quotes, or pass a cell containing the key. Select a key in the table to link directly to that row.
+
+- Format Excel date results as dates. Blank values mean no data is available to your account for that field and shipment. For availability, FALSE means the container is known to be unavailable.
+- Rail fields depend on your account's data access and on what the carrier or terminal reports. Custom dashboard fields are not supported.
+
+The table uses labels from the Containers dashboard where the fields match. POL is Port of Lading, POD is Port of Discharge, IND is Inland Destination, ETA is Estimated Time of Arrival, ATA is Actual Time of Arrival, LFD is Last Free Day, and SCAC is Standard Carrier Alpha Code. FIRMS codes identify facilities in the U.S. customs system.
+
+| Field key | Dashboard column | Applies to | Result | Meaning |
+| --- | --- | --- | --- | --- |
+| <a id="field-arrived_at" href="#field-arrived_at"><code>arrived_at</code></a> | POD ATA | container | Excel date | Arrived at port of discharge |
+| <a id="field-ata" href="#field-ata"><code>ata</code></a> | — | shipment | Excel date | Vessel arrival at port of discharge |
+| <a id="field-atd" href="#field-atd"><code>atd</code></a> | POL ATD | shipment | Excel date | Actual departure from port of lading |
+| <a id="field-available" href="#field-available"><code>available</code></a> | POD Availability | container | TRUE/FALSE | Available for pickup (TRUE/FALSE) |
+| <a id="field-bl_number" href="#field-bl_number"><code>bl_number</code></a> | Shipment | shipment | Text | Bill of lading number |
+| <a id="field-booking_number" href="#field-booking_number"><code>booking_number</code></a> | Booking | shipment | Text | Carrier booking number |
+| <a id="field-carrier" href="#field-carrier"><code>carrier</code></a> | Shipping line | shipment | Text | Shipping line name |
+| <a id="field-carrier_scac" href="#field-carrier_scac"><code>carrier_scac</code></a> | SCAC | shipment | Text | Shipping line SCAC |
+| <a id="field-container_id" href="#field-container_id"><code>container_id</code></a> | — | container | Text | Terminal49 container ID |
+| <a id="field-container_number" href="#field-container_number"><code>container_number</code></a> | Container | container | Text | Container number |
+| <a id="field-date_added" href="#field-date_added"><code>date_added</code></a> | Date added | container | Excel date | Date the container was added to Terminal49 |
+| <a id="field-delivered_at" href="#field-delivered_at"><code>delivered_at</code></a> | Delivered At | container | Excel date | Container delivered at destination |
+| <a id="field-delivery_appointment" href="#field-delivery_appointment"><code>delivery_appointment</code></a> | Delivery Appointment | container | Excel date | Delivery appointment time |
+| <a id="field-destination" href="#field-destination"><code>destination</code></a> | IND | shipment | Text | Inland destination name |
+| <a id="field-destination_ata" href="#field-destination_ata"><code>destination_ata</code></a> | — | shipment | Excel date | Arrival at final destination |
+| <a id="field-destination_eta" href="#field-destination_eta"><code>destination_eta</code></a> | — | shipment | Excel date | ETA at final destination |
+| <a id="field-destination_locode" href="#field-destination_locode"><code>destination_locode</code></a> | IND Locode | shipment | Text | Inland destination UN/LOCODE |
+| <a id="field-destination_port" href="#field-destination_port"><code>destination_port</code></a> | POD | shipment | Text | Port of discharge name |
+| <a id="field-destination_port_locode" href="#field-destination_port_locode"><code>destination_port_locode</code></a> | POD Locode | shipment | Text | Port of discharge UN/LOCODE |
+| <a id="field-discharged_at" href="#field-discharged_at"><code>discharged_at</code></a> | POD Discharged | container | Excel date | Discharged at port of discharge |
+| <a id="field-empty_out_at" href="#field-empty_out_at"><code>empty_out_at</code></a> | Empty Out | container | Excel date | Empty container picked up at origin |
+| <a id="field-empty_returned_at" href="#field-empty_returned_at"><code>empty_returned_at</code></a> | Empty Returned | container | Excel date | Empty returned |
+| <a id="field-equipment" href="#field-equipment"><code>equipment</code></a> | Equipment | container | Text | Equipment summary, e.g. "40 HC dry" |
+| <a id="field-eta" href="#field-eta"><code>eta</code></a> | POD ETA | shipment | Excel date | Vessel ETA at port of discharge |
+| <a id="field-etd" href="#field-etd"><code>etd</code></a> | POL ETD | shipment | Excel date | Estimated departure from port of lading |
+| <a id="field-fees" href="#field-fees"><code>fees</code></a> | POD Fees | container | Text | Fees at POD terminal (type + amount) |
+| <a id="field-full_in_at" href="#field-full_in_at"><code>full_in_at</code></a> | Full In | container | Excel date | Full container gated in at origin |
+| <a id="field-full_out_at" href="#field-full_out_at"><code>full_out_at</code></a> | POD Full Out | container | Excel date | Full out (picked up) at POD |
+| <a id="field-holds" href="#field-holds"><code>holds</code></a> | POD Holds | container | Text | Active holds at POD terminal |
+| <a id="field-inland_full_out_at" href="#field-inland_full_out_at"><code>inland_full_out_at</code></a> | IND Full Out | container | Excel date | Full out at inland facility |
+| <a id="field-last_checked" href="#field-last_checked"><code>last_checked</code></a> | — | container | Excel date | Terminal data last checked at |
+| <a id="field-lfd" href="#field-lfd"><code>lfd</code></a> | — | container | Excel date | Last free day for pickup |
+| <a id="field-location" href="#field-location"><code>location</code></a> | POD Yard Location | container | Text | Location within POD terminal |
+| <a id="field-master_bl" href="#field-master_bl"><code>master_bl</code></a> | Master BL | shipment | Text | Master bill of lading number |
+| <a id="field-origin" href="#field-origin"><code>origin</code></a> | POL | shipment | Text | Port of lading name |
+| <a id="field-origin_locode" href="#field-origin_locode"><code>origin_locode</code></a> | POL Locode | shipment | Text | Port of lading UN/LOCODE |
+| <a id="field-original_eta" href="#field-original_eta"><code>original_eta</code></a> | — | shipment | Excel date | Original ETA at port of discharge |
+| <a id="field-pickup_appointment" href="#field-pickup_appointment"><code>pickup_appointment</code></a> | POD Pickup Appointment | container | Excel date | Pickup appointment time |
+| <a id="field-pickup_chassis" href="#field-pickup_chassis"><code>pickup_chassis</code></a> | POD Pickup Chassis | container | Text | Chassis used for POD pickup |
+| <a id="field-pickup_lfd" href="#field-pickup_lfd"><code>pickup_lfd</code></a> | — | container | Excel date | Last free day for pickup |
+| <a id="field-pod_terminal_firms_code" href="#field-pod_terminal_firms_code"><code>pod_terminal_firms_code</code></a> | POD Terminal FIRMS Code | container | Text | POD terminal FIRMS code |
+| <a id="field-pol_vessel_departed_at" href="#field-pol_vessel_departed_at"><code>pol_vessel_departed_at</code></a> | POL Vessel Departed | container | Excel date | Vessel departed origin |
+| <a id="field-pol_vessel_loaded_at" href="#field-pol_vessel_loaded_at"><code>pol_vessel_loaded_at</code></a> | POL Vessel Loaded | container | Excel date | Loaded onto vessel at origin |
+| <a id="field-rail_ata" href="#field-rail_ata"><code>rail_ata</code></a> | IND ATA | container | Excel date | Rail arrival at inland destination |
+| <a id="field-rail_carrier" href="#field-rail_carrier"><code>rail_carrier</code></a> | Rail Carrier | container | Text | Rail carrier SCAC (POD) |
+| <a id="field-rail_departed_at" href="#field-rail_departed_at"><code>rail_departed_at</code></a> | POD Rail Departed | container | Excel date | Rail departed POD |
+| <a id="field-rail_eta" href="#field-rail_eta"><code>rail_eta</code></a> | IND ETA | container | Excel date | Rail ETA at inland destination |
+| <a id="field-rail_lfd" href="#field-rail_lfd"><code>rail_lfd</code></a> | — | container | Excel date | Last free day at inland facility |
+| <a id="field-rail_loaded_at" href="#field-rail_loaded_at"><code>rail_loaded_at</code></a> | POD Rail Loaded | container | Excel date | Loaded on rail at POD (rail data) |
+| <a id="field-rail_unloaded_at" href="#field-rail_unloaded_at"><code>rail_unloaded_at</code></a> | IND Unloaded | container | Excel date | Unloaded at inland rail facility |
+| <a id="field-ref_numbers" href="#field-ref_numbers"><code>ref_numbers</code></a> | Ref numbers | shipment | Text | Reference numbers (comma separated) |
+| <a id="field-seal_number" href="#field-seal_number"><code>seal_number</code></a> | — | container | Text | Container seal number |
+| <a id="field-shipment_id" href="#field-shipment_id"><code>shipment_id</code></a> | — | shipment | Text | Terminal49 shipment ID |
+| <a id="field-status" href="#field-status"><code>status</code></a> | Current Status | container | Text | Current container status |
+| <a id="field-tags" href="#field-tags"><code>tags</code></a> | Shipment tags | shipment | Text | Shipment tags (comma separated) |
+| <a id="field-terminal" href="#field-terminal"><code>terminal</code></a> | POD Terminal | container | Text | POD terminal name |
+| <a id="field-vessel" href="#field-vessel"><code>vessel</code></a> | — | shipment | Text | Vessel name (POD leg) |
+| <a id="field-vessel_voyage" href="#field-vessel_voyage"><code>vessel_voyage</code></a> | POD Vessel Voyage | shipment | Text | POD vessel and voyage number |
+| <a id="field-voyage" href="#field-voyage"><code>voyage</code></a> | — | shipment | Text | Voyage number (POD leg) |

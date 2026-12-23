@@ -8,6 +8,7 @@
 
 import { Terminal49Client } from '@terminal49/sdk';
 import { z } from 'zod';
+import { holdFields, indexHoldReports } from '../lib/hold-observations.js';
 import { logMcpEvent } from '../logging.js';
 import {
   type CustomFieldsResult,
@@ -117,6 +118,7 @@ export const shipmentDetailsSchema = z.object({
           pod_arrived_at: apiString,
           pod_discharged_at: apiString,
           pickup_lfd: apiString,
+          ...holdFields,
         }),
       ),
     })
@@ -162,7 +164,10 @@ export async function executeGetShipmentDetails(
     const includeContainers = args.include_containers !== false;
     const includeCustomFields = args.include_custom_fields === true;
     const [result, customFields, partyRoles] = await Promise.all([
-      client.shipments.get(args.id, includeContainers, { format: 'raw' }),
+      client.shipments.get(args.id, includeContainers, {
+        format: 'raw',
+        includeHolds: includeContainers,
+      }),
       includeCustomFields
         ? loadCustomFields(() =>
             client.shipments.customFields(args.id, { format: 'mapped' }),
@@ -208,7 +213,7 @@ export async function executeGetShipmentDetails(
   }
 }
 
-function formatShipmentResponse(
+export function formatShipmentResponse(
   apiResponse: any,
   includeContainers: boolean,
   customFields: CustomFieldsResult | null,
@@ -373,6 +378,7 @@ function extractContainers(
     return { count: 0, containers: [] };
   }
 
+  const holdReports = indexHoldReports(included);
   const containers = containerRefs
     .map((ref: any) => {
       const container = included.find(
@@ -390,6 +396,7 @@ function extractContainers(
         pod_arrived_at: attrs.pod_arrived_at,
         pod_discharged_at: attrs.pod_discharged_at,
         pickup_lfd: attrs.pickup_lfd,
+        ...holdReports(container.relationships),
       };
     })
     .filter((c: any) => c !== null);

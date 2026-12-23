@@ -4,15 +4,27 @@ import {
   NotFoundError,
   type Terminal49Client,
 } from '@terminal49/sdk';
-import { describe, expect, it, vi } from 'vite-plus/test';
-import { executeGetContainer } from './get-container.js';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { executeCancelTrackingRequest } from './cancel-tracking-request.js';
+import { auditEvents, tokenOf, writeContext } from '../test/write-context.js';
+import { containerStatusSchema, executeGetContainer } from './get-container.js';
 import { executeGetContainerRoute } from './get-container-route.js';
-import { executeGetContainerTransportEvents } from './get-container-transport-events.js';
-import { executeGetShipmentDetails } from './get-shipment-details.js';
+import {
+  executeGetShipmentDetails,
+  shipmentDetailsSchema,
+} from './get-shipment-details.js';
+import {
+  executeListAccountUsers,
+  MAX_USERS,
+  USERS_AUTH_NOTE,
+} from './list-account-users.js';
 import { executeListContainers } from './list-containers.js';
 import { executeListShipments } from './list-shipments.js';
 import { executeListTrackingRequests } from './list-tracking-requests.js';
+import { executeResumeShipmentTracking } from './resume-shipment-tracking.js';
+import { createFeedbackHandler, executeSendFeedback } from './send-feedback.js';
 import { executeSearchContainer } from './search-container.js';
+import { executeStopShipmentTracking } from './stop-shipment-tracking.js';
 import { executeTrackContainer } from './track-container.js';
 import { buildListContract } from '../server.js';
 import { EXPECTED_ROUTE_SUMMARY, routeFixture } from '../test/route-fixture.js';
@@ -174,7 +186,7 @@ describe('MCP tool contracts', () => {
     });
   });
 
-  it('search_container prioritizes full_out over discharged/arrived status', async () => {
+  it('search_container shows the dashboard label of a container current_status', async () => {
     const client = asClient({
       search: vi.fn().mockResolvedValue({
         data: [
@@ -184,6 +196,7 @@ describe('MCP tool contracts', () => {
             attributes: {
               number: 'TIIU1234567',
               shipping_line_name: 'MSCU',
+              current_status: 'grounded',
               pod_full_out_at: '2026-02-17T01:00:00Z',
               pod_discharged_at: '2026-02-16T01:00:00Z',
               pod_arrived_at: '2026-02-15T01:00:00Z',
@@ -200,7 +213,7 @@ describe('MCP tool contracts', () => {
 
     expect(result.containers[0]).toMatchObject({
       id: 'container-legacy-1',
-      status: 'full_out',
+      status: 'At Terminal',
     });
   });
 
@@ -225,6 +238,7 @@ describe('MCP tool contracts', () => {
     const result = await executeTrackContainer(
       { number: 'CAIU2885402', scac: 'MAEU' },
       client,
+      writeContext(client),
     );
 
     expect(createFromInfer).toHaveBeenCalledWith('CAIU2885402', {
@@ -236,8 +250,8 @@ describe('MCP tool contracts', () => {
     // (raw-sourced) summary only — no _mapped bloat.
     expect(getContainer).toHaveBeenCalledWith(
       'container-1',
-      ['shipment', 'pod_terminal'],
-      { format: 'raw' },
+      ['shipment', 'pod_terminal', 'transport_events'],
+      { format: 'raw', includeHolds: true },
     );
     expect(result.tracking_request_created).toBe(true);
     expect(result.infer_result).toEqual({ inferred_type: 'container' });
@@ -272,13 +286,14 @@ describe('MCP tool contracts', () => {
     const result = await executeTrackContainer(
       { number: 'SELU4039824' },
       client,
+      writeContext(client),
     );
 
     expect(createFromInfer).not.toHaveBeenCalled();
     expect(getContainer).toHaveBeenCalledWith(
       'container-42',
-      ['shipment', 'pod_terminal'],
-      { format: 'raw' },
+      ['shipment', 'pod_terminal', 'transport_events'],
+      { format: 'raw', includeHolds: true },
     );
     expect(result.tracking_request_created).toBe(false);
     expect(result.container_number).toBe('CAIU1234567');
@@ -311,6 +326,7 @@ describe('MCP tool contracts', () => {
     const result = await executeTrackContainer(
       { number: 'MSCU1234566', numberType: 'container', scac: 'MSCU' },
       client,
+      writeContext(client),
     );
 
     expect(createFromInfer).toHaveBeenCalledTimes(1);
@@ -322,6 +338,193 @@ describe('MCP tool contracts', () => {
     });
     expect(result.tracking_request_created).toBe(true);
     expect(result.id).toBe('container-77');
+  });
+
+  it('returns pre-arrival freight reports per bill in both lookups without changing active holds', async () => {
+    const raw = buildContainerRaw('container-1');
+    const active = [
+      { name: 'ctf', status: 'hold', description: 'Clean Truck Fee' },
+    ];
+    const carrier = {
+      source: 'shipping_line',
+      state: 'cleared',
+      recorded_at: '2025-01-02T08:00:00Z',
+    };
+    const freight = {
+      id: 'freight-1',
+      type: 'bill_of_lading_hold',
+      attributes: {
+        hold_type: 'freight',
+        state: 'cleared',
+        sources: [{ ...carrier, observed_at: '2025-01-02T03:00:00Z' }],
+      },
+      relationships: {
+        bill_of_lading: { data: { type: 'bill_of_lading', id: 'bill-1' } },
+      },
+    };
+    const pending = {
+      ...freight,
+      id: 'freight-2',
+      attributes: {
+        hold_type: 'freight',
+        state: 'pending',
+        sources: [{ ...carrier, state: 'pending' }],
+      },
+      relationships: {
+        bill_of_lading: { data: { type: 'bill_of_lading', id: 'bill-2' } },
+      },
+    };
+    const container = {
+      ...raw.data,
+      attributes: {
+        ...raw.data.attributes,
+        pod_arrived_at: null,
+        pod_discharged_at: null,
+        available_for_pickup: false,
+        current_status: 'on_ship',
+        holds_at_pod_terminal: active,
+      },
+      relationships: {
+        ...raw.data.relationships,
+        general_holds: {
+          data: [freight, pending].map(({ type, id }) => ({ type, id })),
+        },
+      },
+    };
+    const shipment = buildShipmentRaw();
+    const second = { id: 'container-2', type: 'container' };
+    shipment.data.relationships.containers.data.push(second);
+    const client = asClient({
+      containers: {
+        get: vi.fn().mockResolvedValue({
+          data: container,
+          included: [...raw.included, freight, pending],
+        }),
+      },
+      shipments: {
+        get: vi.fn().mockResolvedValue({
+          data: shipment.data,
+          included: [container, second, pending, freight],
+        }),
+      },
+    });
+
+    const result = await executeGetContainer({ id: container.id }, client);
+    containerStatusSchema.parse(result);
+    expect(result.carrier_freight_releases).toEqual([
+      { ...carrier, bill_of_lading_id: 'bill-1' },
+      { ...carrier, bill_of_lading_id: 'bill-2', state: 'pending' },
+    ]);
+    expect(result.demurrage.holds_at_pod_terminal).toEqual(active);
+    expect(result.location.available_for_pickup).toBe(false);
+    const details = await executeGetShipmentDetails(
+      { id: shipment.data.id },
+      client,
+    );
+    shipmentDetailsSchema.parse(details);
+    expect(details.containers?.containers[0].carrier_freight_releases).toEqual(
+      result.carrier_freight_releases,
+    );
+    expect(details.containers?.containers[1].carrier_freight_releases).toEqual(
+      [],
+    );
+  });
+
+  it.each([null, '2025-01-03T07:00:00Z'])(
+    'keeps facility observed_at (%s) separate from unconfirmed freight',
+    async (observedAt) => {
+      const raw = buildContainerRaw();
+      const terminal = {
+        source: 'terminal',
+        state: 'cleared',
+        observed_at: observedAt,
+        recorded_at: '2025-01-03T08:00:00Z',
+        detail: 'Facility check complete',
+        reported_names: ['facility check'],
+      };
+      const facility = {
+        type: 'container_hold',
+        id: 'hold-1',
+        attributes: {
+          hold_type: 'other',
+          state: 'cleared',
+          sources: [{ ...terminal, raw_holds: ['unlisted'] }],
+        },
+        relationships: {
+          terminal: { data: { type: 'terminal', id: 'terminal-1' } },
+        },
+      };
+      const freight = {
+        type: 'bill_of_lading_hold',
+        id: 'hold-1',
+        attributes: {
+          hold_type: 'freight',
+          state: 'cleared',
+          sources: [terminal],
+        },
+        relationships: {
+          bill_of_lading: { data: { type: 'bill_of_lading', id: 'bill-1' } },
+        },
+      };
+      const line = {
+        ...freight,
+        id: 'hold-2',
+        attributes: {
+          hold_type: 'line',
+          state: 'cleared',
+          sources: [{ ...terminal, source: 'shipping_line' }],
+        },
+      };
+      const data = {
+        ...raw.data,
+        relationships: {
+          ...raw.data.relationships,
+          general_holds: {
+            data: [freight, line].map(({ type, id }) => ({ type, id })),
+          },
+          container_holds: { data: [{ type: facility.type, id: facility.id }] },
+        },
+      };
+      const client = asClient({
+        containers: {
+          get: vi
+            .fn()
+            .mockResolvedValue({ data, included: [facility, line, freight] }),
+        },
+      });
+      const result = await executeGetContainer({ id: data.id }, client);
+      expect(result.carrier_freight_releases).toEqual([
+        {
+          bill_of_lading_id: 'bill-1',
+          state: 'unknown',
+          source: null,
+          recorded_at: null,
+        },
+      ]);
+      expect(result.facility_holds).toEqual([
+        {
+          terminal_id: 'terminal-1',
+          hold_type: 'other',
+          state: 'cleared',
+          disposition: null,
+          sources: [terminal],
+        },
+      ]);
+      expect(result.demurrage.holds_at_pod_terminal).toEqual([]);
+    },
+  );
+
+  it('omits shipment hold data when containers are disabled', async () => {
+    const get = vi.fn().mockResolvedValue(buildShipmentRaw());
+    const result = await executeGetShipmentDetails(
+      { id: 'shipment-1', include_containers: false },
+      asClient({ shipments: { get } }),
+    );
+    expect(get).toHaveBeenCalledWith('shipment-1', false, {
+      format: 'raw',
+      includeHolds: false,
+    });
+    expect(result.containers).toBeUndefined();
   });
 
   it('get_container returns stable shape with metadata and events summary', async () => {
@@ -347,6 +550,8 @@ describe('MCP tool contracts', () => {
       container_number: 'CAIU1234567',
       shipment: { id: 'shipment-1', line: 'MAEU' },
       pod_terminal: { id: 'terminal-1' },
+      carrier_freight_releases: [],
+      facility_holds: [],
     });
     expect(result.events).toMatchObject({ count: 1, rail_events_count: 1 });
     expect(result._metadata.includes_loaded).toEqual([
@@ -375,13 +580,13 @@ describe('MCP tool contracts', () => {
       client,
     );
 
-    // Headline status is the API value verbatim, not a re-derived label.
-    expect(result.status).toBe('grounded');
+    // The dashboard label of the API status, never the code.
+    expect(result.status).toBe('At Terminal');
     expect(result.status_source).toBe('current_status');
     expect(result._metadata.status_is_authoritative).toBe(true);
   });
 
-  it('get_container derives a discharged lifecycle only as steering metadata when API status is absent', async () => {
+  it('get_container derives a dashboard label when the API status is absent', async () => {
     const rawContainer = buildContainerRaw('container-discharged');
     delete (rawContainer.data.attributes as any).current_status;
     rawContainer.data.attributes.available_for_pickup = false;
@@ -406,9 +611,10 @@ describe('MCP tool contracts', () => {
       client,
     );
 
-    expect(result.status).toBe('discharged');
+    expect(result.status).toBe('Not available');
     expect(result.status_source).toBe('derived');
-    expect(result._metadata.derived_lifecycle).toBe('discharged');
+    expect(result._metadata.status_is_authoritative).toBe(false);
+    expect(result._metadata).not.toHaveProperty('derived_lifecycle');
   });
 
   it('get_container augments the default includes instead of replacing them', async () => {
@@ -427,7 +633,7 @@ describe('MCP tool contracts', () => {
     expect(get).toHaveBeenCalledWith(
       'container-augment',
       ['shipment', 'pod_terminal', 'transport_events'],
-      { format: 'raw' },
+      { format: 'raw', includeHolds: true },
     );
     expect(result._metadata.includes_loaded).toEqual([
       'shipment',
@@ -436,10 +642,12 @@ describe('MCP tool contracts', () => {
     ]);
   });
 
-  it('get_container returns real fees + currency and never fabricates a daily rate', async () => {
+  it('get_container preserves fee rows without adding the total twice', async () => {
     const rawContainer = buildContainerRaw('container-fees');
     (rawContainer.data.attributes as any).fees_at_pod_terminal = [
-      { type: 'demurrage', amount: 240, currency_code: 'USD' },
+      { type: 'demurrage', amount: 200, currency_code: 'USD' },
+      { type: 'exam', amount: 40, currency_code: 'USD' },
+      { type: 'total', amount: 240, currency_code: 'USD' },
     ];
 
     const client = asClient({
@@ -454,7 +662,9 @@ describe('MCP tool contracts', () => {
     const result = await executeGetContainer({ id: 'container-fees' }, client);
 
     expect(result.demurrage.fees_at_pod_terminal).toEqual([
-      { type: 'demurrage', amount: 240, currency_code: 'USD' },
+      { type: 'demurrage', amount: 200, currency_code: 'USD' },
+      { type: 'exam', amount: 40, currency_code: 'USD' },
+      { type: 'total', amount: 240, currency_code: 'USD' },
     ]);
     expect(result.demurrage.fees_total_amount).toBe(240);
     expect(result.demurrage.fees_currency_code).toBe('USD');
@@ -616,6 +826,7 @@ describe('MCP tool contracts', () => {
     // Curated summary only: no _mapped bloat, so we request raw (not both).
     expect(shipmentsGet).toHaveBeenCalledWith('shipment-1', true, {
       format: 'raw',
+      includeHolds: true,
     });
     expect(result).toMatchObject({
       id: 'shipment-1',
@@ -626,63 +837,7 @@ describe('MCP tool contracts', () => {
     expect(result).not.toHaveProperty('_mapped');
   });
 
-  describe.each(['primary', 'fallback'] as const)(
-    'event values via %s',
-    (path) => {
-      it.each([
-        ['deadline', '2099-01-20T04:00:00Z'],
-        ['null', null],
-        ['absent', undefined],
-        ['zero', 0],
-        ['false', false],
-        ['empty string', ''],
-        ['structured', { amount: 25, currency: 'USD' }],
-        ['array', ['reported', 0]],
-      ])(
-        'preserves %s without interpreting it as the event timestamp',
-        async (_label, value) => {
-          const event = {
-            id: 'event-deadline',
-            type: 'transport_event',
-            attributes: {
-              event: 'container.detention_lfd_line.changed',
-              timestamp: '2099-01-02T00:00:00Z',
-              ...(value === undefined ? {} : { value }),
-              data_source: 'shipping_line',
-              invalidated_at: '2099-01-03T00:00:00Z',
-            },
-          };
-          const events =
-            path === 'primary'
-              ? vi.fn().mockResolvedValue({ raw: { data: [event] } })
-              : vi.fn().mockRejectedValue(new NotFoundError('Not Found'));
-          const get = vi.fn().mockResolvedValue({
-            data: { id: 'container-1', type: 'container' },
-            included: [event],
-          });
-          const result = await executeGetContainerTransportEvents(
-            { id: 'container-1' },
-            asClient({ containers: { events, get } }),
-          );
-          expect(result.timeline[0]).toMatchObject({
-            event: 'container.detention_lfd_line.changed',
-            timestamp: '2099-01-02T00:00:00.000Z',
-            value: value ?? null,
-            data_source: 'shipping_line',
-            invalidated_at: '2099-01-03T00:00:00Z',
-          });
-          expect(result._metadata.source).toBe(
-            path === 'primary'
-              ? 'transport_events_subresource'
-              : 'container_include_fallback',
-          );
-          if (path === 'primary') expect(get).not.toHaveBeenCalled();
-        },
-      );
-    },
-  );
-
-  it('preserves latest-event deadline metadata in the compact container snapshot without replacing pickup LFD', async () => {
+  it('keeps reported deadline values in the container timeline without replacing pickup LFD', async () => {
     const raw = buildContainerRaw();
     const event = {
       id: 'deadline',
@@ -702,211 +857,68 @@ describe('MCP tool contracts', () => {
       { id: 'container-1', include: ['transport_events'] },
       asClient({ containers: { get } }),
     );
-    expect(result.events?.latest_event).toMatchObject(event.attributes);
-    expect(result.events?.latest_event?.value).toBe(event.attributes.value);
-    expect(result.events?.latest_event?.data_source).toBe('shipping_line');
-    expect(result.events?.latest_event?.invalidated_at).toBeNull();
+    const deadline = result.events?.timeline?.find(
+      (item) => item.event === event.attributes.event,
+    );
+    expect(deadline).toMatchObject({
+      value: event.attributes.value,
+      data_source: 'shipping_line',
+      invalidated_at: null,
+    });
     expect(result.demurrage.pickup_lfd).toBe('2099-01-10');
   });
 
-  it('get_container_transport_events returns timeline and milestone summary', async () => {
-    const events = vi.fn().mockResolvedValue({
-      raw: {
-        data: [
-          {
-            id: 'evt-2',
-            type: 'transport_event',
-            attributes: {
-              event: 'container.transport.vessel_departed',
-              timestamp: '2025-01-02T00:00:00Z',
-            },
-            relationships: {
-              location: { data: { id: 'loc-1', type: 'port' } },
-            },
-          },
-          {
-            id: 'evt-1',
-            type: 'transport_event',
-            attributes: {
-              event: 'container.transport.vessel_loaded',
-              timestamp: '2025-01-01T00:00:00Z',
-            },
-            relationships: {
-              location: { data: { id: 'loc-1', type: 'port' } },
-            },
-          },
-        ],
-        included: [
-          {
-            id: 'loc-1',
-            type: 'port',
-            attributes: { name: 'Shanghai', locode: 'CNSHA' },
-          },
-        ],
-      },
-      mapped: [{ id: 'evt-1' }, { id: 'evt-2' }],
-    });
-
-    const client = asClient({
-      containers: {
-        events,
+  it('returns every arrival estimate so a later estimate on another voyage cannot hide the current one', async () => {
+    const raw = buildContainerRaw();
+    const estimate = (
+      id: string,
+      timestamp: string,
+      voyage: string,
+      created_at: string,
+    ) => ({
+      id,
+      type: 'transport_event',
+      attributes: {
+        event: 'container.transport.estimated.vessel_arrived',
+        timestamp,
+        voyage_number: voyage,
+        created_at,
+        data_source: 'shipping_line',
+        invalidated_at: null,
       },
     });
-
-    const result = await executeGetContainerTransportEvents(
-      { id: 'container-1' },
-      client,
-    );
-
-    expect(events).toHaveBeenCalledWith('container-1', { format: 'raw' });
-    expect(result.total_events).toBe(2);
-    expect(result.timeline[0]).toMatchObject({
-      event: 'container.transport.vessel_loaded',
-      value: null,
-      data_source: null,
-      invalidated_at: null,
-    });
-    expect(result.milestones).toMatchObject({
-      vessel_loaded_at: '2025-01-01T00:00:00.000Z',
-      vessel_departed_at: '2025-01-02T00:00:00.000Z',
-    });
-    // A 200 from the sub-resource means the container exists; surface
-    // container_found consistently with the fallback path.
-    expect(result._metadata.source).toBe('transport_events_subresource');
-    expect(result._metadata.container_found).toBe(true);
-    // No duplicate mapped payload should be surfaced.
-    expect(result).not.toHaveProperty('summary');
-    expect(result).not.toHaveProperty('mapped');
-  });
-
-  it('get_container_transport_events falls back to the container include path when the dedicated sub-resource 404s', async () => {
-    const events = vi.fn().mockRejectedValue(new NotFoundError('Not Found'));
     const get = vi.fn().mockResolvedValue({
-      data: {
-        id: 'container-1',
-        type: 'container',
-        attributes: { number: 'CAIU1234567' },
-        relationships: {
-          transport_events: {
-            data: [
-              { id: 'evt-1', type: 'transport_event' },
-              { id: 'evt-2', type: 'transport_event' },
-            ],
-          },
-        },
-      },
+      ...raw,
       included: [
-        {
-          id: 'evt-1',
-          type: 'transport_event',
-          attributes: {
-            event: 'container.transport.vessel_loaded',
-            timestamp: '2025-01-01T00:00:00Z',
-            // Canonical transport_event payloads carry location_locode (and a
-            // location relationship that is NOT side-loaded on the include
-            // path), not a location_name attribute.
-            location_locode: 'CNSHA',
-          },
-        },
-        {
-          id: 'evt-2',
-          type: 'transport_event',
-          attributes: {
-            event: 'container.transport.vessel_departed',
-            timestamp: '2025-01-02T00:00:00Z',
-            location_locode: 'CNSHA',
-          },
-        },
+        ...raw.included,
+        estimate(
+          'next-voyage',
+          '2099-12-06T16:00:00Z',
+          'NEXT02N',
+          '2099-09-25T00:00:00Z',
+        ),
+        estimate(
+          'current-voyage',
+          '2099-11-24T19:00:00Z',
+          'CURRENT01W',
+          '2099-10-30T00:00:00Z',
+        ),
       ],
     });
 
-    const client = asClient({ containers: { events, get } });
-
-    const result = await executeGetContainerTransportEvents(
+    const result = await executeGetContainer(
       { id: 'container-1' },
-      client,
+      asClient({ containers: { get } }),
     );
 
-    expect(events).toHaveBeenCalledWith('container-1', { format: 'raw' });
-    expect(get).toHaveBeenCalledWith('container-1', ['transport_events'], {
-      format: 'raw',
-    });
-    // Fallback returns the real events, never a false-empty timeline.
-    expect(result.total_events).toBe(2);
-    expect(result.timeline[0]).toMatchObject({
-      event: 'container.transport.vessel_loaded',
-      value: null,
-      data_source: null,
-      invalidated_at: null,
-    });
-    // The movement location must survive the fallback even though the related
-    // port resource is not side-loaded — resolve it from location_locode.
-    expect(result.timeline[0].location).toMatchObject({ code: 'CNSHA' });
-    expect(result.milestones).toMatchObject({
-      vessel_loaded_at: '2025-01-01T00:00:00.000Z',
-      vessel_departed_at: '2025-01-02T00:00:00.000Z',
-    });
-    expect(result._metadata.source).toBe('container_include_fallback');
-    // It must NOT masquerade a success-shaped empty timeline carrying an error.
-    expect(result._metadata).not.toHaveProperty('error');
-  });
-
-  it('get_container_transport_events surfaces a real error for a genuinely missing container', async () => {
-    const events = vi.fn().mockRejectedValue(new NotFoundError('Not Found'));
-    const get = vi.fn().mockRejectedValue(new NotFoundError('Not Found'));
-
-    const client = asClient({ containers: { events, get } });
-
-    await expect(
-      executeGetContainerTransportEvents({ id: 'missing-container' }, client),
-    ).rejects.toBeInstanceOf(NotFoundError);
-
-    expect(events).toHaveBeenCalledWith('missing-container', { format: 'raw' });
-    expect(get).toHaveBeenCalledWith(
-      'missing-container',
-      ['transport_events'],
-      {
-        format: 'raw',
-      },
-    );
-  });
-
-  it('get_container_transport_events returns an empty-but-valid timeline for a container with no events', async () => {
-    const events = vi.fn().mockRejectedValue(new NotFoundError('Not Found'));
-    const get = vi.fn().mockResolvedValue({
-      data: {
-        id: 'container-1',
-        type: 'container',
-        attributes: { number: 'CAIU1234567' },
-        relationships: { transport_events: { data: [] } },
-      },
-      included: [],
-    });
-
-    const client = asClient({ containers: { events, get } });
-
-    const result = await executeGetContainerTransportEvents(
-      { id: 'container-1' },
-      client,
-    );
-
-    expect(result.total_events).toBe(0);
-    expect(result.timeline).toEqual([]);
-    // Empty-but-valid is distinct from a bad container id: no error metadata.
-    expect(result._metadata).not.toHaveProperty('error');
-    expect(result._metadata.container_found).toBe(true);
-  });
-
-  it('get_container_transport_events does not fall back for non-NotFound failures', async () => {
-    const events = vi.fn().mockRejectedValue(new Error('boom'));
-    const get = vi.fn();
-
-    const client = asClient({ containers: { events, get } });
-
-    await expect(
-      executeGetContainerTransportEvents({ id: 'container-1' }, client),
-    ).rejects.toThrow('boom');
-    expect(get).not.toHaveBeenCalled();
+    expect(
+      result.events?.timeline
+        ?.filter((item) => item.event?.includes('estimated.vessel_arrived'))
+        .map((item) => [item.timestamp, item.voyage_number, item.reported_at]),
+    ).toEqual([
+      ['2099-11-24T19:00:00.000Z', 'CURRENT01W', '2099-10-30T00:00:00.000Z'],
+      ['2099-12-06T16:00:00.000Z', 'NEXT02N', '2099-09-25T00:00:00.000Z'],
+    ]);
   });
 
   it('search_container handles partially missing fields safely', async () => {
@@ -942,9 +954,9 @@ describe('MCP tool contracts', () => {
     expect(result.containers[0]).toMatchObject({
       id: 'sr-3',
       container_number: 'Unknown',
-      status: 'unknown',
       shipping_line: 'Unknown',
     });
+    expect(result.containers[0].status).toBeUndefined();
     expect(result.shipments[0]).toMatchObject({
       id: 'sr-4',
       ref_numbers: [],
@@ -970,6 +982,7 @@ describe('MCP tool contracts', () => {
     const result = await executeTrackContainer(
       { number: 'TEMU8347291', scac: 'TEMU' },
       client,
+      writeContext(client),
     );
 
     expect(createFromInfer).toHaveBeenCalledWith('TEMU8347291', {
@@ -987,6 +1000,44 @@ describe('MCP tool contracts', () => {
     expect(result._metadata).toBeUndefined();
   });
 
+  it('track_container audits the tracking request it creates', async () => {
+    const REQUEST_ID = '3d2c1b0a-9f8e-4d7c-8b6a-5f4e3d2c1b0a';
+    const lines: string[] = [];
+    const spy = vi
+      .spyOn(console, 'error')
+      .mockImplementation((line: string) => {
+        lines.push(line);
+      });
+    const client = asClient({
+      createTrackingRequestFromInfer: vi.fn().mockResolvedValue({
+        infer: { inferred_type: 'container' },
+        trackingRequest: { data: { type: 'tracking_request', id: REQUEST_ID } },
+      }),
+      containers: { get: vi.fn() },
+    });
+
+    try {
+      await executeTrackContainer(
+        { number: 'TEMU8347291', scac: 'TEMU' },
+        client,
+        writeContext(client),
+      );
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(auditEvents(lines)).toEqual([
+      expect.objectContaining({
+        tool: 'track_container',
+        tier: 'A',
+        phase: 'execute',
+        outcome: 'created',
+        entity_type: 'tracking_request',
+        entity_id: REQUEST_ID,
+      }),
+    ]);
+  });
+
   it('track_container distinguishes an uncreated request from a hard upstream failure', async () => {
     const client = asClient({
       search: vi.fn().mockResolvedValue({ data: [] }),
@@ -998,6 +1049,7 @@ describe('MCP tool contracts', () => {
     const result = await executeTrackContainer(
       { number: 'CAIU2885402', scac: 'MAEU' },
       client,
+      writeContext(client),
     );
 
     expect(result).toMatchObject({
@@ -1015,7 +1067,11 @@ describe('MCP tool contracts', () => {
     });
 
     await expect(
-      executeTrackContainer({ number: 'CAIU1234567', scac: 'MAEU' }, client),
+      executeTrackContainer(
+        { number: 'CAIU1234567', scac: 'MAEU' },
+        client,
+        writeContext(client),
+      ),
     ).rejects.toThrow('fails the ISO 6346 check digit');
     expect(createFromInfer).not.toHaveBeenCalled();
   });
@@ -1114,7 +1170,7 @@ describe('MCP tool contracts', () => {
 
     expect(result).toMatchObject({
       error: 'NoRouteData',
-      alternative: expect.stringContaining('get_container_transport_events'),
+      alternative: expect.stringContaining('events.timeline'),
     });
   });
 
@@ -1286,7 +1342,7 @@ describe('MCP tool contracts', () => {
     expect(result).toMatchObject({
       error: 'FeatureNotEnabled',
       message: expect.stringContaining('sales@terminal49.com'),
-      alternative: expect.stringContaining('get_container_transport_events'),
+      alternative: expect.stringContaining('events.timeline'),
     });
   });
 
@@ -1702,7 +1758,7 @@ describe('MCP tool contracts', () => {
     expect(result.total_lines).toBe(1);
   });
 
-  it('search_container derives a real status instead of returning "unknown" blindly', async () => {
+  it('search_container never invents a status from milestones', async () => {
     const client = asClient({
       search: vi.fn().mockResolvedValue({
         data: [
@@ -1727,8 +1783,7 @@ describe('MCP tool contracts', () => {
       client,
     );
 
-    expect(result.containers[0].status).not.toBe('unknown');
-    expect(result.containers[0].status).toBe('available_for_pickup');
+    expect(result.containers[0].status).toBeUndefined();
   });
 
   it('search_container disambiguates duplicate container numbers', async () => {
@@ -1770,5 +1825,317 @@ describe('MCP tool contracts', () => {
     expect(result.containers.every((c) => c.duplicate_number === true)).toBe(
       true,
     );
+  });
+});
+
+describe('list_account_users', () => {
+  function user(
+    id: string,
+    attributes: Record<string, unknown>,
+  ): Record<string, unknown> {
+    return {
+      id,
+      type: 'user',
+      attributes: {
+        role: 'member',
+        disabled: false,
+        notification_settings: { daily_delivery_digest: true },
+        phone_number: '+1 555 0100',
+        ...attributes,
+      },
+    };
+  }
+
+  function clientListing(data: unknown[]) {
+    const list = vi.fn().mockResolvedValue({ data });
+    return { client: asClient({ listUsers: list }), list };
+  }
+
+  const roster = [
+    user('u-3', { name: 'Zoe Old', email: 'zoe@acme.example', disabled: true }),
+    user('u-1', {
+      name: 'Jordan Lee',
+      email: 'jordan@acme.example',
+      role: 'account_manager',
+      job_title: 'Logistics Manager',
+    }),
+    user('u-2', { name: null, email: 'ops@acme.example' }),
+  ];
+
+  it('lists active users first, then by name, with only name, email, role and status', async () => {
+    const { client, list } = clientListing(roster);
+
+    const result = await executeListAccountUsers({}, client);
+
+    expect(list).toHaveBeenCalledOnce();
+    expect(result).toEqual({
+      total_matched: 3,
+      truncated: false,
+      users: [
+        {
+          name: 'Jordan Lee',
+          email: 'jordan@acme.example',
+          role: 'account_manager',
+          status: 'active',
+        },
+        {
+          name: null,
+          email: 'ops@acme.example',
+          role: 'member',
+          status: 'active',
+        },
+        {
+          name: 'Zoe Old',
+          email: 'zoe@acme.example',
+          role: 'member',
+          status: 'deactivated',
+        },
+      ],
+    });
+  });
+
+  it('matches part of a name or email case-insensitively and filters by status', async () => {
+    const { client } = clientListing(roster);
+
+    const byName = await executeListAccountUsers({ query: ' JORD ' }, client);
+    const byEmail = await executeListAccountUsers({ query: 'ops@' }, client);
+    const deactivated = await executeListAccountUsers(
+      { query: 'acme', status: 'deactivated' },
+      client,
+    );
+
+    expect(byName.users?.map((row) => row.email)).toEqual([
+      'jordan@acme.example',
+    ]);
+    expect(byEmail.users?.map((row) => row.email)).toEqual([
+      'ops@acme.example',
+    ]);
+    expect(deactivated.users?.map((row) => row.email)).toEqual([
+      'zoe@acme.example',
+    ]);
+    expect(
+      (await executeListAccountUsers({ query: 'nobody' }, client)).users,
+    ).toEqual([]);
+  });
+
+  it(`caps the list at ${MAX_USERS} users and says so`, async () => {
+    const many = Array.from({ length: MAX_USERS + 5 }, (_, index) =>
+      user(`u-${index}`, {
+        name: `User ${String(index).padStart(3, '0')}`,
+        email: `u${index}@acme.example`,
+      }),
+    );
+    const { client } = clientListing(many);
+
+    const result = await executeListAccountUsers({}, client);
+
+    expect(result.total_matched).toBe(MAX_USERS + 5);
+    expect(result.users).toHaveLength(MAX_USERS);
+    expect(result.truncated).toBe(true);
+  });
+
+  it('explains instead of failing when the credential cannot list users', async () => {
+    const list = vi
+      .fn()
+      .mockRejectedValue(
+        Object.assign(new Error('Unauthorized'), { status: 401 }),
+      );
+
+    const result = await executeListAccountUsers(
+      {},
+      asClient({ listUsers: list }),
+    );
+
+    expect(result).toEqual({
+      total_matched: 0,
+      users: null,
+      truncated: false,
+      users_note: USERS_AUTH_NOTE,
+    });
+  });
+
+  it('rethrows other errors', async () => {
+    const list = vi
+      .fn()
+      .mockRejectedValue(Object.assign(new Error('boom'), { status: 500 }));
+
+    await expect(
+      executeListAccountUsers({}, asClient({ listUsers: list })),
+    ).rejects.toThrow('boom');
+  });
+});
+
+describe('MCP write tool contracts', () => {
+  const SHIPMENT_ID = '0b5e3a1c-7d2f-4e6a-8b9c-1d2e3f4a5b6c';
+  const REQUEST_ID = '6c1f0d52-8a3e-4b9f-9d21-0e5f4a7b8c90';
+
+  function rawShipment(stoppedAt: string | null) {
+    return {
+      data: {
+        id: SHIPMENT_ID,
+        type: 'shipment',
+        attributes: {
+          bill_of_lading_number: 'MAEU123456789',
+          shipping_line_scac: 'MAEU',
+          line_tracking_stopped_at: stoppedAt,
+          line_tracking_stopped_reason: stoppedAt ? 'user' : null,
+        },
+        relationships: {
+          containers: { data: [{ id: 'container-1', type: 'container' }] },
+        },
+      },
+    };
+  }
+
+  function rawTrackingRequest(status: string) {
+    return {
+      data: {
+        id: REQUEST_ID,
+        type: 'tracking_request',
+        attributes: {
+          request_number: 'MAEU123456780',
+          request_type: 'bill_of_lading',
+          scac: 'MAEU',
+          status,
+          failed_reason: null,
+        },
+        relationships: { tracked_object: { data: null } },
+      },
+    };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('stop_shipment_tracking previews, then stops with the token', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const stopTracking = vi
+      .fn()
+      .mockResolvedValue(rawShipment('2026-10-17T12:00:00Z'));
+    const client = asClient({
+      me: vi.fn().mockResolvedValue({
+        features: { stop_tracking: { status: 'available' } },
+      }),
+      shipments: {
+        get: vi.fn().mockResolvedValue(rawShipment(null)),
+        stopTracking,
+      },
+    });
+
+    const preview = await executeStopShipmentTracking(
+      { shipment_id: SHIPMENT_ID },
+      client,
+      writeContext(client),
+    );
+    expect(stopTracking).not.toHaveBeenCalled();
+    const result = await executeStopShipmentTracking(
+      {
+        shipment_id: SHIPMENT_ID,
+        confirmation_token: tokenOf(preview),
+      },
+      client,
+      writeContext(client),
+    );
+
+    expect(stopTracking).toHaveBeenCalledWith(SHIPMENT_ID, { format: 'raw' });
+    expect(result).toMatchObject({
+      status: 'stopped',
+      shipment: { id: SHIPMENT_ID, tracking: 'stopped', container_count: 1 },
+      undo: 'resume_shipment_tracking',
+    });
+  });
+
+  it('resume_shipment_tracking resumes a stopped shipment in one call', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const resumeTracking = vi.fn().mockResolvedValue(rawShipment(null));
+    const client = asClient({
+      shipments: {
+        get: vi.fn().mockResolvedValue(rawShipment('2026-10-10T08:00:00Z')),
+        resumeTracking,
+      },
+    });
+
+    const result = await executeResumeShipmentTracking(
+      { shipment_id: SHIPMENT_ID },
+      client,
+      writeContext(client),
+    );
+
+    expect(resumeTracking).toHaveBeenCalledWith(SHIPMENT_ID, {
+      format: 'raw',
+    });
+    expect(result).toMatchObject({
+      status: 'resumed',
+      shipment: { id: SHIPMENT_ID, tracking: 'active' },
+      undo: 'stop_shipment_tracking',
+    });
+  });
+
+  it('cancel_tracking_request previews, then cancels with the token', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const get = vi
+      .fn()
+      .mockResolvedValueOnce(rawTrackingRequest('pending'))
+      .mockResolvedValueOnce(rawTrackingRequest('pending'))
+      .mockResolvedValueOnce(rawTrackingRequest('cancelled'));
+    const cancel = vi.fn().mockResolvedValue({});
+    const client = asClient({ trackingRequests: { get, cancel } });
+
+    const preview = await executeCancelTrackingRequest(
+      { tracking_request_id: REQUEST_ID },
+      client,
+      writeContext(client),
+    );
+    expect(preview).toMatchObject({
+      preview: {
+        current: { id: REQUEST_ID, scac: 'MAEU', status: 'pending' },
+        proposed: { status: 'cancelled' },
+      },
+    });
+    expect(cancel).not.toHaveBeenCalled();
+    const result = await executeCancelTrackingRequest(
+      {
+        tracking_request_id: REQUEST_ID,
+        confirmation_token: tokenOf(preview),
+      },
+      client,
+      writeContext(client),
+    );
+
+    expect(cancel).toHaveBeenCalledWith(REQUEST_ID, { format: 'raw' });
+    expect(result).toMatchObject({
+      status: 'cancelled',
+      tracking_request: { id: REQUEST_ID, status: 'cancelled' },
+    });
+  });
+});
+
+describe('send_feedback', () => {
+  it('queues technical terms from a known tool and acknowledges only acceptance', () => {
+    const handle = createFeedbackHandler(new Set(['list_containers']));
+    const submit = vi.fn(() => true);
+    const result = executeSendFeedback(
+      {
+        category: 'missing_capability',
+        tool_name: 'list_containers',
+        feedback:
+          'Missing CSV export for EXAM1234567 (sample@example.invalid).',
+        suggested_improvement: 'Add bulk export for ExampleCompany.',
+        severity: 'medium',
+      },
+      handle,
+      submit,
+    );
+    expect(submit).toHaveBeenCalledWith({
+      category: 'missing_capability',
+      tool_name: 'list_containers',
+      feedback: 'missing csv export',
+      suggested_improvement: 'add bulk export',
+      severity: 'medium',
+    });
+    expect(result).toEqual({
+      content: [{ type: 'text', text: 'Feedback queued.' }],
+    });
   });
 });

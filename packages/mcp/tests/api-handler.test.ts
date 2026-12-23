@@ -41,7 +41,8 @@ vi.mock('../src/server.js', () => ({
   ),
 }));
 
-vi.mock('@modelcontextprotocol/server', () => ({
+vi.mock('@modelcontextprotocol/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@modelcontextprotocol/server')>()),
   createMcpHandler: vi.fn((factory: () => unknown, options: unknown) => {
     const handler = {
       close: vi.fn().mockResolvedValue(undefined),
@@ -51,6 +52,13 @@ vi.mock('@modelcontextprotocol/server', () => ({
     mockState.handlerOptions.push(options);
     return handler;
   }),
+}));
+
+vi.mock('@sentry/node', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@sentry/node')>()),
+  isInitialized: vi.fn(() => true),
+  captureException: vi.fn(),
+  flush: vi.fn().mockResolvedValue(true),
 }));
 
 vi.mock('@modelcontextprotocol/node', () => ({
@@ -135,6 +143,7 @@ describe('api/mcp handler lifecycle', () => {
     delete process.env.T49_MCP_TOOLSETS;
     delete process.env.T49_MCP_READ_ONLY;
     delete process.env.T49_MCP_ALLOW_SHARED_TOKEN_WRITES;
+    delete process.env.T49_MCP_CONFIRMATION_SECRET;
   });
 
   it('serves both protocol eras and closes the handler after a request', async () => {
@@ -154,6 +163,50 @@ describe('api/mcp handler lifecycle', () => {
     });
     expect(mockState.handlers[0].close).toHaveBeenCalledTimes(1);
   });
+
+  it.each([400, 404, 406])(
+    'does not report an error the transport observed on a request it answered with %i',
+    async (status) => {
+      mockState.handleRequestImpl = async (_req, res) => {
+        mockState.handlerOptions[0].onerror(
+          new Error('Rejected inbound request (cell): bad header'),
+        );
+        (res as MockResponse).status(status).end();
+      };
+
+      const Sentry = await import('@sentry/node');
+      const { default: handler } = await import('../../../api/mcp.ts');
+      const res = new MockResponse();
+
+      await handler(createRequest() as any, res as any);
+
+      expect(res.statusCode).toBe(status);
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([200, 500])(
+    'reports an error the transport observed on a request it answered with %i',
+    async (status) => {
+      mockState.handleRequestImpl = async (_req, res) => {
+        mockState.handlerOptions[0].onerror(new Error('stream write failed'));
+        (res as MockResponse).status(status).end();
+      };
+
+      const Sentry = await import('@sentry/node');
+      const { default: handler } = await import('../../../api/mcp.ts');
+      const res = new MockResponse();
+
+      await handler(createRequest() as any, res as any);
+
+      expect(Sentry.captureException).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          message: 'The Terminal49 upstream request could not be completed.',
+        }),
+        expect.anything(),
+      );
+    },
+  );
 
   it('returns 500 and still closes transport and server when handler throws', async () => {
     mockState.handleRequestImpl = async () => {
@@ -210,6 +263,27 @@ describe('api/mcp handler lifecycle', () => {
       toolsets: DEFAULT_TOOLSETS,
       readOnly: false,
     });
+  });
+
+  it('passes T49_MCP_CONFIRMATION_SECRET to the server', async () => {
+    process.env.T49_MCP_CONFIRMATION_SECRET =
+      'a-test-secret-that-is-long-enough-to-sign';
+
+    const { default: handler } = await import('../../../api/mcp.ts');
+    await handler(createRequest() as any, new MockResponse() as any);
+
+    expect(mockState.serverCreateArgs[0]?.options).toMatchObject({
+      confirmationSecret: 'a-test-secret-that-is-long-enough-to-sign',
+    });
+  });
+
+  it('passes no confirmation secret when the env sets none', async () => {
+    const { default: handler } = await import('../../../api/mcp.ts');
+    await handler(createRequest() as any, new MockResponse() as any);
+
+    expect(
+      mockState.serverCreateArgs[0]?.options?.confirmationSecret,
+    ).toBeUndefined();
   });
 
   it('does not forward account context from an ordinary API key', async () => {
@@ -588,6 +662,84 @@ describe('api/mcp handler lifecycle', () => {
     });
     expect(res.headers['WWW-Authenticate']).toBeUndefined();
     expect(mockState.servers).toHaveLength(0);
+  });
+
+  it.each([
+    [
+      'billing_access_restricted',
+      'Terminal49 access for this account is paused because of a billing issue. An account manager can resolve it at https://app.terminal49.com/settings/billing, then retry.',
+    ],
+    [
+      'account_onboarding_incomplete',
+      'This Terminal49 account has not finished setup. Sign in at https://app.terminal49.com to complete account onboarding, then retry.',
+    ],
+  ])(
+    'explains a %s resolver refusal without echoing upstream text',
+    async (code, message) => {
+      process.env.T49_MCP_AUTHKIT_ENABLED = 'true';
+      process.env.T49_CONNECTED_CLIENTS_RESOLVE_SECRET = 'resolve-secret';
+      process.env.WORKOS_MCP_RESOURCE = 'https://mcp.test';
+      process.env.WORKOS_AUTHORIZATION_SERVER_URL = 'https://auth.workos.test';
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          async () =>
+            new Response(
+              JSON.stringify({ error: 'internal upstream detail', code }),
+              { status: 403 },
+            ),
+        ),
+      );
+
+      const { default: handler } = await import('../../../api/mcp.ts');
+      const req = createRequest({
+        headers: {
+          host: 'localhost',
+          authorization: 'Bearer valid-workos-mcp-token',
+        },
+      });
+      const res = new MockResponse();
+
+      await handler(req as any, res as any);
+
+      expect(res.statusCode).toBe(403);
+      expect(res.payload).toEqual({ error: 'Forbidden', code, message });
+      expect(res.headers['WWW-Authenticate']).toBeUndefined();
+      expect(mockState.servers).toHaveLength(0);
+    },
+  );
+
+  it('keeps an unknown resolver refusal code generic', async () => {
+    process.env.T49_MCP_AUTHKIT_ENABLED = 'true';
+    process.env.T49_CONNECTED_CLIENTS_RESOLVE_SECRET = 'resolve-secret';
+    process.env.WORKOS_MCP_RESOURCE = 'https://mcp.test';
+    process.env.WORKOS_AUTHORIZATION_SERVER_URL = 'https://auth.workos.test';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ error: 'nope', code: 'toString' }), {
+            status: 403,
+          }),
+      ),
+    );
+
+    const { default: handler } = await import('../../../api/mcp.ts');
+    const req = createRequest({
+      headers: {
+        host: 'localhost',
+        authorization: 'Bearer valid-workos-mcp-token',
+      },
+    });
+    const res = new MockResponse();
+
+    await handler(req as any, res as any);
+
+    expect(res.statusCode).toBe(403);
+    expect(res.payload).toEqual({
+      error: 'Forbidden',
+      message: 'Terminal49 access is not enabled for this account.',
+    });
   });
 
   it('omits resource_metadata from the 401 challenge when WorkOS is not configured', async () => {

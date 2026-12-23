@@ -2,9 +2,9 @@
 
 ## Summary
 
-The Terminal49 MCP Server provides **30 tools** and **4 MCP resources** for container tracking, shipment management, and US import market data.
+The Terminal49 MCP Server provides **35 tools** and **4 MCP resources** for container tracking, shipment management, and US import market data. The default toolsets serve 32 of them; the three tracking lifecycle tools are opt-in.
 
-`packages/mcp/src/tools/registry.ts` lists every tool with its title, toolset, tier and annotations. The server registers tools from it, and tests derive tool counts from it. `list_documents` and `get_document` are in the `documents` toolset. `set_party_role` and `set_custom_field` are in `operations`. The trade intelligence tools are in `trade`. Every other tool below is in `core`. See [Toolsets](README.md#toolsets) for how a deployment or a request picks toolsets.
+`packages/mcp/src/tools/registry.ts` lists every tool with its title, toolset, tier and annotations. The server registers tools from it, and tests derive tool counts from it. `list_documents` and `get_document` are in the `documents` toolset. `set_party_role`, `set_custom_field`, `create_custom_field_definition` and `update_record` are in the `operations` toolset. `stop_shipment_tracking`, `resume_shipment_tracking` and `cancel_tracking_request` are in the `tracking_lifecycle` toolset, which a deployment serves only when `T49_MCP_TOOLSETS` lists it. The trade intelligence tools are in `trade`. Every other tool below is in `core`. See [Toolsets](README.md#toolsets) for how a deployment or a request picks toolsets.
 
 ### Design Philosophy
 
@@ -26,7 +26,7 @@ search_container({ query: "CAIU1234567" })
 search_container({ query: "MAEU123456789" })  // Booking
 ```
 
-**Returns**: `containers`, `shipments`, and `tracking_requests` (`id`, `request_number`, `status`, `failed_reason` when the request failed, `scac`, `shipment_id` when tracking was stopped), plus `total_results` counting all three
+**Returns**: `containers` (`shipment_id` when the search result links the container to a shipment), `shipments`, and `tracking_requests` (`id`, `request_number`, `status`, `failed_reason` when the request failed, `scac`, `shipment_id` when tracking was stopped), plus `total_results` counting all three
 
 **When to Use**: User provides a container number or booking number to look up
 
@@ -57,11 +57,6 @@ track_container({
 // Default (fast, covers 80% of cases)
 get_container({ id: "uuid" })
 
-// With transport events (for journey analysis)
-get_container({
-  id: "uuid",
-  include: ["shipment", "transport_events"]
-})
 
 // Minimal (fastest)
 get_container({
@@ -71,7 +66,7 @@ get_container({
 ```
 
 **Returns**:
-- Core container data (status, equipment, location)
+- Core container data (status, equipment, location). `status` is the dashboard label, such as `At Terminal`. `status_source` is `derived` when Terminal49 has no status and it was worked out from the milestones.
 - Demurrage info (LFD, holds, fees)
 - Rail tracking (if applicable)
 - Shipment context
@@ -84,7 +79,6 @@ get_container({
 ```json
 {
   "_metadata": {
-    "container_state": "at_terminal",
     "includes_loaded": ["shipment"],
     "can_answer": ["availability status", "demurrage/LFD", ...],
     "needs_more_data_for": ["journey timeline → include: ['transport_events']"],
@@ -135,58 +129,7 @@ get_shipment_details({
 
 ---
 
-### 5. `get_container_transport_events` ⭐ **NEW**
-**Purpose**: Get detailed event timeline for a container
-
-**Usage**:
-```typescript
-get_container_transport_events({ id: "container-uuid" })
-```
-
-**Returns**:
-- Complete chronological timeline
-- Event categorization (vessel/rail/terminal/truck)
-- Key milestones extracted
-- Location context for each event
-- `vessel_id` on each event, or `null`. Pass it to `get_vessel`.
-- Presentation guidance
-
-**Example Response**:
-```json
-{
-  "total_events": 47,
-  "event_categories": {
-    "vessel_events": 8,
-    "rail_events": 12,
-    "terminal_events": 18,
-    ...
-  },
-  "timeline": [
-    {
-      "event": "container.transport.vessel_loaded",
-      "timestamp": "2024-06-08T10:30:00Z",
-      "location": { "name": "Shanghai", "code": "CNSHA" }
-    },
-    ...
-  ],
-  "milestones": {
-    "vessel_loaded_at": "2024-06-08T10:30:00Z",
-    "vessel_departed_at": "2024-06-09T14:00:00Z",
-    "vessel_arrived_at": "2024-06-22T08:30:00Z",
-    "discharged_at": "2024-06-23T11:15:00Z"
-  }
-}
-```
-
-**When to Use**:
-- User asks "what happened?" or "show me the journey"
-- Need detailed timeline
-- Analyzing delays or milestones
-- More efficient than `get_container` with events when you only need event data
-
----
-
-### 6. `get_supported_shipping_lines` ⭐ **NEW**
+### 5. `get_supported_shipping_lines` ⭐ **NEW**
 **Purpose**: List supported carriers with SCAC codes
 
 **Usage**:
@@ -212,7 +155,7 @@ get_supported_shipping_lines({ search: "MSCU" })
 
 ---
 
-### 7. `get_container_route` ⭐ **NEW**
+### 6. `get_container_route` ⭐ **NEW**
 **Purpose**: Get the container's ports in route order and its current vessel, from `GET /containers/{id}/map_geojson`
 
 **Usage**:
@@ -232,7 +175,7 @@ It does not return track geometry, port codes, transport mode, carrier SCAC, or 
 {
   "error": "FeatureNotEnabled",
   "message": "Route data is a paid feature (Routing Data)... Contact sales@terminal49.com to enable it.",
-  "alternative": "Use get_container_transport_events to see historical movement..."
+  "alternative": "Use get_container for historical movement (events.timeline)..."
 }
 ```
 
@@ -243,7 +186,7 @@ It does not return track geometry, port codes, transport mode, carrier SCAC, or 
 
 ---
 
-### 8. `list_shipments` ✅
+### 7. `list_shipments` ✅
 **Purpose**: List shipments with optional voyage status, port, arrival, and tag filters
 
 **Usage**:
@@ -264,13 +207,13 @@ list_shipments({
 
 ---
 
-### 9. `list_containers` ✅
+### 8. `list_containers` ✅
 **Purpose**: List containers with optional filters and pagination
 
 **Usage**:
 ```typescript
 list_containers({
-  current_status: "available",
+  current_status: "Available",
   pod_code: "USLAX",
   shipping_line_scac: "MAEU",
   include: ["shipment", "pod_terminal"]
@@ -285,7 +228,7 @@ list_containers({
 
 ---
 
-### 10. `list_tracking_requests` ✅
+### 9. `list_tracking_requests` ✅
 **Purpose**: List tracking requests and monitor intake or failure modes
 
 **Usage**:
@@ -306,7 +249,7 @@ list_tracking_requests({
 
 ---
 
-### 11. `summarize_containers`
+### 10. `summarize_containers`
 **Purpose**: Count containers grouped by one dimension, for "how many" and "break down by" questions
 
 **Usage**:
@@ -328,7 +271,7 @@ Accepts the `list_containers` filters except `sort`, `include`, `view`, `page`, 
 
 ---
 
-### 12. `list_parties`
+### 11. `list_parties`
 **Purpose**: Find the companies on the account's shipments by name and return their IDs
 
 **Usage**:
@@ -346,13 +289,15 @@ list_parties({ id: "party-uuid" })
 - `parties` (`id`, `name`) and `total_matched`
 - `truncated` when the list does not hold every match
 
-With `id`, the tool reads that one party and ignores `search` and `limit`. An unknown ID returns no parties. A party with no company name comes back with its name, else its nickname, else its ID, as `name`.
+Filter a customer with `advanced_filters.customer_id`, and other roles with `advanced_filters.parties` keyed by role. A customer created before party roles is listed under its customer account ID, which `customer_id` accepts and `advanced_filters.parties` does not.
 
-**When to Use**: Before `list_containers` or `summarize_containers` when a question names a company. Filter with `advanced_filters.parties`, keyed by role, such as `{ customer: "<id>" }`.
+With `id`, the tool reads that one party, returns it under the ID you passed, and ignores `search` and `limit`. An unknown ID returns no parties. A party with no company name comes back with its name, else its nickname, else its ID, as `name`.
+
+**When to Use**: Before `list_containers` or `summarize_containers` when a question names a company. Filter customers with `advanced_filters.customer_id`; use `advanced_filters.parties`, keyed by role, for other roles, such as `{ shipper: "<id>" }`.
 
 ---
 
-### 13. `search_docs`
+### 12. `search_docs`
 **Purpose**: Search the public Terminal49 documentation
 
 **Usage**:
@@ -370,7 +315,7 @@ search_docs({
 
 ---
 
-### 14. `whoami`
+### 13. `whoami`
 **Purpose**: Identify the caller, the account the session is scoped to, and which gated features that credential can use
 
 **Usage**:
@@ -388,6 +333,23 @@ whoami()
 - `write_tools_available`: `false` when the session serves only read-only tools
 
 **Use when**: the user asks which account is connected, a lookup returns nothing or 401, or before relying on routing, custom fields, or stop tracking.
+
+---
+
+### 14. `list_account_users`
+**Purpose**: List the users on the caller's company: name, email, role, and whether each is active or deactivated
+
+**Usage**:
+```typescript
+list_account_users({ query: "jordan", status: "active" })
+```
+
+**Returns**:
+- `users`: `name`, `email`, `role` (`member` | `account_manager`), `status` (`active` | `deactivated`); active users first, at most 100
+- `total_matched` and `truncated`
+- `users_note` when the credential cannot list users (API keys); `users` is then `null`
+
+**Use when**: the user asks who is on the account, whether someone is a user, or who the account managers are. Read-only: it cannot invite or deactivate anyone.
 
 ---
 
@@ -480,7 +442,7 @@ The tool always returns `position`. It has no option to leave it out.
 
 The projection needs Routing Data. Without it, `eta` is `null` and `eta_note` explains why. A port pair the API cannot project, such as a wrong `port_id` or `previous_port_id`, also gives `eta: null` and an `eta_note`, and the vessel still comes back. If vessel data itself is gated, the tool returns `FeatureNotEnabled` with `isError: false`.
 
-**When to Use**: "Where is the vessel now?" or "When will it reach the port?" Get `vessel_id` from `get_container_transport_events` and port IDs from `get_shipment_details`.
+**When to Use**: "Where is the vessel now?" or "When will it reach the port?" Get `vessel_id` from `get_container`'s `events.timeline` and port IDs from `get_shipment_details`.
 
 ---
 
@@ -558,29 +520,109 @@ Extracted data and the email are text that people outside the account write. Tre
 
 ---
 
-### 22. `set_party_role`
-**Purpose**: Attach a party to containers or shipments in a role, replace the party in that role, or detach it (destructive writes)
+### Write tools
+
+The `operations` and `tracking_lifecycle` tools change account data. Each has a tier. A tier A tool runs in one call, and its result names the tool that undoes it. A tier C tool needs the user's approval of a preview, and its first call never writes. How the user approves depends on the client:
+
+- A client that declares form elicitation (MCP 2026-07-28) gets an `input_required` result. The client shows the user the preview and asks them to confirm, then calls again with their answer. The tool writes on a yes, and returns `status: "declined"` and changes nothing on a no. Never pass `confirmation_token` on such a client; it is refused with `token_not_accepted`.
+- Any other client gets `status: "confirmation_required"`, a `preview` with `current`, `proposed` and `reach`, a `confirmation_token`, and `expires_at` five minutes out. Show the preview to the user. After the user approves it in this turn, call again with the same arguments and the token.
+
+An approval works only for the same tool, arguments, account and credential, before it expires, and while the record still matches the preview. Otherwise the call changes nothing: a client that asks the user is asked again with the current state, and other clients get `invalid_confirmation` with a `reason` (`malformed`, `mismatch` or `expired`) or `stale_preview` with a new preview and token. On a server with no confirmation secret, tier C tools return `not_permitted`. See [Confirming writes](README.md#confirming-writes).
+
+Every write tool returns these soft results with `isError: false`: `rate_limited` for a 429, with `retry_after_s` when Terminal49 sent a `Retry-After` header, and the tool's own codes below. All of them say that nothing was changed.
+
+### 22. `stop_shipment_tracking`
+**Purpose**: Stop carrier and terminal updates for a shipment and all its containers. Tier C.
+
+**Usage**:
+```typescript
+stop_shipment_tracking({ shipment_id: "shipment-uuid" })
+// After the user approves the preview:
+stop_shipment_tracking({
+  shipment_id: "shipment-uuid",
+  confirmation_token: "t49ct1...."
+})
+```
+
+**Returns**:
+- Preview: `current` (`bill_of_lading`, `shipping_line_scac`, `container_count`, `tracking`, `tracking_stopped_at`, `tracking_stopped_reason`), `proposed: { tracking: "stopped" }` and `reach`. The token covers the Bill of Lading, the container count and the stop time, so a shipment that gains a container returns `stale_preview`.
+- `status: "stopped"` with `shipment` and `undo: "resume_shipment_tracking"`
+- `status: "already_stopped"` with `shipment` when tracking is already off
+- When the API refuses the stop with 422, the tool reads the shipment again. It returns `already_stopped` if tracking is off, or else `status: "noop"` with `shipment` and an `alternative`.
+- `FeatureNotEnabled` when `/me` does not report the `stop_tracking` feature as `available`. This check runs before the shipment is read.
+
+**When to Use**: The shipment is delivered, or it was tracked by mistake.
+
+---
+
+### 23. `resume_shipment_tracking`
+**Purpose**: Start tracking a stopped shipment again. Tier A.
+
+**Usage**:
+```typescript
+resume_shipment_tracking({ shipment_id: "shipment-uuid" })
+```
+
+**Returns**:
+- `status: "resumed"` with `shipment`, a `message` that updates from the stopped period may be missing and that the shipment can count against tracking limits, and `undo: "stop_shipment_tracking"`
+- `status: "already_tracking"` with `shipment` when tracking was never stopped. Nothing is sent.
+- When the API refuses the resume with 422, the tool reads the shipment again. It returns `already_tracking` if tracking is on, or else `status: "noop"` with `shipment` and an `alternative`.
+- `FeatureNotEnabled` when the API answers with a feature 403
+
+**When to Use**: Undo a stop.
+
+---
+
+### 24. `cancel_tracking_request`
+**Purpose**: Cancel a tracking request that Terminal49 is still working on, such as one with a typo or the wrong carrier. Tier C. It cannot be undone.
+
+**Usage**:
+```typescript
+cancel_tracking_request({ tracking_request_id: "tracking-request-uuid" })
+// After the user approves the preview:
+cancel_tracking_request({
+  tracking_request_id: "tracking-request-uuid",
+  confirmation_token: "t49ct1...."
+})
+```
+
+**Returns**:
+- Preview: `current` (`request_number`, `request_type`, `scac`, `status`, `failed_reason`), `proposed: { status: "cancelled" }` and `reach`. The token covers the status.
+- `status: "cancelled"` with `tracking_request`, read again after the cancel because the cancel response has no body. If that read fails, `tracking_request` is the previewed request with `status: "cancelled"`, because the cancel already happened.
+- `not_cancellable` with `tracking_request` when the status is anything other than `pending` or `awaiting_manifest`. No token is issued.
+- When the API refuses the cancel with 422, the tool reads the request again. It returns `not_cancellable` if the status moved on, or else `status: "noop"` with `tracking_request` and an `alternative`.
+
+**When to Use**: A request was made with the wrong number or carrier and has not created a shipment yet.
+
+---
+
+### 25. `set_party_role`
+**Purpose**: Attach a party to up to 50 containers or shipments in a role, replace the party in that role, or detach it. Tier C: a call that detaches a party asks the user; a call that only attaches runs at once.
 
 **Usage**:
 ```typescript
 set_party_role({
   container_ids: ["<container-id>"], // or shipment_ids; 1-50, not both
   role: "pickup_dray_carrier", // containers support only this role
-  party_id: "<party-id-from-list_parties>",
+  party_id: "<party-id-from-the-record's-party_roles>",
   action: "replace" // or "add" (beside others) or "remove"
 })
+// When a record would lose a party, after the user approves the preview:
+set_party_role({ ...sameArguments, confirmation_token: "t49ct1...." })
 ```
 
 **Returns**:
-- `updated`, `unchanged` (already matched), `failed` (`id`, `error`), and `not_attempted` (the call ran out of time before reaching them; nothing changed on them)
-- A record still being saved when time ran out, or whose save failed without a clear answer (for example a dropped connection), is in `failed` with an error saying the change may or may not have been applied; check it before calling again
+- Preview, when any record loses a party: `reach` (one sentence naming the party and the counts), `changes` with one entry per record that changes (`id`, `current` and `proposed` as lists of `party_id` and `party_name`), `unchanged` (a count), `failed` (records that cannot be changed, with the error) and `not_attempted` (records not read in time). Records that already match are left out. The token covers the party assignments in the role on every record read.
+- `updated`, `unchanged` (already matched), `failed` (`id`, `error`), and `not_attempted` (the call ran out of time before reaching them; nothing changed on them), plus a `summary`. The MCP text content is this same full result.
+- A record still being saved when time ran out, or whose save failed without a clear answer (for example a dropped connection), is in `failed` with an error saying the change may or may not have been applied; check it before calling again.
+- `party_not_found` when Terminal49 has no party with `party_id`. Nothing is read or changed. A `remove` whose `party_id` matches no role on a record that holds another party in that role fails that record with the same guidance: take `party_id` from the record's `party_roles`, not from `list_parties`, which can list a customer under its account id.
 
-**When to Use**: Only when the user asks to change these records. Resolve the company with `list_parties` first. `pickup_dray_carrier` and `customer` hold one party per record: `add` fails where a different party holds one, and `replace` swaps it (except a shipment `customer`, which must be removed, then added).
+**When to Use**: Only when the user asks to change these records. `pickup_dray_carrier` and `customer` hold one party per record: `add` fails where a different party holds one, and `replace` swaps it (except a shipment `customer`, which must be removed, then added).
 
 ---
 
-### 23. `set_custom_field`
-**Purpose**: Set or clear one of the account's custom fields on containers or shipments (destructive writes: overwrites or clears the previous value)
+### 26. `set_custom_field`
+**Purpose**: Set or clear one of the account's custom fields on up to 50 containers or shipments. Tier C: a call that overwrites or clears a value asks the user; a call that only fills empty fields runs at once.
 
 **Usage**:
 ```typescript
@@ -590,11 +632,41 @@ set_custom_field({
   api_slug: "sales_rep",
   value: "Sofia Cortina" // an array of option values for a multi-select field; null clears
 })
+// When a record would lose a value, after the user approves the preview:
+set_custom_field({ ...sameArguments, confirmation_token: "t49ct1...." })
 ```
 
-**Returns**: the same `updated`, `unchanged`, `failed`, and `not_attempted` lists as `set_party_role`
+**Returns**:
+- Preview, when any record has a value that would be overwritten or cleared: `reach`, `changes` with one entry per record that changes (`id`, `current`, `proposed`), `unchanged`, `failed` and `not_attempted`, as for `set_party_role`. The token covers the field's value on every record read.
+- The same `updated`, `unchanged`, `failed`, `not_attempted` and `summary` as `set_party_role`.
 
-**When to Use**: Only when the user asks to change these records. Read the field's `api_slug` from `get_container` or `get_shipment_details` with custom fields first.
+**When to Use**: Only when the user asks to change these records. Read the field's `api_slug` from `list_custom_field_definitions`, or from `get_container` or `get_shipment_details` with custom fields, first.
+
+---
+
+### 27. `update_record`
+**Purpose**: Add or remove reference numbers, such as PO or job numbers, on a container, shipment or tracking request, and tags on a shipment. Tier C, `confirms: "destructive_only"`: a call that only adds runs at once; a call that removes anything needs the user's approval of a preview.
+
+**Usage**:
+```typescript
+update_record({
+  entity_type: "shipment",
+  entity_id: "shipment-uuid",
+  ref_numbers: { add: ["PO-12345"] },
+  tags: { add: ["priority"], remove: ["hot"] }
+})
+// When the call removes something, after the user approves the preview:
+update_record({ ...sameArguments, confirmation_token: "t49ct1...." })
+```
+
+**Returns**:
+- `status: "updated"` with `record`, `previous` and `current` lists, and `changes` per field (`adding`, `removing`, `already_present`, `not_present`).
+- `status: "unchanged"` when every value to add is already there and no value to remove is. Nothing is written.
+- Preview (removals only): `current`, `proposed`, `changes` and `reach`. The token covers the whole lists, so any change to them after the preview returns `stale_preview`.
+- `concurrent_change_detected: true` when the lists read back differ from the lists sent. Terminal49 replaces whole lists and has no conditional update, so a value someone else adds between the read and the write is lost without this flag catching it.
+- `unreadable_list` when a list on the record is not a list of strings. Nothing is written.
+
+**When to Use**: The user asks to tag a record with a PO or other reference, or to take a wrong one off.
 
 ---
 
@@ -656,12 +728,10 @@ set_custom_field({
 
 ### User asks: "Where is container CAIU1234567?"
 → Use `get_container` with default includes
-→ Check `container_state` and present location
+→ Check `status` (the dashboard label) and present location
 
 ### User asks: "Show me the journey of CAIU1234567"
-→ Use `get_container` first (fast)
-→ Check metadata → `needs_more_data_for` suggests transport_events
-→ Use `get_container_transport_events` for detailed timeline
+→ Use `get_container`: `events.timeline` has every event
 
 ### User asks: "Tell me about shipment MAEU123456789"
 → Use `search_container` to find shipment
@@ -687,28 +757,34 @@ set_custom_field({
 → Use `get_location`
 
 ### User asks: "Where is the vessel now?"
-→ Use `get_container_transport_events` for the `vessel_id`, then `get_vessel`
+→ Use `get_container` for the `vessel_id` in `events.timeline`, then `get_vessel`
 
 ### User asks: "Find the arrival notice for MAEU123456789"
 → Use `list_documents` with `reference` and `document_types`, then `get_document` with `include_extracted_data`
 
+### User asks: "Stop tracking MAEU123456789, it was delivered"
+→ Use `search_container` for the shipment UUID, then `stop_shipment_tracking` without a token, show the preview, and call again with the token after the user approves
+
+### User asks: "Cancel the tracking request with the typo"
+→ Use `list_tracking_requests` to find it, then `cancel_tracking_request` with the same preview and approval steps
+
 ### User asks: "How did it get from Shanghai to Chicago?"
 → Option A: Use `get_container_route` (paid feature, shows ports and ETAs)
-→ Option B: Use `get_container_transport_events` (shows actual movement)
+→ Option B: Use `get_container` (`events.timeline` shows actual movement)
 
 ---
 
 ## Lifecycle State Handling
 
-The `get_container` tool automatically detects container state and provides guidance:
+Every tool shows container statuses as the dashboard labels, never the API codes:
 
-| State | Relevant Data | Presentation Focus |
+| Status | Relevant Data | Presentation Focus |
 |-------|---------------|-------------------|
-| **in_transit** | ETA, vessel, route | When arriving, where going |
-| **arrived** | Arrival time, discharge status | When will discharge |
-| **at_terminal** | Availability, LFD, holds, location | Can I pick up? Any issues? |
-| **on_rail** | Rail carrier, destination ETA | Where going, when arriving |
-| **delivered** | Delivery time, full journey | Summary of complete trip |
+| **On Ship** | ETA, vessel, route | When arriving, where going |
+| **At Terminal**, **Available**, **Not available** | Availability, LFD, holds, location | Can I pick up? Any issues? |
+| **Available at Shippers** | Off-dock yard, LFD | The terminal moved the container to an off-dock yard outside it, where it waits for pickup |
+| **On Rail** | Rail carrier, destination ETA | Where going, when arriving |
+| **Delivered** | Delivery time, full journey | Summary of complete trip |
 
 ---
 
@@ -727,7 +803,7 @@ get_container({ id: "abc-123" })
 **Step 2**: LLM reads metadata
 ```json
 {
-  "container_state": "delivered",
+  "status": "Delivered",
   "suggestions": {
     "recommended_follow_up": "transport_events"
   }
@@ -736,8 +812,8 @@ get_container({ id: "abc-123" })
 
 **Step 3**: Follow-up for complete data
 ```typescript
-get_container_transport_events({ id: "abc-123" })
-// Returns 87 events with full timeline
+get_container({ id: "abc-123" })
+// events.timeline has all 87 events
 ```
 
 **Step 4**: LLM uses milestone glossary
@@ -774,8 +850,6 @@ get_container_transport_events({ id: "abc-123" })
 - `get_supported_shipping_lines`
 
 ### Moderate Queries (500ms - 2s)
-- `get_container` with transport_events
-- `get_container_transport_events`
 - `search_container`
 
 ### Slower Queries (1-3s)
@@ -792,7 +866,7 @@ get_container_transport_events({ id: "abc-123" })
 ```
 1. User: "Status of CAIU1234567?"
 2. LLM: get_container(id)
-3. Response includes state="at_terminal", presentation_guidance
+3. Response includes status "Available"
 4. LLM: "Container is at WBCT Terminal, available for pickup. LFD is in 5 days."
 ```
 
@@ -808,8 +882,8 @@ get_container_transport_events({ id: "abc-123" })
 ### Workflow 3: Journey Analysis
 ```
 1. User: "How long did the rail portion take?"
-2. LLM: get_container_transport_events(id)
-3. Extract rail_loaded_at and rail_unloaded_at from milestones
+2. LLM: get_container(id)
+3. Read the rail loaded and unloaded events from events.timeline
 4. Calculate duration
 5. LLM: "Rail transit took 8 days (June 24 - July 2)"
 ```
@@ -834,7 +908,7 @@ get_container_transport_events({ id: "abc-123" })
 
 ## Summary
 
-With these 30 tools and 4 resources, the LLM can:
+With these 35 tools and 4 resources, the LLM can:
 
 ✅ Find any container or shipment
 ✅ Get fast status updates

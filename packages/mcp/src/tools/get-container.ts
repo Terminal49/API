@@ -17,6 +17,8 @@ import {
   evaluateDemurrageUrgency,
 } from '../lib/demurrage.js';
 import { logMcpEvent } from '../logging.js';
+import { formatTimeline, timelineEventSchema } from '../lib/event-timeline.js';
+import { holdFields, indexHoldReports } from '../lib/hold-observations.js';
 import { dayDeltaInZone, formatInZone } from '../lib/temporal.js';
 import {
   type CustomFieldsResult,
@@ -41,8 +43,15 @@ export type ContainerInclude =
 type SubResourceInclude = 'custom_fields' | 'party_roles';
 type ApiContainerInclude = Exclude<ContainerInclude, SubResourceInclude>;
 
-/** The default sideloads. `include` augments — never replaces — these. */
-const DEFAULT_INCLUDES: ContainerInclude[] = ['shipment', 'pod_terminal'];
+/**
+ * Always loaded. `include` augments, never replaces, these. Transport events are
+ * here because a container question needs them, and a summary was misread.
+ */
+const DEFAULT_INCLUDES: ContainerInclude[] = [
+  'shipment',
+  'pod_terminal',
+  'transport_events',
+];
 
 export interface GetContainerArgs {
   id: string;
@@ -67,8 +76,16 @@ const terminalFeeSchema = z.looseObject({
 export const containerStatusSchema = z.object({
   id: z.string(),
   container_number: z.string(),
-  status: z.string(),
-  status_source: z.enum(['current_status', 'derived']),
+  status: z
+    .string()
+    .describe(
+      'Container status as the dashboard shows it, such as At Terminal.',
+    ),
+  status_source: z
+    .enum(['current_status', 'derived'])
+    .describe(
+      'derived when Terminal49 has no status for the container and it was worked out from the milestones.',
+    ),
   equipment: z.object({
     type: z.string().nullable(),
     length: z.number().nullable(),
@@ -85,6 +102,7 @@ export const containerStatusSchema = z.object({
     pod_discharged_at_local: z.string(),
     pod_timezone: z.string().nullable(),
   }),
+  ...holdFields,
   demurrage: z.object({
     pickup_lfd: z.string().nullable(),
     pickup_lfd_local: z.string(),
@@ -137,24 +155,13 @@ export const containerStatusSchema = z.object({
   events: z
     .object({
       count: z.number(),
-      latest_event: z
-        .object({
-          event: apiString,
-          timestamp: apiString,
-          value: z.unknown(),
-          data_source: z.string().nullable(),
-          invalidated_at: z.string().nullable(),
-          location: apiString,
-        })
-        .optional(),
       rail_events_count: z.number().optional(),
+      timeline: z.array(timelineEventSchema).optional(),
     })
     .optional(),
   created_at: apiString,
   _metadata: z.object({
-    container_state: z.string(),
     status_is_authoritative: z.boolean(),
-    derived_lifecycle: z.string(),
     includes_loaded: z.array(z.string()),
   }),
 });
@@ -195,7 +202,10 @@ export async function executeGetContainer(
         inc !== 'custom_fields' && inc !== 'party_roles',
     );
     const [result, customFields, partyRoles] = await Promise.all([
-      client.containers.get(args.id, apiIncludes, { format: 'raw' }),
+      client.containers.get(args.id, apiIncludes, {
+        format: 'raw',
+        includeHolds: true,
+      }),
       includes.includes('custom_fields')
         ? loadCustomFields(() =>
             client.containers.customFields(args.id, { format: 'mapped' }),
@@ -265,7 +275,7 @@ function formatContainerResponse(
   );
 
   const eventsData = includes.includes('transport_events')
-    ? formatEventsData(transportEvents)
+    ? formatEventsData(transportEvents, included)
     : undefined;
 
   const podTimezone: string | null = container.pod_timezone ?? null;
@@ -327,6 +337,7 @@ function formatContainerResponse(
       ),
       pod_timezone: podTimezone,
     },
+    ...indexHoldReports(included)(relationships),
     demurrage: {
       pickup_lfd: container.pickup_lfd ?? null,
       pickup_lfd_local: formatInZone(container.pickup_lfd, podTimezone),
@@ -416,40 +427,28 @@ function isTrackingStopped(shipment: any): boolean {
 
 function formatEventsData(
   events: any[],
+  included: any[],
 ): NonNullable<ContainerStatus['events']> {
-  // Summaries describe active events; the timeline retains withdrawn history.
-  events = events.filter((event: any) => !event.attributes?.invalidated_at);
+  // Counts describe active events; the timeline keeps withdrawn ones, marked by
+  // invalidated_at. Every event is returned: a single "latest" event hid
+  // competing estimates (an ETA on another voyage outranked the current one).
+  const active = events.filter(
+    (event: any) => !event.attributes?.invalidated_at,
+  );
   if (events.length === 0) {
     return { count: 0 };
   }
 
-  const railEvents = events.filter(
+  const railEvents = active.filter(
     (e: any) =>
       e.attributes?.event?.startsWith('rail.') ||
       e.attributes?.event?.includes('rail'),
   );
 
-  const sortedEvents = [...events].sort(
-    (a: any, b: any) =>
-      new Date(b.attributes?.timestamp || 0).getTime() -
-      new Date(a.attributes?.timestamp || 0).getTime(),
-  );
-
-  const latestEvent = sortedEvents[0]?.attributes;
-
   return {
-    count: events.length,
+    count: active.length,
     rail_events_count: railEvents.length,
-    latest_event: latestEvent
-      ? {
-          event: latestEvent.event,
-          timestamp: latestEvent.timestamp,
-          value: latestEvent.value ?? null,
-          data_source: latestEvent.data_source ?? null,
-          invalidated_at: latestEvent.invalidated_at ?? null,
-          location: latestEvent.location_name || latestEvent.port_name,
-        }
-      : undefined,
+    timeline: formatTimeline(events, included),
   };
 }
 
@@ -457,12 +456,8 @@ function generateMetadata(
   statusResult: ContainerStatusResult,
   includes: string[],
 ): ContainerStatus['_metadata'] {
-  const lifecycle = statusResult.derived_lifecycle;
-
   return {
-    container_state: lifecycle,
     status_is_authoritative: statusResult.status_source === 'current_status',
-    derived_lifecycle: lifecycle,
     includes_loaded: includes,
   };
 }

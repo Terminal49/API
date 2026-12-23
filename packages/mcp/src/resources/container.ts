@@ -3,6 +3,7 @@
  * Provides compact container summaries via t49:container/{id} URIs
  */
 
+import { ProtocolError, ProtocolErrorCode } from '@modelcontextprotocol/server';
 import { Terminal49Client } from '@terminal49/sdk';
 import { resolveContainerStatus } from '../lib/container-status.js';
 import { evaluateDemurrageUrgency } from '../lib/demurrage.js';
@@ -30,7 +31,10 @@ export async function readContainerResource(
   const normalized = normalizeUri(uri);
   const match = normalized.match(URI_PATTERN);
   if (!match) {
-    throw new Error('Invalid container URI format');
+    throw new ProtocolError(
+      ProtocolErrorCode.InvalidParams,
+      'Invalid container URI format',
+    );
   }
 
   const containerId = match[1];
@@ -83,8 +87,7 @@ function resolveSideloadedShipment(rawResult: any): any {
 }
 
 function generateSummary(id: string, container: any, shipment?: any): string {
-  // Headline status comes from the API current_status (shared resolver), ending
-  // the divergence between this resource and the get_container tool.
+  // Same dashboard label as the get_container tool.
   const { status } = resolveContainerStatus(container);
   const podTimezone: string | null = container.pod_timezone ?? null;
   const railSection = container.pod_rail_carrier_scac

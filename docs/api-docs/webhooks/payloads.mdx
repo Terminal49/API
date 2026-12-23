@@ -1,5 +1,5 @@
 ---
-title: "Webhook Payloads"
+title: "Webhook payloads"
 sidebarTitle: "Payloads"
 description: "Reference for the Terminal49 webhook notification envelope, JSON:API included resource patterns, and links to complete event payload examples."
 keywords:
@@ -179,7 +179,37 @@ The `container_updated_event` also has a `terminal` relationship that indicates 
 
 Container milestone timestamps such as `pod_full_out_at` are derived from transport events. Terminal49 vets incoming events and can mark an event as invalid after publishing it, for example when a carrier or terminal retracts or corrects the data. When the source event is invalidated, the derived container field reverts, often back to `null`, and the change appears in a `container.updated` changeset as `[previous_value, null]`.
 
-To investigate why a field reverted, DataSync customers can query the [`transport_events` table](/datasync/table-properties/transport-events), which records `invalidated_at`, `invalidation_reason`, and `previous_version_id` for each event. These invalidation fields are not exposed on the API's transport events endpoint. If the invalidation reason is unclear, contact Terminal49 support with the affected container numbers.
+To investigate why a field reverted, DataSync customers can query the [`transport_events` table](/datasync/table-properties/transport-events), which records `invalidated_at`, `invalidation_reason`, and `previous_version_id` for each event. The [container transport events endpoint](/api-docs/api-reference/containers/get-a-containers-transport-events) returns withdrawn events too, with `invalidated_at` set and the replacement's `previous_version` pointing to them. If the invalidation reason is unclear, contact Terminal49 support with the affected container numbers.
+
+## Corrected transport events
+
+When a carrier or terminal corrects a milestone that Terminal49 already sent, Terminal49 withdraws the earlier transport event and creates a new one. The new event is delivered as a webhook like any other, under the same event name, such as a second `container.transport.transshipment_loaded`. A correction can change the event's time, location, or vessel.
+
+Every transport event carries a `previous_version` relationship. Use it to tell a correction from a new milestone:
+
+- `"previous_version": { "data": null }`: a new milestone.
+- `"previous_version": { "data": { "id": "...", "type": "transport_event" } }`: a correction. Replace the event with that `id` in your records instead of recording the milestone a second time.
+
+```json
+{
+  "id": "9c1f7a52-3e4b-4d2a-8f6e-2b7d1c0a5e91",
+  "type": "transport_event",
+  "attributes": {
+    "event": "container.transport.transshipment_loaded",
+    "timestamp": "2026-10-21T14:05:00Z"
+  },
+  "relationships": {
+    "previous_version": {
+      "data": {
+        "id": "4d8e2b10-7a6c-4f3e-9b21-6c5a0e8f1d37",
+        "type": "transport_event"
+      }
+    }
+  }
+}
+```
+
+This example is partial: it shows only the fields that identify a correction. The withdrawn event is not included in the payload. Webhooks are sent only when an event is created, so `invalidated_at` is always `null` in a webhook payload.
 
 ## Related
 

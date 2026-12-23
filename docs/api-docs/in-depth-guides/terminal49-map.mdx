@@ -1,5 +1,5 @@
 ---
-title: "Terminal49 Map Embed Guide"
+title: "Terminal49 map embed guide"
 description: "Embed the Terminal49 container map in your website with a publishable API key to display live vessel positions and shipment location data."
 keywords:
   - "Terminal49 API"
@@ -14,7 +14,8 @@ keywords:
 ## Prerequisites
 
 - A Terminal49 account.
-- A publishable map API key. See [Entitlements and Paid Features](/api-docs/useful-info/entitlements) for access requirements.
+- A publishable map API key.
+- Routing Data enabled on your account. The embed reads vessel positions, which require it. See [Entitlements and Paid Features](/api-docs/useful-info/entitlements#vessel-data-access).
 - Familiarity with the [Shipments API](/api-docs/api-reference/shipments/list-shipments) and [Containers API](/api-docs/api-reference/containers/list-containers).
 
 The following examples pass `containerId` and `shipmentId` variables to the embedded map.
@@ -146,7 +147,7 @@ The styles are written in [BEM](https://getbem.com/) style as well as they're sc
 
 ### Sizing
 
-By default, the map takes the full width of its container and some height. To expand the map, click the expand button in the bottom-left corner of the map.
+By default, the map takes the full width of its container and some height. To expand the map, select the expand button in the bottom-left corner of the map.
 You can also override the default styles to customize the map to your liking.
 
 For example, to tell the map to take 60% of the total viewport size when expanded, do the following:

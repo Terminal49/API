@@ -1,6 +1,6 @@
 {
-  "$comment": "Reference values for the Claude Connectors Directory portal. Claude does not publish an upload schema for remote connector listings.",
-  "submission_url": "https://claude.ai/directory/manage",
+  "$comment": "Reference for editing the existing Claude connector. Submit the listing changes for review in the portal. A server deployment does not update the public card.",
+  "submission_url": "https://claude.ai/directory/manage/terminal49",
   "server": {
     "url": "https://mcp.terminal49.com",
     "transport": "streamable-http",
@@ -9,22 +9,23 @@
   },
   "listing": {
     "name": "Terminal49",
-    "tagline": "Track ocean shipments",
-    "description": "Terminal49 helps users find and monitor ocean shipments and containers, filter and count their container worklists (by status, terminal, carrier, holds, last free day, arrival, or company), inspect routes and transport events, check supported shipping lines, create new tracking requests, and, where trade intelligence is enabled, research US ocean import markets (importers, products, origins, ports, and carriers).",
+    "tagline": "Track ocean shipments and containers",
+    "description": "Find ocean shipments by container number, bill of lading, booking or reference. Check the latest arrival estimate, review the full event timeline, and see which containers have holds, fees or an approaching last free day. Filter and count containers by customer, terminal or status, and find shipping documents.\n\nOn request, start tracking shipments, assign parties, create or edit custom fields, and update references and shipment tags. Additions can take effect immediately. Review and approve a preview before removing or replacing data.\n\nSign in with your Terminal49 account. Access depends on your permissions and plan. Accounts with trade intelligence can also research US ocean imports by importer, product, origin, port and carrier.",
     "categories": [
-      "Business"
+      "Commerce & shopping",
+      "Data & analytics"
     ],
     "slug": "terminal49",
-    "documentation_url": "https://docs.terminal49.com/mcp/home",
+    "documentation_url": "https://terminal49.com/docs/mcp/home",
     "privacy_policy_url": "https://terminal49.com/privacy",
     "terms_of_service_url": "https://terminal49.com/terms",
     "support_email": "support@terminal49.com",
     "icon": "public/store-icons/terminal49-light.png",
     "icon_dark": "public/store-icons/terminal49-dark.png",
     "tool_names": [
+      "create_custom_field_definition",
       "get_container",
       "get_container_route",
-      "get_container_transport_events",
       "get_document",
       "get_importer_profile",
       "get_location",
@@ -36,6 +37,7 @@
       "get_trade_trends",
       "get_vessel",
       "identify_tracking_number",
+      "list_account_users",
       "list_containers",
       "list_custom_field_definitions",
       "list_documents",
@@ -51,11 +53,17 @@
       "set_party_role",
       "summarize_containers",
       "track_container",
+      "update_record",
       "whoami"
+    ],
+    "prompt_names": [
+      "analyze-delays",
+      "check-demurrage",
+      "track-shipment"
     ]
   },
   "company": {
-    "name": "Terminal49",
+    "name": "Terminal49, Inc.",
     "website": "https://terminal49.com"
   },
   "capabilities": {
@@ -64,10 +72,13 @@
     "primary_use_cases": [
       "Find and monitor ocean shipments and containers",
       "Filter and count container worklists by status, terminal, carrier, holds, last free day, or company",
-      "Inspect routes and transport events",
+      "Inspect routes, the full event timeline and changes to arrival estimates",
       "Check supported shipping lines",
       "Create new tracking requests",
+      "Find and read shipping documents the connected account can access",
+      "Assign parties, create custom fields, edit field values, and update reference numbers and shipment tags",
       "Research US ocean import markets: importers, products, origin countries, ports, and carriers"
-    ]
+    ],
+    "prerequisites": "A Terminal49 account and browser sign-in are required. Tracking uses the account tracking allowance. Routing projections and trade intelligence require the corresponding account features."
   }
 }

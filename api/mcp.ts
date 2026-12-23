@@ -17,7 +17,10 @@ import * as Sentry from '@sentry/node';
 import { createTerminal49McpServer } from '../packages/mcp/src/server.js';
 import { CALL_BUDGET_MS } from '../packages/mcp/src/tools/record-writes.js';
 import { flushPostHogEvents } from '../packages/mcp/src/posthog.js';
-import { captureMcpException } from '../packages/mcp/src/sentry.js';
+import {
+  captureMcpException,
+  captureMcpRequestErrors,
+} from '../packages/mcp/src/sentry.js';
 import { protectedResourceMetadataUrl } from '../packages/mcp/src/resource.js';
 import { logMcpEvent } from '../packages/mcp/src/logging.js';
 import type { McpCredentialType } from '../packages/mcp/src/tools/context.js';
@@ -37,6 +40,8 @@ type RequestLike = {
 
 type JsonResponse = {
   error: string | { code: number; message: string };
+  /** A fixed refusal code from RESOLVE_REFUSAL_MESSAGES. */
+  code?: string;
   message?: string;
   jsonrpc?: string;
   id?: string | number | null;
@@ -112,6 +117,7 @@ type ConnectedClientResolutionResponse = {
     };
   };
   error?: string;
+  code?: string;
 };
 
 type UnauthorizedReason = 'missing_credentials' | 'invalid_token';
@@ -168,19 +174,48 @@ function resolveEndpointUrl(): string {
 
 type ResolveFailureKind = 'config' | 'invalid_token' | 'forbidden' | 'upstream';
 
+/**
+ * Why Terminal49 refused to resolve a valid grant, keyed by the fixed `code`
+ * the resolve endpoint returns with a 403. The client sees this text, never
+ * the upstream message.
+ */
+const RESOLVE_REFUSAL_MESSAGES = {
+  billing_access_restricted:
+    'Terminal49 access for this account is paused because of a billing issue. An account manager can resolve it at https://app.terminal49.com/settings/billing, then retry.',
+  account_onboarding_incomplete:
+    'This Terminal49 account has not finished setup. Sign in at https://app.terminal49.com to complete account onboarding, then retry.',
+} as const;
+
+type ResolveRefusalCode = keyof typeof RESOLVE_REFUSAL_MESSAGES;
+
+function resolveRefusalCode(
+  code: string | undefined,
+): ResolveRefusalCode | undefined {
+  switch (code) {
+    case 'billing_access_restricted':
+    case 'account_onboarding_incomplete':
+      return code;
+    default:
+      return undefined;
+  }
+}
+
 class ConnectedClientResolveError extends Error {
   readonly kind: ResolveFailureKind;
   readonly upstreamStatus?: number;
+  readonly refusalCode?: ResolveRefusalCode;
 
   constructor(
     message: string,
     kind: ResolveFailureKind,
     upstreamStatus?: number,
+    refusalCode?: ResolveRefusalCode,
   ) {
     super(message);
     this.name = 'ConnectedClientResolveError';
     this.kind = kind;
     this.upstreamStatus = upstreamStatus;
+    this.refusalCode = refusalCode;
   }
 }
 
@@ -283,6 +318,7 @@ async function resolveConnectedClientToken(
         `Terminal49 connected client resolve failed with ${response.status}`,
       kind,
       response.status,
+      kind === 'forbidden' ? resolveRefusalCode(payload.code) : undefined,
     );
   }
 
@@ -608,6 +644,10 @@ export default async function handler(
           err instanceof ConnectedClientResolveError
             ? err.upstreamStatus
             : undefined;
+        const refusalCode =
+          err instanceof ConnectedClientResolveError
+            ? err.refusalCode
+            : undefined;
         setCorsHeaders(res);
         // Keep the detailed reason in the server log (correlated by request_id);
         // return a generic, category-appropriate response so internals never leak.
@@ -615,6 +655,7 @@ export default async function handler(
           reason: 'connected_client_resolve_failed',
           kind,
           upstream_status: upstreamStatus,
+          refusal_code: refusalCode,
           message: err.message,
         });
         if (kind === 'invalid_token') {
@@ -624,10 +665,20 @@ export default async function handler(
             message: 'Invalid or expired token.',
           });
         } else if (kind === 'forbidden') {
-          res.status(403).json({
-            error: 'Forbidden',
-            message: 'Terminal49 access is not enabled for this account.',
-          });
+          // A known refusal says what the account must do; anything else
+          // stays generic so upstream text never reaches the client.
+          res.status(403).json(
+            refusalCode
+              ? {
+                  error: 'Forbidden',
+                  code: refusalCode,
+                  message: RESOLVE_REFUSAL_MESSAGES[refusalCode],
+                }
+              : {
+                  error: 'Forbidden',
+                  message: 'Terminal49 access is not enabled for this account.',
+                },
+          );
         } else if (kind === 'config') {
           res.status(500).json({
             error: 'Server misconfiguration',
@@ -706,9 +757,15 @@ export default async function handler(
 
     setCorsHeaders(res);
 
+    const observedErrors: Error[] = [];
+    let responded = false;
     const observeMcpError = (error: Error): void => {
-      captureMcpException(error);
-      shouldFlushSentry = true;
+      if (responded) {
+        captureMcpException(error);
+        shouldFlushSentry = true;
+      } else {
+        observedErrors.push(error);
+      }
       logLifecycle('mcp.request.error', requestId, {
         error: error.name,
         message: error.message,
@@ -729,6 +786,9 @@ export default async function handler(
             credentialType: resolvedTerminal49Auth.credentialType,
             toolsets: toolSelection.toolsets,
             readOnly: toolSelection.readOnly,
+            // Serverless instances share no memory, so HTTP has no fallback
+            // secret: without this env var, tier C tools refuse to write.
+            confirmationSecret: process.env.T49_MCP_CONFIRMATION_SECRET,
             writeDeadlineAt: deadlineAt,
           },
         ),
@@ -751,6 +811,10 @@ export default async function handler(
     });
 
     await nodeHandler(req, res, req.body);
+    responded = true;
+    if (captureMcpRequestErrors(observedErrors, res.statusCode)) {
+      shouldFlushSentry = true;
+    }
     logLifecycle('mcp.request.complete', requestId, { reason: 'handled' });
   } catch (error) {
     const err = asError(error);

@@ -8,6 +8,25 @@ openapi: get /custom_fields
 
 Use this endpoint to retrieve custom field values attached to your shipments and containers. Custom fields let you store additional metadata on entities to support your business workflows.
 
+## Pagination
+
+Pagination is optional. To page through the results, send `page[size]`, `page[number]`, or both:
+
+```bash
+curl -s -g "https://api.terminal49.com/v2/custom_fields?page[size]=100&page[number]=2" \
+  -H "Authorization: Token YOUR_API_KEY" \
+  -H "Content-Type: application/vnd.api+json"
+```
+
+| Parameter | Description |
+|-----------|-------------|
+| `page[size]` | Records per page. If you send only `page[number]`, pages hold 30 records. |
+| `page[number]` | Page to return, starting at 1 |
+
+Paginated results are sorted oldest value first. The response includes `meta.total`, the number of matching values, and pagination `links`. Follow `links.next` until it is absent.
+
+If you send neither parameter, the API returns every matching value in one response. That response has no `meta`. Ignore its `links`, because it already holds every value. On accounts with many custom field values, paginate or add a filter so each request stays fast.
+
 ## Query filters
 
 Filter results using these query parameters:

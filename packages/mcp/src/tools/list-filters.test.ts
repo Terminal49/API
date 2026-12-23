@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { z } from 'zod';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { Terminal49Client } from '@terminal49/sdk';
 import {
@@ -299,5 +300,110 @@ describe('actively tracked default', () => {
         current_status: 'picked_up',
       }),
     ).toEqual({ current_status: 'picked_up' });
+  });
+});
+
+describe('filter value grammar', () => {
+  // Optional fields carry their description on the wrapped schema.
+  const describedAs = (schema: z.ZodType | undefined): string =>
+    schema?.description ??
+    (schema instanceof z.ZodOptional
+      ? describedAs(schema.unwrap() as z.ZodType)
+      : '');
+
+  it('keeps the grammar on filters offered at the top level', () => {
+    for (const key of ['arrival', 'pickup_lfd'] as const) {
+      expect(describedAs(containerListInputSchema.shape[key]), key).toContain(
+        'YYYY-MM-DD',
+      );
+    }
+    expect(describedAs(shipmentListInputSchema.shape.pod_arrival)).toContain(
+      'YYYY-MM-DD',
+    );
+    expect(describedAs(containerListInputSchema.shape.pod_code)).toContain(
+      'Comma-separated literals mean OR.',
+    );
+  });
+
+  it('states the grammar once on advanced_filters instead of on each field', () => {
+    const advanced = containerListInputSchema.shape.advanced_filters;
+    expect(describedAs(advanced)).toContain('YYYY-MM-DD');
+    expect(
+      describedAs(advanced.unwrap().shape.picked_up_at as z.ZodType),
+    ).not.toContain('YYYY-MM-DD');
+  });
+
+  it('keeps a field whose own rules differ from the shared grammar whole', () => {
+    expect(describedAs(shipmentListInputSchema.shape.created_at)).toContain(
+      'Relative dates and comma-separated timestamps are not accepted.',
+    );
+    expect(describedAs(shipmentListInputSchema.shape.created_at)).not.toContain(
+      'N.days.ago',
+    );
+  });
+});
+
+describe('container status filter', () => {
+  it('accepts dashboard labels in any case and sends the codes', async () => {
+    expect(
+      getContainerFilters({
+        current_status: 'At Terminal, not available,=Available',
+        include_stopped_tracking: true,
+      }),
+    ).toEqual({ current_status: 'grounded,not_available,=available' });
+    expect(
+      getContainerFilters({
+        advanced_filters: { current_status: ['available at shippers'] },
+        include_stopped_tracking: true,
+      }),
+    ).toEqual({ current_status: ['off_dock'] });
+
+    const { client, fetchImpl } = fakeClient();
+    const result = await executeListContainers(
+      { current_status: 'At Terminal' },
+      client,
+    );
+    const url = new URL(
+      (fetchImpl.mock.calls[0] as unknown as [Request])[0].url,
+    );
+    expect(url.searchParams.get('filter[current_status]')).toBe('grounded');
+    expect(result._metadata.applied_filters.current_status).toBe('At Terminal');
+  });
+
+  it('still accepts the status codes', () => {
+    expect(
+      getContainerFilters({
+        current_status: 'grounded,picked_up',
+        include_stopped_tracking: true,
+      }),
+    ).toEqual({ current_status: 'grounded,picked_up' });
+    expect(
+      getContainerFilters({
+        current_status: '@not_exists',
+        include_stopped_tracking: true,
+      }),
+    ).toEqual({ current_status: '@not_exists' });
+  });
+
+  it('rejects an unknown status', () => {
+    expect(() => getContainerFilters({ current_status: 'Ready' })).toThrow(
+      'Unknown container status',
+    );
+  });
+
+  it('names statuses by label in the LFD range filter too', () => {
+    const advanced = containerListInputSchema.shape.advanced_filters.unwrap();
+    const description =
+      advanced.shape.last_free_day_on.unwrap().description ?? '';
+    expect(description).toContain('Available at Shippers containers');
+    expect(description).not.toContain('not_available');
+  });
+
+  it('lists the labels, not the codes, in its description', () => {
+    const description =
+      containerListInputSchema.shape.current_status.unwrap().description ?? '';
+    expect(description).toContain('At Terminal');
+    expect(description).toContain('Available at Shippers means');
+    expect(description).not.toContain('grounded');
   });
 });
