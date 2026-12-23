@@ -1783,7 +1783,7 @@ export function createTerminal49McpServer(
         description:
           'Get container information with flexible data loading. Returns core container data (status, location, equipment, dates) ' +
           'plus its shipment, terminal and every transport event (events.timeline), so one call answers status, ETA and history questions. ' +
-          'Use carrier_freight_releases for shipping line freight release, even before arrival. Only cleared confirms release for that bill. An empty list means unknown. Check facility_holds separately for the latest reports, including clearances. ' +
+          'Use shipping_line_release for whether the shipping line has released the container (customers also call this freight release), even before arrival, and name who reported it. carrier_freight_releases covers freight charges only: cleared charges do not release the cargo. facility_holds has every terminal hold, including cleared ones. ' +
           'Carriers report several ETAs: the current one is the estimate with the latest reported_at, not the latest date. ' +
           'The result has status (as the dashboard shows it, such as At Terminal) and status_source, equipment, location (current location, availability, POD arrival and discharge times), demurrage (last free days, fees, holds, urgency, days_until_lfd), rail, shipment, pod_terminal, events (count, rail_events_count, timeline), and the custom_fields or party_roles you asked for.',
         inputSchema: z.object({
@@ -1820,7 +1820,7 @@ export function createTerminal49McpServer(
         description:
           'Get detailed shipment information including routing, BOL, containers, and port details. ' +
           'Returns: Bill of Lading, shipping line, port details, vessel info, ETAs, container list. ' +
-          'Each container includes carrier_freight_releases by bill of lading and separate facility_holds. Only a cleared carrier freight report confirms release. An empty list means unknown. ' +
+          'Each container has shipping_line_release: whether the shipping line has released it, and who reported that. carrier_freight_releases covers freight charges only, and facility_holds has every terminal hold. ' +
           'Use get_container with a returned container UUID for pickup availability, holds, fees, and last free day. The result has status, shipping_line, reference_numbers, tags, routing (port of lading, port of discharge with terminal and ETA/ATA, destination), vessel_at_pod, containers, tracking, and the custom_fields or party_roles you asked for.',
         inputSchema: z.object({
           id: z
@@ -1956,6 +1956,7 @@ export function createTerminal49McpServer(
           'Return one requested page of containers using common status, port, carrier, milestone, hold and fee filters, or advanced_filters for the confirmed public API catalog. Page size is capped at 25. ' +
           'Like the dashboard, only actively tracked containers are returned unless include_stopped_tracking is true (use it for history such as pickups or dwell over a past period). ' +
           'Use the dashboard definitions and report meta.total for that set before any narrowing: ready for pickup = current_status Available; at risk of demurrage or needs attention = requires_attention true with sort attention_priority (the Containers at Risk view); discharged but not picked up = current_status "Available,Not available,At Terminal,Awaiting Inland Transfer". Row status values are the dashboard labels. ' +
+          'Each row has shipping_line_release: whether the shipping line has released the container (customers also call this freight release), and who reported it. No filter exists for it, so read the rows. ' +
           'Add extra conditions such as LFD windows, fees or holds only when the user asks, and present them as a subset of that total. ' +
           'Use schema values and resolve UUIDs from authorized records. If links.next exists, results are partial: continue with the same filters and sort and the next page. A last page does not mean earlier pages were retrieved. Use get_container with a returned UUID for a detailed snapshot. The result has items (one row per container), links, meta (with total), and _metadata (applied_filters, sort, page, page_size, has_more, next_page). Do not pass conversation text into filters.',
         inputSchema: z.preprocess(stripLegacyIntent, containerListInputSchema),

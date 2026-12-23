@@ -153,13 +153,17 @@ export class ContainerManager extends BaseManager {
 
   async list(
     filters: ContainerListFilters = {},
-    options?: ListOptions,
+    options?: ListOptions & { includeHolds?: boolean },
   ): Promise<any> {
     const { query, unsupportedFilters } = buildContainerListQuery(
       filters,
       DEFAULT_CONTAINER_INCLUDES,
     );
     applyTypedPagination(query, options, MAX_CONTAINER_PAGE_SIZE);
+    Object.assign(
+      query,
+      detailQuery(query.include, options?.includeHolds, 'container'),
+    );
 
     const raw = await this.transport.execute(() =>
       this.transport.client.GET('/containers', {

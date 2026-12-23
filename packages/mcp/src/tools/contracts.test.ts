@@ -27,6 +27,7 @@ import { executeSearchContainer } from './search-container.js';
 import { executeStopShipmentTracking } from './stop-shipment-tracking.js';
 import { executeTrackContainer } from './track-container.js';
 import { buildListContract } from '../server.js';
+import { bothFormats } from '../test/both-formats.js';
 import { EXPECTED_ROUTE_SUMMARY, routeFixture } from '../test/route-fixture.js';
 
 function asClient(client: unknown): Terminal49Client {
@@ -1373,7 +1374,9 @@ describe('MCP tool contracts', () => {
   });
 
   it('list_containers forwards filters and pagination to SDK', async () => {
-    const list = vi.fn().mockResolvedValue({ items: [{ id: 'container-1' }] });
+    const list = vi
+      .fn()
+      .mockResolvedValue(bothFormats({ items: [{ id: 'container-1' }] }));
     const client = asClient({ containers: { list } });
 
     const result = await executeListContainers(
@@ -1390,13 +1393,15 @@ describe('MCP tool contracts', () => {
         actively_tracked: true,
         include: ['shipment', 'pod_terminal'],
       },
-      { format: 'mapped', page: 1, pageSize: 25 },
+      { format: 'both', includeHolds: true, page: 1, pageSize: 25 },
     );
     expect(result.items).toHaveLength(1);
   });
 
   it('list_containers normalizes include values', async () => {
-    const list = vi.fn().mockResolvedValue({ items: [{ id: 'container-2' }] });
+    const list = vi
+      .fn()
+      .mockResolvedValue(bothFormats({ items: [{ id: 'container-2' }] }));
     const client = asClient({ containers: { list } });
 
     const result = await executeListContainers(
@@ -1414,7 +1419,7 @@ describe('MCP tool contracts', () => {
         actively_tracked: true,
         include: ['shipment', 'pod_terminal'],
       },
-      { format: 'mapped', page: 1, pageSize: 10 },
+      { format: 'both', includeHolds: true, page: 1, pageSize: 10 },
     );
     expect(result.items).toHaveLength(1);
   });
@@ -1448,7 +1453,9 @@ describe('MCP tool contracts', () => {
   });
 
   it('list tools use compact defaults when pagination and relationships are omitted', async () => {
-    const containersList = vi.fn().mockResolvedValue({ items: [] });
+    const containersList = vi
+      .fn()
+      .mockResolvedValue(bothFormats({ items: [] }));
     const shipmentsList = vi.fn().mockResolvedValue({ items: [] });
     const trackingRequestsList = vi.fn().mockResolvedValue({ items: [] });
     const client = asClient({
@@ -1462,7 +1469,8 @@ describe('MCP tool contracts', () => {
     await executeListTrackingRequests({}, client);
 
     expect(containersList).toHaveBeenCalledWith(expect.any(Object), {
-      format: 'mapped',
+      format: 'both',
+      includeHolds: true,
       page: undefined,
       pageSize: 25,
     });
@@ -1485,7 +1493,9 @@ describe('MCP tool contracts', () => {
   });
 
   it('list executors defensively clamp page sizes to 25', async () => {
-    const containersList = vi.fn().mockResolvedValue({ items: [] });
+    const containersList = vi
+      .fn()
+      .mockResolvedValue(bothFormats({ items: [] }));
     const shipmentsList = vi.fn().mockResolvedValue({ items: [] });
     const trackingRequestsList = vi.fn().mockResolvedValue({ items: [] });
     const client = asClient({
@@ -1499,7 +1509,8 @@ describe('MCP tool contracts', () => {
     await executeListTrackingRequests({ page_size: 100 }, client);
 
     expect(containersList).toHaveBeenCalledWith(expect.any(Object), {
-      format: 'mapped',
+      format: 'both',
+      includeHolds: true,
       page: undefined,
       pageSize: 25,
     });
