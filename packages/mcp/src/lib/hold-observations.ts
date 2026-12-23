@@ -26,11 +26,30 @@ const freightReleaseSchema = observationSchema
     state: z.enum(['held', 'pending', 'cleared', 'unknown']),
   });
 
+const releaseReportSchema = observationSchema.pick({
+  source: true,
+  state: true,
+  recorded_at: true,
+  detail: true,
+});
+
+const shippingLineReleaseSchema = z
+  .object({
+    state: z.enum(['released', 'held', 'pending', 'unknown']),
+    reports: z.array(releaseReportSchema),
+  })
+  .describe(
+    'Whether the shipping line has released the container, as the dashboard shows it: the POD terminal decides when it has reported, otherwise the shipping line. reports has the latest status from each, and they can differ. unknown means neither has reported.',
+  );
+
+type ShippingLineRelease = z.infer<typeof shippingLineReleaseSchema>;
+
 export const holdFields = {
+  shipping_line_release: shippingLineReleaseSchema,
   carrier_freight_releases: z
     .array(freightReleaseSchema)
     .describe(
-      'Latest carrier freight report per bill of lading. Only cleared confirms release. An empty list means unknown. The carrier release time is unavailable.',
+      'Latest carrier report on freight charges per bill of lading. cleared means the charges are settled, not that the cargo is released: use shipping_line_release for that. An empty list means unknown.',
     ),
   facility_holds: z
     .array(
@@ -55,6 +74,7 @@ interface Linkage {
 interface ContainerRelationships {
   general_holds?: { data?: Linkage[] };
   container_holds?: { data?: Linkage[] };
+  pod_terminal?: { data?: Linkage | null };
 }
 
 interface HoldResource extends Linkage {
@@ -100,6 +120,41 @@ function freightRelease(hold: HoldResource) {
   };
 }
 
+const RELEASE_STATE = {
+  held: 'held',
+  pending: 'pending',
+  unknown: 'unknown',
+  cleared: 'released',
+} as const;
+
+// Same rule as the dashboard's Release Status: the POD
+// terminal's line hold decides, and the carrier's is the fallback. Several bills
+// can share a container, so the most blocking state wins.
+function shippingLineRelease(
+  general: HoldResource[],
+  facility: HoldResource[],
+  podTerminalId: string | undefined,
+): ShippingLineRelease {
+  const isLine = (hold: HoldResource) => hold.attributes?.hold_type === 'line';
+  const carrier = general.filter(isLine);
+  const terminal = facility.filter(
+    (hold) =>
+      isLine(hold) &&
+      podTerminalId !== undefined &&
+      hold.relationships?.terminal?.data?.id === podTerminalId,
+  );
+  const deciding = terminal.length > 0 ? terminal : carrier;
+  const blocking = (['held', 'pending', 'unknown', 'cleared'] as const).find(
+    (state) => deciding.some((hold) => hold.attributes?.state === state),
+  );
+  return {
+    state: RELEASE_STATE[blocking ?? 'unknown'],
+    reports: [...carrier, ...terminal]
+      .flatMap(observations)
+      .map((row) => releaseReportSchema.parse(row)),
+  };
+}
+
 function facilityHold(hold: HoldResource) {
   const attrs = hold.attributes;
   if (!attrs?.hold_type || !attrs.state) return;
@@ -128,14 +183,24 @@ function linked<T>(
 export function indexHoldReports(included: HoldResource[]) {
   const bills = new Map<string, ReturnType<typeof freightRelease>>();
   const facilities = new Map<string, ReturnType<typeof facilityHold>>();
+  const holds = new Map<string, HoldResource>();
   for (const resource of included) {
+    holds.set(`${resource.type}:${resource.id}`, resource);
     if (resource.type === 'bill_of_lading_hold')
       bills.set(resource.id, freightRelease(resource));
     if (resource.type === 'container_hold')
       facilities.set(resource.id, facilityHold(resource));
   }
 
+  const resolve = (refs: Linkage[] | undefined) =>
+    (refs ?? []).flatMap((ref) => holds.get(`${ref.type}:${ref.id}`) ?? []);
+
   return (relationships?: ContainerRelationships) => ({
+    shipping_line_release: shippingLineRelease(
+      resolve(relationships?.general_holds?.data),
+      resolve(relationships?.container_holds?.data),
+      relationships?.pod_terminal?.data?.id,
+    ),
     carrier_freight_releases: linked(
       relationships?.general_holds?.data,
       'bill_of_lading_hold',

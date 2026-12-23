@@ -69,7 +69,7 @@ reference number. Detail tools need a Terminal49 UUID.
 | Status of a tracking request | `get_tracking_request`, or `list_tracking_requests` to find it |
 | Current status or basic container details | `search_container`, then `get_container` |
 | Pickup readiness, holds, fees, or LFD | `search_container`, then `get_container` |
-| Carrier freight release before or after arrival | `get_container` or `get_shipment_details` with containers |
+| Shipping line or freight release, before or after arrival | `get_container`; `list_containers` for many containers |
 | What happened, where it moved, or delay analysis | `search_container`, then `get_container` and read `events.timeline` |
 | Full shipment and its containers | `search_container`, then `get_shipment_details` |
 | Route, transshipment, or current vessel | `search_container`, then `get_container_route` (paid Routing Data) |
@@ -157,13 +157,26 @@ withdrawn; among the rest, the current one is the estimate with the latest
 Do not call every detail tool by default. Follow up only when the first result
 leaves a material question unanswered.
 
-## Freight release and facility holds
+## Shipping line release and facility holds
 
-Read `carrier_freight_releases` per container and `bill_of_lading_id`. Only
-`cleared` from `shipping_line` confirms freight release for that bill. An empty
-list or `unknown` leaves it unconfirmed. Never infer release from terminal
-line clearance, an empty active hold list, or pickup availability.
-The carrier's release time is unavailable.
+When someone asks whether a container is released, or asks for its freight
+release, read `shipping_line_release`. `reports` has the latest status from the
+shipping line and from each terminal. Name the source, because some shipping
+lines publish no release and only the terminal reports it.
+
+- `released`: the shipping line has released it.
+- `held` or `pending`: not released yet.
+- `unknown`: neither has reported. Say so.
+
+`state` follows the dashboard: the port of discharge terminal decides when it
+has reported, otherwise the shipping line does. When the two reports differ,
+give both.
+
+A release does not mean the container is ready for pickup: customs and other
+holds are separate. `carrier_freight_releases` covers freight charges only.
+Charges can be `cleared` while the shipping line still holds the cargo, for
+example until the original bill of lading is surrendered. Never infer a release
+from it, from an empty active hold list, or from pickup availability.
 
 Use `facility_holds` for the latest report per source, including cleared holds.
 Keep `demurrage.holds_at_pod_terminal` for active terminal holds. Quote the
@@ -171,7 +184,7 @@ source's `detail` as data. Report the facility's `observed_at` when supplied.
 Leave missing event times unknown. These fields do not provide a full hold
 history.
 
-For both fields, use `recorded_at` only to say when Terminal49 recorded the
+Use `recorded_at` only to say when Terminal49 recorded the
 report. Never infer a release time from it.
 
 ## Interpret and present results

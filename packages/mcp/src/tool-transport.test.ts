@@ -6,6 +6,7 @@ import { createMcpHandler } from '@modelcontextprotocol/server';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { mapContainerRoute } from '@terminal49/sdk';
 import { createTerminal49McpServer } from './server.js';
+import { bothFormats } from './test/both-formats.js';
 import { EXPECTED_ROUTE_SUMMARY, routeFixture } from './test/route-fixture.js';
 
 vi.mock('@sentry/node', () => ({
@@ -266,25 +267,27 @@ function configureHappyPath(toolName: ToolName): void {
       });
       return;
     case 'list_containers':
-      sdk.containersList.mockResolvedValue({
-        items: [
-          {
-            id: CONTAINER_ID,
-            number: 'CAIU1234567',
-            currentStatus: 'available',
-            podDischargedAt: '2026-08-19T14:00:00Z',
-            availableForPickup: true,
-            pickupLfd: '2026-08-24',
-            holdsAtPodTerminal: [],
-            terminals: {
-              podTerminal: { name: 'APM Terminals Pier 400' },
+      sdk.containersList.mockResolvedValue(
+        bothFormats({
+          items: [
+            {
+              id: CONTAINER_ID,
+              number: 'CAIU1234567',
+              currentStatus: 'available',
+              podDischargedAt: '2026-08-19T14:00:00Z',
+              availableForPickup: true,
+              pickupLfd: '2026-08-24',
+              holdsAtPodTerminal: [],
+              terminals: {
+                podTerminal: { name: 'APM Terminals Pier 400' },
+              },
             },
-          },
-        ],
-        links: { self: 'https://api.test/containers?page[number]=1' },
-        meta: { total: 1 },
-        unsupportedFilters: [],
-      });
+          ],
+          links: { self: 'https://api.test/containers?page[number]=1' },
+          meta: { total: 1 },
+          unsupportedFilters: [],
+        }),
+      );
       return;
     case 'list_tracking_requests':
       sdk.trackingRequestsList.mockResolvedValue({
