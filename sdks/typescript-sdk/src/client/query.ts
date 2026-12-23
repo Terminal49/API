@@ -62,6 +62,23 @@ export function normalizeIncludeWithDefault<TInclude extends string>(
   return normalizeInclude(include ?? defaultInclude);
 }
 
+/** Hold resources are opt-in and only appear in the raw JSON:API document. */
+export function detailQuery(
+  include: string | undefined,
+  includeHolds: boolean | undefined,
+  resource: 'container' | 'shipment',
+) {
+  const paths = new Set(include?.split(','));
+  if (!includeHolds || (resource === 'shipment' && !paths.has('containers'))) {
+    return include ? { include } : undefined;
+  }
+
+  const prefix = resource === 'shipment' ? 'containers.' : '';
+  paths.add(prefix + 'general_holds');
+  paths.add(prefix + 'container_holds');
+  return { include: [...paths].join(','), 'flag[holds_v2]': true };
+}
+
 /**
  * Clamp a requested page size into the range the API actually honors: at least
  * 1, at most {@link MAX_PAGE_SIZE}. Returns `undefined` when no size was given

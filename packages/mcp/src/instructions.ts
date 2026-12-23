@@ -133,19 +133,28 @@ function approvalRule(writes: readonly WriteTool[]): string {
 }
 
 /** Which tools change account records, and the rules for using them. */
-function writeRules(tools: readonly RegisteredTool[]): string {
+function writeRules(
+  tools: readonly RegisteredTool[],
+  feedbackAvailable: boolean,
+): string {
   const writes = tools.filter(isWriteTool);
   if (writes.length === 0) return `These tools only fetch data. ${UNTRUSTED}`;
   const [tool, them] = writes.length === 1 ? ['tool', 'it'] : ['tools', 'them'];
   const trackingRule = writes.some((entry) => entry.name === 'track_container')
     ? ' Call track_container only when the user asks to track or add a number; tracking uses quota and may incur charges.'
     : '';
-  return `Write ${tool}: ${nameList(writes)}. Call ${them} only when the user asks. ${trackingRule} The other tools only fetch data.${approvalRule(writes)} ${UNTRUSTED}`;
+  // The server guide is shared across clients. The feedback tool itself is
+  // advertised per request, so never name a tool that might be unavailable.
+  const otherTools = feedbackAvailable
+    ? 'Show feedback and get approval before sending.'
+    : 'The other tools only fetch data.';
+  return `Write ${tool}: ${nameList(writes)}. Call ${them} only when the user asks. ${trackingRule} ${otherTools}${approvalRule(writes)} ${UNTRUSTED}`;
 }
 
 /** The instructions for a server that registers exactly these tools. */
 export function buildServerInstructions(
   tools: readonly RegisteredTool[],
+  feedbackAvailable = false,
 ): string {
   const registered = new Set(tools.map((tool) => tool.name));
   const keep = (segment: Segment) =>
@@ -164,7 +173,11 @@ export function buildServerInstructions(
       .trim(),
   );
 
-  return [intro, ...(registered.size > 0 ? [writeRules(tools)] : []), ...guides]
+  return [
+    intro,
+    ...(registered.size > 0 ? [writeRules(tools, feedbackAvailable)] : []),
+    ...guides,
+  ]
     .filter((paragraph): paragraph is string => Boolean(paragraph))
     .join('\n\n');
 }

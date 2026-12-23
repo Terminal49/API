@@ -94,7 +94,8 @@ interface ContainerStatusAttrs {
  * no `current_status`. Delivery is gated strictly on `delivered_at`.
  */
 function deriveStatusCode(attrs: ContainerStatusAttrs): string {
-  if (!attrs.pod_arrived_at || !attrs.pod_discharged_at) return 'on_ship';
+  // A discharge can be reported before the ship's arrival reaches the API.
+  if (!attrs.pod_discharged_at) return 'on_ship';
   if (attrs.delivered_at) return 'delivered';
   if (attrs.pod_rail_loaded_at && !attrs.final_destination_full_out_at) {
     return 'on_rail';

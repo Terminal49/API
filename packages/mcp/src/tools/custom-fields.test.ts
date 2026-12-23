@@ -138,7 +138,7 @@ describe('get_container custom fields', () => {
     expect(client.containers.get).toHaveBeenCalledWith(
       'c-1',
       ['shipment', 'pod_terminal', 'transport_events'],
-      { format: 'raw' },
+      { format: 'raw', includeHolds: true },
     );
     expect(client.containers.customFields).toHaveBeenCalledWith('c-1', {
       format: 'mapped',

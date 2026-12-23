@@ -27,6 +27,49 @@ describe('evaluateDemurrageUrgency', () => {
     expect(JSON.stringify(result)).not.toMatch(/75-150/);
   });
 
+  it('uses a terminal total when there are no priced line items', () => {
+    const result = evaluateDemurrageUrgency(
+      {
+        fees_at_pod_terminal: [
+          { type: 'total', amount: 95, currency_code: 'CAD' },
+        ],
+      },
+      NOW,
+    );
+
+    expect(result.total_amount).toBe(95);
+    expect(result.currency_code).toBe('CAD');
+  });
+
+  it('keeps a reported total when the item has no amount', () => {
+    const result = evaluateDemurrageUrgency(
+      {
+        fees_at_pod_terminal: [
+          { type: 'exam', currency_code: 'USD' },
+          { type: 'total', amount: 60, currency_code: 'USD' },
+        ],
+      },
+      NOW,
+    );
+
+    expect(result.total_amount).toBe(60);
+  });
+
+  it('sums line items even when a separate total differs', () => {
+    const result = evaluateDemurrageUrgency(
+      {
+        fees_at_pod_terminal: [
+          { type: 'total', amount: 100, currency_code: 'USD' },
+          { type: 'exam', amount: 80, currency_code: 'USD' },
+          { type: 'other', amount: 10, currency_code: 'USD' },
+        ],
+      },
+      NOW,
+    );
+
+    expect(result.total_amount).toBe(90);
+  });
+
   it('flags overdue urgency when LFD is in the past and data is fresh', () => {
     const result = evaluateDemurrageUrgency(
       {

@@ -1,6 +1,6 @@
 ---
 title: "Terminal49 MCP server quickstart"
-description: "Set up the Terminal49 MCP server in Claude, ChatGPT, Cursor, Copilot, or any MCP client to query live shipment and container tracking data from your AI tool."
+description: "Set up the Terminal49 MCP server in Claude, ChatGPT, Cursor, Microsoft 365 Copilot, or any MCP client to query live container tracking data."
 keywords:
   - "Terminal49 MCP server"
   - "AI container tracking"
@@ -13,7 +13,7 @@ keywords:
 This guide covers everything you need to connect an MCP client to Terminal49's container tracking data.
 
 <Note>
-Just want to get started fast? See the per-tool setup guides for [Claude](/mcp/setup/claude), [Claude Code](/mcp/setup/claude-code), [ChatGPT](/mcp/setup/chatgpt), [Cursor](/mcp/setup/cursor), [Microsoft Copilot](/mcp/setup/microsoft-copilot), [VS Code](/mcp/setup/vs-code), [Gemini](/mcp/setup/gemini), and [Antigravity](/mcp/setup/antigravity), or the [MCP Overview](/mcp/home) for a 5-minute setup.
+Just want to get started fast? See the per-tool setup guides for [Claude](/mcp/setup/claude), [Claude Code](/mcp/setup/claude-code), [ChatGPT](/mcp/setup/chatgpt), [Cursor](/mcp/setup/cursor), [Microsoft 365 Copilot](/mcp/setup/microsoft-copilot), [VS Code](/mcp/setup/vs-code), [Gemini](/mcp/setup/gemini), and [Antigravity](/mcp/setup/antigravity), or the [MCP Overview](/mcp/home) for a 5-minute setup.
 </Note>
 
 ## Prerequisites
@@ -31,7 +31,7 @@ Before you begin, make sure you have:
     Required if running the MCP server locally
   </Card>
   <Card title="MCP client" icon="robot">
-    Claude, ChatGPT, Cursor, Microsoft Copilot, VS Code, Gemini, Antigravity, or any MCP-compatible client
+    Claude, ChatGPT, Cursor, Microsoft 365 Copilot, VS Code, Gemini, Antigravity, or any MCP-compatible client
   </Card>
 </CardGroup>
 
@@ -90,7 +90,7 @@ Most clients connect with just the server URL and a browser sign-in — no API k
 - [Claude Code](/mcp/setup/claude-code) – one `claude mcp add` command
 - [ChatGPT](/mcp/setup/chatgpt) – install from the ChatGPT Plugins Directory
 - [Cursor](/mcp/setup/cursor) – `mcp.json` or Cursor Settings → MCP
-- [Microsoft Copilot](/mcp/setup/microsoft-copilot) – Copilot Studio agent tools
+- [Microsoft 365 Copilot](/mcp/setup/microsoft-copilot) – install from [Microsoft Marketplace](https://marketplace.microsoft.com/en-us/product/WA200013909) or use Copilot Studio
 - [VS Code](/mcp/setup/vs-code) – GitHub Copilot agent mode
 - [Gemini](/mcp/setup/gemini) – Gemini app custom apps (personal Google accounts)
 - [Antigravity](/mcp/setup/antigravity) – Google Antigravity
@@ -163,7 +163,7 @@ Once configured, verify everything works:
   <Step title="Ask Claude to list tools">
     > "List the tools available in the Terminal49 MCP server."
 
-    Claude should respond with a list of 31 tools including `search_container`, `track_container`, the list tools, and the trade intelligence tools.
+    Claude should respond with a list of 32 tools including `search_container`, `track_container`, the list tools, and the trade intelligence tools.
   </Step>
   <Step title="Search for a test container">
     > "Using the Terminal49 MCP server, search for container TCLU1234567 and summarize its status."
@@ -416,7 +416,7 @@ curl -X POST https://mcp.terminal49.com \
 ## Related guides
 
 - [MCP Overview](/mcp/home) — Quick start and tools reference
-- Setup guides: [Claude](/mcp/setup/claude), [Claude Code](/mcp/setup/claude-code), [ChatGPT](/mcp/setup/chatgpt), [Cursor](/mcp/setup/cursor), [Microsoft Copilot](/mcp/setup/microsoft-copilot), [VS Code](/mcp/setup/vs-code), [Gemini](/mcp/setup/gemini), [Antigravity](/mcp/setup/antigravity), [Agent plugins](/mcp/setup/agent-plugins), [Other clients](/mcp/setup/other-clients)
+- Setup guides: [Claude](/mcp/setup/claude), [Claude Code](/mcp/setup/claude-code), [ChatGPT](/mcp/setup/chatgpt), [Cursor](/mcp/setup/cursor), [Microsoft 365 Copilot](/mcp/setup/microsoft-copilot), [VS Code](/mcp/setup/vs-code), [Gemini](/mcp/setup/gemini), [Antigravity](/mcp/setup/antigravity), [Agent plugins](/mcp/setup/agent-plugins), [Other clients](/mcp/setup/other-clients)
 - [Rate Limiting](/api-docs/in-depth-guides/rate-limiting) — API limits (same for MCP)
 - [Test Numbers](/api-docs/useful-info/test-numbers) — Containers for testing
 - [Webhooks](/api-docs/in-depth-guides/webhooks) — Real-time updates

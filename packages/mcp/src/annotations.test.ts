@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { createTerminal49McpServer } from './server.js';
 import {
   DEFAULT_TOOLSETS,
+  selectTools,
   TOOL_REGISTRY,
   type ToolDefinition,
   TOOLSETS,
@@ -70,6 +71,8 @@ type ClaudeSubmission = {
   };
   listing: {
     tool_names: string[];
+    description: string;
+    categories: string[];
     name: string;
     tagline: string;
     documentation_url: string;
@@ -107,7 +110,9 @@ describe('MCP tool annotations', () => {
   it('annotates every registered tool with a title and boolean hints', () => {
     const tools = getRegisteredTools(TOOLSETS);
 
-    expect(Object.keys(tools)).toHaveLength(TOOL_REGISTRY.length);
+    expect(Object.keys(tools)).toHaveLength(
+      selectTools({ toolsets: TOOLSETS, readOnly: false }).length,
+    );
     for (const [name, tool] of Object.entries(tools)) {
       expect(tool.title?.trim(), `${name}.title`).toBeTruthy();
       for (const hint of [
@@ -211,12 +216,12 @@ describe('MCP tool annotations', () => {
     }
   });
 
-  it('marks only search_docs as open world', () => {
+  it('marks docs search and feedback as open world', () => {
     expect(
       TOOL_REGISTRY.filter((tool) => tool.annotations.openWorldHint).map(
         (tool) => tool.name,
       ),
-    ).toEqual(['search_docs']);
+    ).toEqual(['search_docs', 'send_feedback']);
   });
 
   it('lists exactly the default toolset tools, with live annotations, in the store submissions', () => {
@@ -309,7 +314,7 @@ describe('MCP tool annotations', () => {
     });
     expect(claude.listing).toMatchObject({
       name: 'Terminal49',
-      tagline: 'Track ocean shipments',
+      tagline: 'Track ocean shipments and containers',
       documentation_url: 'https://terminal49.com/docs/mcp/home',
       privacy_policy_url: 'https://terminal49.com/privacy',
       terms_of_service_url: 'https://terminal49.com/terms',
@@ -317,7 +322,11 @@ describe('MCP tool annotations', () => {
     });
     expect(claude.listing.icon).toMatch(/terminal49-light\.png$/);
     expect(claude.listing.icon_dark).toMatch(/terminal49-dark\.png$/);
-    expect(claude.listing.tagline.length).toBeLessThanOrEqual(55);
+    expect(claude.listing.tagline.length).toBeLessThanOrEqual(200);
+    expect(claude.listing.description.trim().length).toBeGreaterThan(0);
+    expect(claude.listing.description.length).toBeLessThanOrEqual(2000);
+    expect(claude.listing.categories.length).toBeGreaterThanOrEqual(1);
+    expect(claude.listing.categories.length).toBeLessThanOrEqual(5);
     expect(claude.capabilities).toMatchObject({
       reads_data: true,
       writes_data: true,

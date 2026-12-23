@@ -2,7 +2,7 @@ import type { ToolContext } from './context.js';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import {
   executeSearchDocs,
-  MINTLIFY_DOCS_MCP_URL,
+  PUBLIC_DOCS_SEARCH_URL,
   MINTLIFY_SEARCH_API_URL,
 } from './search-docs.js';
 import { searchHelpCenter } from './help-center.js';
@@ -10,355 +10,168 @@ import { searchHelpCenter } from './help-center.js';
 vi.mock('./help-center.js', () => ({
   searchHelpCenter: vi.fn(async () => []),
 }));
-
 const context: Pick<ToolContext, 'me'> = {
-  me: async () => ({
-    id: 'dummy-key',
-    kind: 'api_key',
-    channel: 'api',
-    features: {},
-    account: { id: 'dummy-account', companyName: 'Example' },
-    user: null,
-  }),
+  me: async () => {
+    throw new Error('Public search must not need identity');
+  },
 };
-
-function sse(result: unknown): string {
-  return `event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: 1, result })}\n\n`;
-}
-
-function textResult(
-  title: string,
-  link: string,
-  page: string,
-  content: string,
+const help = {
+  title: 'Get an API key',
+  url: 'https://help.terminal49.com/articles/1-api-key',
+  text: 'Set up access.',
+};
+const route = 'https://terminal49.com/docs/api-docs/in-depth-guides/routing';
+function searchResult(
+  url = route,
+  content = 'GET /v2/containers/{id}/map_geojson returns a GeoJSON FeatureCollection.',
 ) {
-  return {
-    type: 'text',
-    text: `Title: ${title}\nLink: ${link}\nPage: ${page}\nContent: ${content}`,
-  };
+  return `# Search results for "routing"\n\n## Routing guide\n\nSource: ${url}\nPath: /api-docs/in-depth-guides/routing\nScore: 0.9\n\n${content}\n`;
 }
 
-describe('executeSearchDocs', () => {
-  it.each([undefined, '', '   '])(
-    'keeps the public fallback independent of identity with key %s',
-    async (assistantApiKey) => {
-      const me = vi
-        .fn<ToolContext['me']>()
-        .mockRejectedValue(new Error('Invalid credential'));
-      const fetchImpl = vi
-        .fn<typeof fetch>()
-        .mockResolvedValue(new Response(sse({ content: [] })));
-      await executeSearchDocs(
-        { query: 'q' },
-        { me },
-        { assistantApiKey, fetchImpl },
+describe('public developer documentation search', () => {
+  it.each([
+    'routing API',
+    'where in our documentation can I share instructions for requesting the routing API for specific containers',
+    'request routing API data for specific containers',
+    'routing data API get container route endpoint',
+    'API reference container route routing data endpoint',
+    'routing guide request route data for container POST routing endpoint',
+  ])(
+    'returns routing instructions for %s without contacting Mintlify',
+    async (query) => {
+      vi.mocked(searchHelpCenter).mockResolvedValueOnce([help]);
+      const fetchImpl = vi.fn<typeof fetch>(async (input) => {
+        const url = new URL(String(input));
+        expect(`${url.origin}${url.pathname}`).toBe(PUBLIC_DOCS_SEARCH_URL);
+        expect(url.searchParams.get('q')).toBe(query);
+        return new Response(searchResult());
+      });
+      const result = await executeSearchDocs({ query }, context, { fetchImpl });
+      expect(result.results[0]?.url).toBe(route);
+      expect(result.results[0]?.content).toContain(
+        'GET /v2/containers/{id}/map_geojson',
       );
-      expect(me).not.toHaveBeenCalled();
-      expect(fetchImpl).toHaveBeenCalledWith(
-        MINTLIFY_DOCS_MCP_URL,
-        expect.anything(),
-      );
+      expect(result.results[1]?.url).toBe(help.url);
+      expect(fetchImpl).toHaveBeenCalledOnce();
+      const init = fetchImpl.mock.calls[0]![1]!;
+      expect(init.redirect).toBe('error');
+      expect(new Headers(init.headers).get('Accept')).toBe('*/*');
+      expect(new Headers(init.headers).has('Authorization')).toBe(false);
     },
   );
 
-  it('never sends the operator key when identity validation fails', async () => {
-    const me = vi
-      .fn<ToolContext['me']>()
-      .mockRejectedValue(new Error('Invalid credential'));
-    const fetchImpl = vi.fn<typeof fetch>();
-    await expect(
-      executeSearchDocs(
-        { query: 'q' },
-        { me },
-        { assistantApiKey: 'mint_dsc_dummy', fetchImpl },
-      ),
-    ).rejects.toThrow('Invalid credential');
-    expect(me).toHaveBeenCalledOnce();
-    expect(fetchImpl).not.toHaveBeenCalled();
+  it('keeps multiline section contents and anchors across multiple results', async () => {
+    const body =
+      searchResult(
+        `${route}#getting-started`,
+        'First paragraph.\n\n#### Example\n\nGET /v2/containers/{id}/map_geojson',
+      ) +
+      '\n## Webhooks\n\nSource: https://terminal49.com/docs/webhooks\nPath: /webhooks\nScore: 0.8\n\nWebhook instructions.';
+    const result = await executeSearchDocs({ query: 'routing' }, context, {
+      fetchImpl: async () => new Response(body),
+    });
+    expect(result.results).toHaveLength(2);
+    expect(result.results[0]?.url).toBe(`${route}#getting-started`);
+    expect(result.results[0]?.page).toBe('api-docs/in-depth-guides/routing');
+    expect(result.results[0]?.content).toContain('#### Example\n\nGET');
+    expect(result.results[1]?.content).toBe('Webhook instructions.');
   });
 
-  it('forwards the query to the Mintlify docs MCP and parses results', async () => {
-    const fetchImpl = vi.fn(
-      async () =>
-        new Response(
-          sse({
-            content: [
-              textResult(
-                'Set up webhooks',
-                'https://terminal49.com/docs/api-docs/in-depth-guides/webhooks',
-                'api-docs/in-depth-guides/webhooks',
-                'This guide shows how to configure a webhook consumer.',
-              ),
-              textResult(
-                'Elsewhere',
-                'https://example.com/page',
-                'x',
-                'not ours',
-              ),
-            ],
-          }),
-        ),
-    );
-
-    const result = await executeSearchDocs({ query: 'webhooks' }, context, {
-      fetchImpl: fetchImpl as typeof fetch,
-    });
-
-    const [url, init] = fetchImpl.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ];
-    expect(url).toBe(MINTLIFY_DOCS_MCP_URL);
-    expect(JSON.parse(init.body as string).params).toEqual({
-      name: 'search_terminal49',
-      arguments: { query: 'webhooks' },
-    });
-    expect(result).toEqual({
-      query: 'webhooks',
-      total_results: 1,
-      results: [
-        {
-          title: 'Set up webhooks',
-          url: 'https://terminal49.com/docs/api-docs/in-depth-guides/webhooks',
-          page: 'api-docs/in-depth-guides/webhooks',
-          content: 'This guide shows how to configure a webhook consumer.',
-        },
-      ],
-    });
-  });
-
-  it('selects the matching response after SSE notifications and other responses', async () => {
-    const notification =
-      'data: {"jsonrpc":"2.0","method":"notifications/progress"}\r\n\r\n';
-    const unrelated =
-      'data: {"jsonrpc":"2.0","id":2,"result":{"content":[]}}\r\n\r\n';
-    const response = sse({
-      content: [
-        textResult(
-          'Guide',
-          'https://terminal49.com/docs/guide',
-          'guide',
-          'Content',
-        ),
-      ],
-    }).replace(/\n/g, '\r\n');
-    const fetchImpl = vi.fn(
-      async () => new Response(notification + unrelated + response),
-    );
+  it.each([
+    'https://example.com/docs/guide',
+    'https://terminal49.com/docs-other',
+    'https://terminal49.com/docs/../account',
+    'https://user:pass@terminal49.com/docs/guide',
+  ])('rejects unsafe result URL %s', async (url) => {
     const result = await executeSearchDocs({ query: 'q' }, context, {
-      fetchImpl: fetchImpl as typeof fetch,
+      fetchImpl: async () => new Response(searchResult(url)),
     });
-    expect(result.results.map((item) => item.title)).toEqual(['Guide']);
+    expect(result.results).toEqual([]);
   });
 
-  it.each([undefined, 'mint_dsc_test'])(
-    'filters normalized docs URL boundaries with key %s',
-    async (assistantApiKey) => {
-      const links = [
-        'https://terminal49.com/docs-other',
-        'https://terminal49.com/docs/../account',
-        'https://terminal49.com/docs/%2e%2e/account',
-        'https://example.com/docs/guide',
-        'https://terminal49.com/docs/guide',
-      ];
-      const fetchImpl = vi.fn(async () =>
-        assistantApiKey
-          ? Response.json(links.map((path) => ({ path, content: 'Content' })))
-          : new Response(
-              sse({
-                content: links.map((link) =>
-                  textResult('Guide', link, 'guide', 'Content'),
-                ),
-              }),
-            ),
-      );
-      const result = await executeSearchDocs({ query: 'q' }, context, {
-        assistantApiKey,
-        fetchImpl: fetchImpl as typeof fetch,
-      });
-      expect(result.results.map((item) => item.url)).toEqual([
-        'https://terminal49.com/docs/guide',
-      ]);
-    },
-  );
-
-  it('applies the limit and truncates long excerpts', async () => {
-    const many = Array.from({ length: 4 }, (_, i) =>
-      textResult(
-        `T${i}`,
-        `https://terminal49.com/docs/p${i}`,
-        `p${i}`,
-        'x'.repeat(2_000),
-      ),
-    );
-    const fetchImpl = vi.fn(async () => new Response(sse({ content: many })));
-
-    const result = await executeSearchDocs({ query: 'q', limit: 2 }, context, {
-      fetchImpl: fetchImpl as typeof fetch,
+  it('enforces the combined limit and excerpt bound', async () => {
+    vi.mocked(searchHelpCenter).mockResolvedValueOnce([help]);
+    const result = await executeSearchDocs({ query: 'q', limit: 1 }, context, {
+      fetchImpl: async () =>
+        new Response(searchResult(route, 'x'.repeat(2000))),
     });
-
-    expect(result.total_results).toBe(2);
-    expect(result.results[0].content.length).toBe(1_201);
+    expect(result.results).toHaveLength(1);
+    expect(result.results[0]?.content.length).toBe(1201);
   });
 
-  it('throws on upstream HTTP and tool errors', async () => {
-    const httpError = vi.fn(async () => new Response('nope', { status: 502 }));
+  it('reports missing developer coverage even when Help Center results succeed', async () => {
+    vi.mocked(searchHelpCenter).mockResolvedValueOnce([help]);
+    const result = await executeSearchDocs({ query: 'q' }, context, {
+      fetchImpl: async () => new Response('not found', { status: 404 }),
+    });
+    expect(result.results[0]?.url).toBe(help.url);
+    expect(result.warnings?.[0]).toContain('only the Help Center');
+  });
+
+  it('returns docs when Help Center fails', async () => {
+    vi.mocked(searchHelpCenter).mockRejectedValueOnce(new Error('unavailable'));
+    const result = await executeSearchDocs({ query: 'q' }, context, {
+      fetchImpl: async () => new Response(searchResult()),
+    });
+    expect(result.results[0]?.url).toBe(route);
+  });
+
+  it('distinguishes empty searches from invalid responses and unavailable sources', async () => {
+    expect(
+      (
+        await executeSearchDocs({ query: 'q' }, context, {
+          fetchImpl: async () =>
+            new Response('# Search results for "q"\n\nNo results found.'),
+        })
+      ).results,
+    ).toEqual([]);
     await expect(
       executeSearchDocs({ query: 'q' }, context, {
-        fetchImpl: httpError as typeof fetch,
+        fetchImpl: async () => new Response('<html>Unavailable</html>'),
       }),
-    ).rejects.toThrow('HTTP 502');
-
-    const toolError = vi.fn(
-      async () => new Response(sse({ content: [], isError: true })),
-    );
+    ).rejects.toThrow('Invalid public documentation');
     await expect(
       executeSearchDocs({ query: 'q' }, context, {
-        fetchImpl: toolError as typeof fetch,
+        fetchImpl: async () =>
+          new Response('private upstream detail', { status: 503 }),
       }),
-    ).rejects.toThrow('returned an error');
-  });
-
-  describe('with a Mintlify assistant API key', () => {
-    it('uses the REST search API and maps path results to docs links', async () => {
-      const fetchImpl = vi.fn(async () =>
-        Response.json([
-          {
-            content: '## Set up webhooks\n\nConfigure a consumer.',
-            path: 'api-docs/in-depth-guides/webhooks',
-            metadata: {},
-          },
-          {
-            content: 'Retries happen.',
-            path: '/api-docs/webhooks/overview',
-            metadata: { title: 'Webhooks overview' },
-          },
-          { content: 'elsewhere', path: 'https://example.com/x' },
-        ]),
-      );
-
-      const result = await executeSearchDocs(
-        { query: 'webhooks', limit: 3 },
-        context,
-        {
-          assistantApiKey: 'mint_dsc_test',
-          fetchImpl: fetchImpl as typeof fetch,
-        },
-      );
-
-      const [url, init] = fetchImpl.mock.calls[0] as unknown as [
-        string,
-        RequestInit,
-      ];
-      expect(url).toBe(MINTLIFY_SEARCH_API_URL);
-      expect(new Headers(init.headers).get('Authorization')).toBe(
-        'Bearer mint_dsc_test',
-      );
-      expect(JSON.parse(init.body as string)).toEqual({
-        query: 'webhooks',
-        pageSize: 3,
-      });
-      expect(result.results).toEqual([
-        {
-          title: 'Set up webhooks',
-          url: 'https://terminal49.com/docs/api-docs/in-depth-guides/webhooks',
-          page: 'api-docs/in-depth-guides/webhooks',
-          content: '## Set up webhooks\n\nConfigure a consumer.',
-        },
-        {
-          title: 'Webhooks overview',
-          url: 'https://terminal49.com/docs/api-docs/webhooks/overview',
-          page: 'api-docs/webhooks/overview',
-          content: 'Retries happen.',
-        },
-      ]);
-    });
-
-    it('reports REST failures without upstream details', async () => {
-      const fetchImpl = vi.fn(
-        async () =>
-          new Response('denied: upstream-canary mint_dsc_test', {
-            status: 401,
-          }),
-      );
-
-      await expect(
-        executeSearchDocs({ query: 'q' }, context, {
-          assistantApiKey: 'mint_dsc_test',
-          fetchImpl: fetchImpl as typeof fetch,
-        }),
-      ).rejects.toMatchObject({
-        message: 'Documentation search failed (HTTP 401).',
-      });
-    });
+    ).rejects.toThrow('HTTP 503');
   });
 });
 
-describe('executeSearchDocs with the Help Center', () => {
-  const help = {
-    title: 'Sharing Container Views',
-    url: 'https://help.terminal49.com/articles/1-sharing-container-views',
-    text: 'Share custom views without requiring a login.',
-  };
-  const docsResponse = () =>
-    new Response(
-      sse({
-        content: [
-          textResult(
-            'Deep linking',
-            'https://terminal49.com/docs/api-docs/in-depth-guides/dashboard-deep-linking',
-            'api-docs/in-depth-guides/dashboard-deep-linking',
-            'Link to the dashboard.',
-          ),
-        ],
+describe('configured Mintlify REST compatibility', () => {
+  it('validates identity before using the operator key', async () => {
+    const fetchImpl = vi.fn<typeof fetch>();
+    await expect(
+      executeSearchDocs({ query: 'q' }, context, {
+        assistantApiKey: 'mint_dsc_dummy',
+        fetchImpl,
       }),
+    ).rejects.toThrow('identity');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+  it('preserves REST results and never sends the key to the public site', async () => {
+    const me = vi.fn<ToolContext['me']>().mockResolvedValue({
+      id: 'dummy',
+      kind: 'api_key',
+      channel: 'api',
+      features: {},
+      account: { id: 'dummy', companyName: 'Example' },
+      user: null,
+    });
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      Response.json([{ path: 'guide', content: '## Guide\n\nInstructions.' }]),
     );
-
-  it('interleaves docs and Help Center results', async () => {
-    vi.mocked(searchHelpCenter).mockResolvedValueOnce([help]);
     const result = await executeSearchDocs(
-      { query: 'share without login' },
-      context,
-      {
-        fetchImpl: (async () => docsResponse()) as typeof fetch,
-      },
+      { query: 'q' },
+      { me },
+      { assistantApiKey: 'mint_dsc_dummy', fetchImpl },
     );
-    expect(result.results.map((r) => r.title)).toEqual([
-      'Deep linking',
-      'Sharing Container Views',
-    ]);
-    expect(result.results[1]).toEqual({
-      title: 'Sharing Container Views',
-      url: help.url,
-      page: 'articles/1-sharing-container-views',
-      content: help.text,
-    });
-  });
-
-  it('still returns docs when the Help Center fails', async () => {
-    vi.mocked(searchHelpCenter).mockRejectedValueOnce(new Error('HTTP 503'));
-    const result = await executeSearchDocs({ query: 'q' }, context, {
-      fetchImpl: (async () => docsResponse()) as typeof fetch,
-    });
-    expect(result.results.map((r) => r.title)).toEqual(['Deep linking']);
-  });
-
-  it('returns Help Center results when the docs search fails', async () => {
-    vi.mocked(searchHelpCenter).mockResolvedValueOnce([help]);
-    const result = await executeSearchDocs({ query: 'q' }, context, {
-      fetchImpl: (async () =>
-        new Response('', { status: 500 })) as typeof fetch,
-    });
-    expect(result.results.map((r) => r.title)).toEqual([
-      'Sharing Container Views',
-    ]);
-  });
-
-  it('keeps the requested limit across both sources', async () => {
-    vi.mocked(searchHelpCenter).mockResolvedValueOnce([help, help]);
-    const result = await executeSearchDocs({ query: 'q', limit: 2 }, context, {
-      fetchImpl: (async () => docsResponse()) as typeof fetch,
-    });
-    expect(result.total_results).toBe(2);
+    expect(result.results[0]?.url).toBe('https://terminal49.com/docs/guide');
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(MINTLIFY_SEARCH_API_URL);
+    expect(
+      new Headers(fetchImpl.mock.calls[0]?.[1]?.headers).get('Authorization'),
+    ).toBe('Bearer mint_dsc_dummy');
+    expect(me).toHaveBeenCalledOnce();
   });
 });
