@@ -576,6 +576,76 @@ test('tracks MCP pages outside the mcp prefix through nested navigation', () => 
   );
 });
 
+test('tracks SDK and MCP pages in tab menus', () => {
+  assert.deepEqual(
+    collectDocsRoutes({
+      tabs: [
+        {
+          tab: 'Documentation',
+          menu: [
+            { item: 'Platform', groups: [{ pages: ['api-docs/unrelated'] }] },
+            { item: 'SDK', groups: [{ pages: ['sdk/quickstart'] }] },
+            {
+              item: 'MCP & Agents',
+              groups: [
+                {
+                  group: 'Setup',
+                  pages: [
+                    'mcp/home',
+                    {
+                      group: 'More',
+                      pages: ['api-docs/in-depth-guides/new-connector'],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          tab: 'API Reference',
+          menu: [
+            { item: 'REST API', groups: [{ pages: ['api-docs/shipments'] }] },
+            {
+              item: 'TypeScript SDK',
+              groups: [{ pages: ['sdk/reference/index', 'sdk/new-guide'] }],
+            },
+          ],
+        },
+      ],
+    }),
+    [
+      'sdk/quickstart',
+      'mcp/home',
+      'api-docs/in-depth-guides/new-connector',
+      'sdk/new-guide',
+    ],
+  );
+});
+
+test('the CLI rejects an unmapped MCP page in a tab menu', (t) => {
+  const repository = createGuardRepository(t);
+  writeJson(repository, 'docs/docs.json', {
+    navigation: {
+      tabs: [
+        {
+          tab: 'Documentation',
+          menu: [
+            {
+              item: 'MCP & Agents',
+              groups: [{ pages: ['api-docs/in-depth-guides/new-connector'] }],
+            },
+          ],
+        },
+      ],
+    },
+  });
+  const result = runGuard(repository);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Docs route map drifted/);
+  assert.match(result.stderr, /api-docs\/in-depth-guides\/new-connector/);
+});
+
 test('the CLI rejects an unmapped MCP page outside the mcp prefix', (t) => {
   const repository = createGuardRepository(t);
   writeJson(repository, 'docs/docs.json', {
