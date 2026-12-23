@@ -154,10 +154,14 @@ function summarizeFees(fees: TerminalFee[] | null | undefined): {
     return { fees: [], total: 0, currency: null };
   }
 
+  const hasPricedItems = fees.some(
+    (fee) => fee.type !== 'total' && Number.isFinite(fee.amount),
+  );
   let total = 0;
   let hasAmount = false;
   const currencies = new Set<string>();
   for (const fee of fees) {
+    if (hasPricedItems && fee.type === 'total') continue;
     if (typeof fee.amount === 'number' && Number.isFinite(fee.amount)) {
       total += fee.amount;
       hasAmount = true;

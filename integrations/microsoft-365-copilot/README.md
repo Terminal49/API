@@ -78,13 +78,14 @@ mismatches during testing. Both registration and update steps use
 connect their own Terminal49 accounts. User OAuth consent, account authorization,
 and PKCE remain required. Preserve app and OAuth registration IDs for updates;
 `atk provision --env dev` updates existing registrations as well as new ones.
-The app's display name is **Terminal49 MCP**; AskT49 is the Teams agent's name. Store submission is a separate Partner
-Center operation; provisioning does not publish a public listing.
 
-Initial OAuth and a carrier lookup passed in Copilot. Version 1.0.3 also passed
-dynamic discovery in a fresh chat using an existing connection: the carrier tool
-returned `200 OK` for Hapag-Lloyd / HLCU. Version 1.0.6 renames the app Terminal49 MCP.
-Before public submission, verify fresh-user cross-tenant dynamic sign-in, container and fleet
+### Update the published listing
+
+[Terminal49 MCP](https://marketplace.microsoft.com/en-us/product/WA200013909) is live in Microsoft Marketplace. For installation, see the [Microsoft 365 Copilot setup guide](https://terminal49.com/docs/mcp/setup/microsoft-copilot). Keep the display name **Terminal49 MCP** distinct from the AskT49 Teams agent.
+
+Provisioning updates the development installation. To release a new version, package the updated app and submit it through the existing offer in Partner Center.
+
+Before each update, verify fresh-user cross-tenant dynamic sign-in, container and fleet
 queries, account isolation, expired-session reconnect, and declined write
 confirmation. Use demo records for writes. Agent instructions are guidance;
 Terminal49 must enforce authorization and write permissions on the server.

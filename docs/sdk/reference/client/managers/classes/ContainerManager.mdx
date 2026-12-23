@@ -126,13 +126,15 @@ Remove a custom field value from a container.
 
 > **get**(`id`, `include?`, `options?`): `Promise`\<`any`\>
 
+Set `includeHolds: true` with `format: 'raw'` to include bill of lading and facility hold reports.
+
 #### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
 | `id` | `string` |
 | `include?` | [`IncludeParam`](/sdk/reference/types/options/type-aliases/IncludeParam)\<[`ContainerInclude`](/sdk/reference/types/options/type-aliases/ContainerInclude)\> |
-| `options?` | [`CallOptions`](/sdk/reference/types/options/interfaces/CallOptions) |
+| `options?` | [`CallOptions`](/sdk/reference/types/options/interfaces/CallOptions) & `object` |
 
 #### Returns
 

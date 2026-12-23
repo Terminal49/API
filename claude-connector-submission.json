@@ -37,6 +37,7 @@
       "get_trade_trends",
       "get_vessel",
       "identify_tracking_number",
+      "list_account_users",
       "list_containers",
       "list_custom_field_definitions",
       "list_documents",

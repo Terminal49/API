@@ -19,6 +19,7 @@ import {
 } from '../lib/demurrage.js';
 import { logMcpEvent } from '../logging.js';
 import { formatTimeline, timelineEventSchema } from '../lib/event-timeline.js';
+import { holdFields, indexHoldReports } from '../lib/hold-observations.js';
 import { dayDeltaInZone, formatInZone } from '../lib/temporal.js';
 import {
   type CustomFieldsResult,
@@ -102,6 +103,7 @@ export const containerStatusSchema = z.object({
     pod_discharged_at_local: z.string(),
     pod_timezone: z.string().nullable(),
   }),
+  ...holdFields,
   demurrage: z.object({
     pickup_lfd: z.string().nullable(),
     pickup_lfd_local: z.string(),
@@ -201,7 +203,10 @@ export async function executeGetContainer(
         inc !== 'custom_fields' && inc !== 'party_roles',
     );
     const [result, customFields, partyRoles] = await Promise.all([
-      client.containers.get(args.id, apiIncludes, { format: 'raw' }),
+      client.containers.get(args.id, apiIncludes, {
+        format: 'raw',
+        includeHolds: true,
+      }),
       includes.includes('custom_fields')
         ? loadCustomFields(() =>
             client.containers.customFields(args.id, { format: 'mapped' }),
@@ -334,6 +339,7 @@ function formatContainerResponse(
       ),
       pod_timezone: podTimezone,
     },
+    ...indexHoldReports(included)(relationships),
     demurrage: {
       pickup_lfd: pickup.value,
       pickup_lfd_local: formatInZone(pickup.value, pickup.zone),

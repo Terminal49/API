@@ -2,7 +2,7 @@
 
 ## Summary
 
-The Terminal49 MCP Server provides **34 tools** and **4 MCP resources** for container tracking, shipment management, and US import market data. The default toolsets serve 31 of them; the three tracking lifecycle tools are opt-in.
+The Terminal49 MCP Server provides **35 tools** and **4 MCP resources** for container tracking, shipment management, and US import market data. The default toolsets serve 32 of them; the three tracking lifecycle tools are opt-in.
 
 `packages/mcp/src/tools/registry.ts` lists every tool with its title, toolset, tier and annotations. The server registers tools from it, and tests derive tool counts from it. `list_documents` and `get_document` are in the `documents` toolset. `set_party_role`, `set_custom_field`, `create_custom_field_definition` and `update_record` are in the `operations` toolset. `stop_shipment_tracking`, `resume_shipment_tracking` and `cancel_tracking_request` are in the `tracking_lifecycle` toolset, which a deployment serves only when `T49_MCP_TOOLSETS` lists it. The trade intelligence tools are in `trade`. Every other tool below is in `core`. See [Toolsets](README.md#toolsets) for how a deployment or a request picks toolsets.
 
@@ -26,7 +26,7 @@ search_container({ query: "CAIU1234567" })
 search_container({ query: "MAEU123456789" })  // Booking
 ```
 
-**Returns**: `containers`, `shipments`, and `tracking_requests` (`id`, `request_number`, `status`, `failed_reason` when the request failed, `scac`, `shipment_id` when tracking was stopped), plus `total_results` counting all three
+**Returns**: `containers` (`shipment_id` when the search result links the container to a shipment), `shipments`, and `tracking_requests` (`id`, `request_number`, `status`, `failed_reason` when the request failed, `scac`, `shipment_id` when tracking was stopped), plus `total_results` counting all three
 
 **When to Use**: User provides a container number or booking number to look up
 
@@ -336,7 +336,24 @@ whoami()
 
 ---
 
-### 14. `get_tracking_request`
+### 14. `list_account_users`
+**Purpose**: List the users on the caller's company: name, email, role, and whether each is active or deactivated
+
+**Usage**:
+```typescript
+list_account_users({ query: "jordan", status: "active" })
+```
+
+**Returns**:
+- `users`: `name`, `email`, `role` (`member` | `account_manager`), `status` (`active` | `deactivated`); active users first, at most 100
+- `total_matched` and `truncated`
+- `users_note` when the credential cannot list users (API keys); `users` is then `null`
+
+**Use when**: the user asks who is on the account, whether someone is a user, or who the account managers are. Read-only: it cannot invite or deactivate anyone.
+
+---
+
+### 15. `get_tracking_request`
 **Purpose**: Read one tracking request, for example right after `track_container`
 
 **Usage**:
@@ -357,7 +374,7 @@ get_tracking_request({
 
 ---
 
-### 15. `identify_tracking_number`
+### 16. `identify_tracking_number`
 **Purpose**: Identify a number without tracking it
 
 **Usage**:
@@ -377,7 +394,7 @@ It creates nothing and adds no tracking volume. Carrier prediction uses the beta
 
 ---
 
-### 16. `get_location`
+### 17. `get_location`
 **Purpose**: Read a port, terminal or metro area
 
 **Usage**:
@@ -398,7 +415,7 @@ The tool checks the ID for each kind before it calls the API. A wrong ID returns
 
 ---
 
-### 17. `get_vessel`
+### 18. `get_vessel`
 **Purpose**: Read a vessel and, on request, project its track to a port
 
 **Usage**:
@@ -429,7 +446,7 @@ The projection needs Routing Data. Without it, `eta` is `null` and `eta_note` ex
 
 ---
 
-### 18. `list_custom_field_definitions`
+### 19. `list_custom_field_definitions`
 **Purpose**: List the account's custom fields
 
 **Usage**:
@@ -451,7 +468,7 @@ If the credential cannot read custom fields, `definitions` is `null` and `custom
 
 ---
 
-### 19. `list_documents`
+### 20. `list_documents`
 **Purpose**: Find documents on the account, such as Bills of Lading, arrival notices and delivery orders
 
 **Usage**:
@@ -478,7 +495,7 @@ list_documents({
 
 ---
 
-### 20. `get_document`
+### 21. `get_document`
 **Purpose**: Read one document
 
 **Usage**:
@@ -514,7 +531,7 @@ An approval works only for the same tool, arguments, account and credential, bef
 
 Every write tool returns these soft results with `isError: false`: `rate_limited` for a 429, with `retry_after_s` when Terminal49 sent a `Retry-After` header, and the tool's own codes below. All of them say that nothing was changed.
 
-### 21. `stop_shipment_tracking`
+### 22. `stop_shipment_tracking`
 **Purpose**: Stop carrier and terminal updates for a shipment and all its containers. Tier C.
 
 **Usage**:
@@ -538,7 +555,7 @@ stop_shipment_tracking({
 
 ---
 
-### 22. `resume_shipment_tracking`
+### 23. `resume_shipment_tracking`
 **Purpose**: Start tracking a stopped shipment again. Tier A.
 
 **Usage**:
@@ -556,7 +573,7 @@ resume_shipment_tracking({ shipment_id: "shipment-uuid" })
 
 ---
 
-### 23. `cancel_tracking_request`
+### 24. `cancel_tracking_request`
 **Purpose**: Cancel a tracking request that Terminal49 is still working on, such as one with a typo or the wrong carrier. Tier C. It cannot be undone.
 
 **Usage**:
@@ -579,7 +596,7 @@ cancel_tracking_request({
 
 ---
 
-### 24. `set_party_role`
+### 25. `set_party_role`
 **Purpose**: Attach a party to up to 50 containers or shipments in a role, replace the party in that role, or detach it. Tier C: a call that detaches a party asks the user; a call that only attaches runs at once.
 
 **Usage**:
@@ -604,7 +621,7 @@ set_party_role({ ...sameArguments, confirmation_token: "t49ct1...." })
 
 ---
 
-### 25. `set_custom_field`
+### 26. `set_custom_field`
 **Purpose**: Set or clear one of the account's custom fields on up to 50 containers or shipments. Tier C: a call that overwrites or clears a value asks the user; a call that only fills empty fields runs at once.
 
 **Usage**:
@@ -627,7 +644,7 @@ set_custom_field({ ...sameArguments, confirmation_token: "t49ct1...." })
 
 ---
 
-### 26. `update_record`
+### 27. `update_record`
 **Purpose**: Add or remove reference numbers, such as PO or job numbers, on a container, shipment or tracking request, and tags on a shipment. Tier C, `confirms: "destructive_only"`: a call that only adds runs at once; a call that removes anything needs the user's approval of a preview.
 
 **Usage**:
@@ -891,7 +908,7 @@ get_container({ id: "abc-123" })
 
 ## Summary
 
-With these 34 tools and 4 resources, the LLM can:
+With these 35 tools and 4 resources, the LLM can:
 
 ✅ Find any container or shipment
 ✅ Get fast status updates

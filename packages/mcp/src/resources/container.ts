@@ -3,6 +3,7 @@
  * Provides compact container summaries via t49:container/{id} URIs
  */
 
+import { ProtocolError, ProtocolErrorCode } from '@modelcontextprotocol/server';
 import { Terminal49Client } from '@terminal49/sdk';
 import { resolveContainerStatus } from '../lib/container-status.js';
 import { evaluateDemurrageUrgency, pickupDeadline } from '../lib/demurrage.js';
@@ -30,7 +31,10 @@ export async function readContainerResource(
   const normalized = normalizeUri(uri);
   const match = normalized.match(URI_PATTERN);
   if (!match) {
-    throw new Error('Invalid container URI format');
+    throw new ProtocolError(
+      ProtocolErrorCode.InvalidParams,
+      'Invalid container URI format',
+    );
   }
 
   const containerId = match[1];

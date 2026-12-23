@@ -205,6 +205,7 @@ export const TOOL_REGISTRY = [
     },
   },
   readTool('whoami', 'Who Am I'),
+  readTool('list_account_users', 'List Account Users'),
   readTool('search_importers', 'Search US Importers', 'trade'),
   readTool('get_importer_profile', 'Get Importer Profile', 'trade'),
   readTool('search_commodities', 'Search Commodities', 'trade'),

@@ -17,7 +17,10 @@ import * as Sentry from '@sentry/node';
 import { createTerminal49McpServer } from '../packages/mcp/src/server.js';
 import { CALL_BUDGET_MS } from '../packages/mcp/src/tools/record-writes.js';
 import { flushPostHogEvents } from '../packages/mcp/src/posthog.js';
-import { captureMcpException } from '../packages/mcp/src/sentry.js';
+import {
+  captureMcpException,
+  captureMcpRequestErrors,
+} from '../packages/mcp/src/sentry.js';
 import { protectedResourceMetadataUrl } from '../packages/mcp/src/resource.js';
 import { logMcpEvent } from '../packages/mcp/src/logging.js';
 import type { McpCredentialType } from '../packages/mcp/src/tools/context.js';
@@ -754,9 +757,15 @@ export default async function handler(
 
     setCorsHeaders(res);
 
+    const observedErrors: Error[] = [];
+    let responded = false;
     const observeMcpError = (error: Error): void => {
-      captureMcpException(error);
-      shouldFlushSentry = true;
+      if (responded) {
+        captureMcpException(error);
+        shouldFlushSentry = true;
+      } else {
+        observedErrors.push(error);
+      }
       logLifecycle('mcp.request.error', requestId, {
         error: error.name,
         message: error.message,
@@ -802,6 +811,10 @@ export default async function handler(
     });
 
     await nodeHandler(req, res, req.body);
+    responded = true;
+    if (captureMcpRequestErrors(observedErrors, res.statusCode)) {
+      shouldFlushSentry = true;
+    }
     logLifecycle('mcp.request.complete', requestId, { reason: 'handled' });
   } catch (error) {
     const err = asError(error);

@@ -12,6 +12,9 @@ import {
   isInputRequiredResult,
   type Implementation,
   McpServer,
+  ProtocolError,
+  ProtocolErrorCode,
+  ResourceNotFoundError,
   ResourceTemplate,
   type ServerContext,
   type StandardSchemaWithJSON,
@@ -121,6 +124,11 @@ import {
 } from './tools/get-document.js';
 import { executeSearchDocs } from './tools/search-docs.js';
 import { executeWhoami } from './tools/whoami.js';
+import {
+  executeListAccountUsers,
+  listAccountUsersInputSchema,
+  listAccountUsersOutputSchema,
+} from './tools/list-account-users.js';
 import {
   cancelTrackingRequestInputSchema,
   cancelTrackingRequestOutputSchema,
@@ -1035,10 +1043,13 @@ const CALLER_ERROR_STATUSES: ReadonlySet<number> = new Set([
  * The tool still returns it as a tool error and the operator log records it;
  * Sentry is for faults the server can fix.
  *
- * A 401 counts as the caller's only when the caller supplied the credential
- * Terminal49 rejected. The gateway itself resolves a `user` credential (a
- * WorkOS grant) and configures a `shared_token`, so a 401 for either means
+ * A 401 that rejects the credential counts as the caller's only when the
+ * caller supplied it. The gateway itself resolves a `user` credential (a
+ * WorkOS grant) and configures a `shared_token`, so that 401 for either means
  * the gateway and the API disagree about a credential, which is a fault.
+ * Terminal49 also answers 401 for a valid credential whose account is
+ * restricted or whose user may not make the request; that is the caller's
+ * whatever the credential.
  */
 function isCallerError(
   error: unknown,
@@ -1056,9 +1067,43 @@ function isCallerError(
   const status = httpStatus(error);
   if (status === undefined || !CALLER_ERROR_STATUSES.has(status)) return false;
   if (status === 401) {
-    return credentialType === 'api_key' || credentialType === 'agent';
+    return (
+      credentialType === 'api_key' ||
+      credentialType === 'agent' ||
+      isAccessDenial(error)
+    );
   }
   return true;
+}
+
+const ACCESS_DENIAL_DETAILS: ReadonlySet<string> = new Set([
+  'account access restricted',
+  'You are not allowed to perform this action',
+]);
+
+function isAccessDenial(error: unknown): boolean {
+  return (
+    error instanceof Error && ACCESS_DENIAL_DETAILS.has(error.message.trim())
+  );
+}
+
+const RESOURCE_REFUSED_MESSAGE =
+  'Terminal49 refused the request for this resource. Check that the credential is valid and can access it.';
+
+function resourceReadError(
+  uri: string,
+  error: unknown,
+  credentialType: McpCredentialType,
+): unknown {
+  if (error instanceof ProtocolError || !isCallerError(error, credentialType)) {
+    return error;
+  }
+  return httpStatus(error) === 404
+    ? new ResourceNotFoundError(uri)
+    : new ProtocolError(
+        ProtocolErrorCode.InvalidRequest,
+        RESOURCE_REFUSED_MESSAGE,
+      );
 }
 
 function wrapTool<TArgs>(
@@ -1248,6 +1293,10 @@ function formatToolError(
       return `${err.message.replace(/[.\s]*$/, '.')} Use the filter values and operators documented in the tool schema.`;
     }
     return 'Invalid or unsupported list filter. Use the names, values, and operators documented in the tool schema.';
+  }
+
+  if (err.status === 401 && isAccessDenial(error)) {
+    return 'Terminal49 did not allow this request (HTTP 401): access to the account is restricted, or this user may not perform the action. The credential itself is valid.';
   }
 
   if (err.name === 'AuthenticationError' || err.status === 401) {
@@ -1485,10 +1534,10 @@ export function createTerminal49McpServer(
       {
         description:
           'Search for containers, shipments, and tracking information by container number, ' +
-          'booking number, bill of lading, or reference number. Returns matching private-account containers, shipments, and tracking requests. Only a request whose tracking was stopped (status tracking_stopped) carries shipment_id. Succeeded requests appear as their container or shipment, and a request whose number matches a returned shipment is omitted. ' +
+          'booking number, bill of lading, or reference number. Returns matching private-account containers, shipments, and tracking requests. A container carries shipment_id when the search result links its shipment. Among tracking requests, only one whose tracking was stopped (status tracking_stopped) carries shipment_id. Succeeded requests appear as their container or shipment, and a request whose number matches a returned shipment is omitted. ' +
           'Use get_container or get_shipment_details with a returned UUID for a detailed snapshot. ' +
           'Pass one identifier as query, never a user message or conversation history. ' +
-          'Examples: CAIU2885402, MAEU123456789, or a customer reference number. The result has containers (id, container_number, status when known, shipping_line, terminals), shipments (id, ref_numbers, shipping_line, container_count), tracking_requests (id, request_number, status of the request, failed_reason, scac), and total_results. A container status is the dashboard label, such as At Terminal; use get_container when it is missing. ' +
+          'Examples: CAIU2885402, MAEU123456789, or a customer reference number. The result has containers (id, container_number, status when known, shipping_line, terminals, shipment_id when linked), shipments (id, ref_numbers, shipping_line, container_count), tracking_requests (id, request_number, status of the request, failed_reason, scac), and total_results. A container status is the dashboard label, such as At Terminal; use get_container when it is missing. ' +
           `For two or more identifiers, pass them all in one call as queries (up to ${MAX_BATCH_QUERIES}) instead of calling once per identifier. Case and spaces are ignored. A batch returns results: one row per input, in order and including repeats, with match: exact when a result's number equals the input (container, shipment number, BL, booking, user-provided MBL or booking, reference, or tracking request); partial when a result contains the identifier but none equals it; not_found; or error when that input's search failed, with error saying why. Exact rows carry shipments with bill_of_lading, ref_numbers, container_numbers (first ${MAX_BATCH_CONTAINER_NUMBERS}), container_count and port_of_discharge (name, terminal, eta, ata, timezone), so no get_shipment_details call is needed for POD or ETA; an exact container match includes the shipment carrying it. Partial rows list shipment ids and numbers only. A failed lookup never fails the batch: failed counts error rows, a row whose shipment details failed to load names them in error, and details_skipped lists shipments past the per-call limit of ${MAX_BATCH_DETAIL_FETCHES} detail fetches (use get_shipment_details for those).`,
         inputSchema: z.object({
           query: z
@@ -1524,6 +1573,12 @@ export function createTerminal49McpServer(
               pod_terminal: z.string().optional(),
               pol_terminal: z.string().optional(),
               destination: z.string().optional(),
+              shipment_id: z
+                .string()
+                .optional()
+                .describe(
+                  'Shipment that carries this container, when the search result links one. Pass it to get_shipment_details.',
+                ),
               duplicate_number: z.boolean().optional(),
             }),
           ),
@@ -1728,6 +1783,7 @@ export function createTerminal49McpServer(
         description:
           'Get container information with flexible data loading. Returns core container data (status, location, equipment, dates) ' +
           'plus its shipment, terminal and every transport event (events.timeline), so one call answers status, ETA and history questions. ' +
+          'Use carrier_freight_releases for shipping line freight release, even before arrival. Only cleared confirms release for that bill. An empty list means unknown. Check facility_holds separately for the latest reports, including clearances. ' +
           'Carriers report several ETAs: the current one is the estimate with the latest reported_at, not the latest date. ' +
           'The result has status (as the dashboard shows it, such as At Terminal) and status_source, equipment, location (current location, availability, POD arrival and discharge times), demurrage (last free days, fees, holds, urgency, days_until_lfd), rail, shipment, pod_terminal, events (count, rail_events_count, timeline), and the custom_fields or party_roles you asked for.',
         inputSchema: z.object({
@@ -1764,6 +1820,7 @@ export function createTerminal49McpServer(
         description:
           'Get detailed shipment information including routing, BOL, containers, and port details. ' +
           'Returns: Bill of Lading, shipping line, port details, vessel info, ETAs, container list. ' +
+          'Each container includes carrier_freight_releases by bill of lading and separate facility_holds. Only a cleared carrier freight report confirms release. An empty list means unknown. ' +
           'Use get_container with a returned container UUID for pickup availability, holds, fees, and last free day. The result has status, shipping_line, reference_numbers, tags, routing (port of lading, port of discharge with terminal and ETA/ATA, destination), vessel_at_pod, containers, tracking, and the custom_fields or party_roles you asked for.',
         inputSchema: z.object({
           id: z
@@ -2149,7 +2206,7 @@ export function createTerminal49McpServer(
           'Search the public Terminal49 documentation (terminal49.com/docs) and Help Center (help.terminal49.com): API guides, webhooks, ' +
           'container statuses, holds and last free day rules, DataSync, the SDK, this MCP server, and dashboard how-tos such as sharing views, alerts, exports, and billing. ' +
           'Returns matching sections with title, link, and an excerpt. Use it for how-to and definition ' +
-          'questions, not for account data, and cite the links in the answer. The result has query, total_results, and results, each with title, url, page, and content (the excerpt). Help Center results link to help.terminal49.com.',
+          'questions, not for account data, and cite the links in the answer. The result has query, total_results, and results, each with title, url, page, and content (the excerpt). Help Center results link to help.terminal49.com. A warnings field indicates unavailable developer documentation search; do not treat Help Center-only results as proof that developer docs are absent.',
         inputSchema: z.object({
           query: z
             .string()
@@ -2242,6 +2299,18 @@ export function createTerminal49McpServer(
         }),
       },
       async (_args, context) => executeWhoami(context),
+    ),
+    list_account_users: tool(
+      {
+        description:
+          "List the users on this account's company: name, email, role (member or account_manager), and whether each is active or deactivated, the same list everyone on the account sees under Settings → Company. " +
+          'Use it to answer "who is on our account?", "is Jordan a user here?", or "who are our account managers?". Pass query to match part of a name or email; status narrows to active or deactivated users. ' +
+          'Read-only: it cannot invite, deactivate, or change anyone; for those, point the user to Settings → Company, where an account manager can do it. Pending invitations are not listed. ' +
+          'Needs a signed-in user; with an API key, users is null and users_note explains why.',
+        inputSchema: listAccountUsersInputSchema,
+        outputSchema: listAccountUsersOutputSchema,
+      },
+      async (args) => executeListAccountUsers(args, client),
     ),
     search_importers: tool(
       {
@@ -2489,10 +2558,14 @@ export function createTerminal49McpServer(
       description: 'Access container data as a resource',
     },
     async (uri, { id: _id }) => {
-      const resource = await readContainerResource(uri.href, client);
-      return {
-        contents: [resource],
-      };
+      try {
+        const resource = await readContainerResource(uri.href, client);
+        return {
+          contents: [resource],
+        };
+      } catch (error) {
+        throw resourceReadError(uri.href, error, session.credentialType);
+      }
     },
   );
 
