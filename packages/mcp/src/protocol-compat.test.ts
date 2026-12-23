@@ -459,7 +459,15 @@ describe('MCP protocol compatibility', () => {
         ]);
 
       expect(tools).toHaveLength(defaultTools().length);
-      expect(prompts).toHaveLength(3);
+      const submission = JSON.parse(
+        readFileSync(
+          new URL('../../../claude-connector-submission.json', import.meta.url),
+          'utf8',
+        ),
+      );
+      expect(prompts.map((prompt) => prompt.name).sort()).toEqual(
+        submission.listing.prompt_names,
+      );
       expect(resources).toHaveLength(3);
       expect(
         resourceTemplates.map((template) => template.uriTemplate).sort(),

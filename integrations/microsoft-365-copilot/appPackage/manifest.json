@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.23/MicrosoftTeams.schema.json",
   "manifestVersion": "1.23",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "id": "${{TEAMS_APP_ID}}",
   "developer": {
     "name": "Terminal49",
@@ -14,12 +14,12 @@
     "outline": "outline.png"
   },
   "name": {
-    "short": "AskT49",
-    "full": "AskT49"
+    "short": "Terminal49 MCP",
+    "full": "Terminal49 MCP"
   },
   "description": {
     "short": "Track containers, investigate delays, and plan pickups with Terminal49.",
-    "full": "AskT49 connects Microsoft 365 Copilot to your Terminal49 account. Ask about container locations, arrival estimates, holds, last free days, pickup readiness, and shipment events. Investigate exceptions across your tracked shipments and follow links to Terminal49 for details. Sign in with your Terminal49 account to access the data and tools available to you. A Terminal49 account and eligible Microsoft 365 Copilot access are required. Tool availability depends on your Terminal49 account permissions and subscription.\n\n[Get started](https://terminal49.com/docs/mcp/setup/microsoft-copilot) | [Contact support](mailto:support@terminal49.com) | [Help Center](https://help.terminal49.com)"
+    "full": "Terminal49 MCP connects Microsoft 365 Copilot to your Terminal49 account. Ask about container locations, arrival estimates, holds, last free days, pickup readiness, and shipment events. Investigate exceptions across your tracked shipments and follow links to Terminal49 for details. Sign in with your Terminal49 account to access the data and tools available to you. A Terminal49 account and eligible Microsoft 365 Copilot access are required. Tool availability depends on your Terminal49 account permissions and subscription.\n\n[Get started](https://terminal49.com/docs/mcp/setup/microsoft-copilot) | [Contact support](mailto:support@terminal49.com) | [Help Center](https://help.terminal49.com)"
   },
   "accentColor": "#2BC983",
   "copilotAgents": {

@@ -17,9 +17,9 @@
 
 ## 📦 What's Included
 
-### 🛠️ Tools (34 Available)
+### 🛠️ Tools (35 Available)
 
-The default toolsets, `core`, `documents`, `operations` and `trade`, serve these 31:
+The default toolsets, `core`, `documents`, `operations` and `trade`, serve these 32:
 
 | Tool | Description | Key Features |
 |------|-------------|--------------|
@@ -43,6 +43,7 @@ The default toolsets, `core`, `documents`, `operations` and `trade`, serve these
 | **`get_document`** | Get one document, with opt-in extracted data, source email, and download link | Untrusted content is labeled |
 | **`search_docs`** | Search the public Terminal49 documentation | Returns links to cite |
 | **`whoami`** | Identify the credential, its account, the features it can use, and the session's toolsets | Explains empty or unauthorized results |
+| **`list_account_users`** | List the company's users with role and active or deactivated status, optionally by name or email | Read-only; needs a signed-in user |
 | **`set_party_role`** | Attach, replace, or detach a party (such as the drayage carrier) on up to 50 containers or shipments | C: asks before a record loses a party; add runs at once |
 | **`set_custom_field`** | Set or clear one of the account's custom fields on up to 50 containers or shipments | C: asks before overwriting or clearing a value; filling empty fields runs at once |
 | **`create_custom_field_definition`** | Create a container or shipment custom field on the account, with its enum options | A: only adds, runs at once |
@@ -149,11 +150,12 @@ The MCP server depends on the workspace package `@terminal49/sdk`. Build that pa
 ## Store submission
 
 The public connector URL is `https://mcp.terminal49.com`. Store assets and
-submission metadata are checked in at the repository root:
+submission metadata are in this repository:
 
 - `chatgpt-app-submission.json` — locked ChatGPT listing copy and review cases
 - `claude-connector-submission.json` — values to enter in Claude's submission portal
-- `server.json` — official MCP Registry metadata used for Copilot discovery
+- `server.json` — official MCP Registry metadata used for GitHub Copilot discovery
+- [Microsoft 365 Copilot app package and release checks](../../integrations/microsoft-365-copilot/README.md) — [Microsoft Marketplace](https://marketplace.microsoft.com/en-us/product/WA200013909)
 - `public/store-icons/terminal49-{light,dark}.png` — 512×512 brand icons
 
 Cline and other clients that read a marketplace install guide from the server
@@ -203,14 +205,15 @@ Do not commit the token. The endpoint returns an empty `404` response while
 `GOOGLE_CONNECTED_APPS_VERIFICATION` is unset or is not JSON with at least one
 verification token.
 
-### Submit to Claude
+### Update the Claude listing
 
-Use the [Claude Connectors Directory portal](https://claude.ai/admin-settings/directory/submissions/new)
-and enter the values in `claude-connector-submission.json`. Upload the light
-icon from `public/store-icons/terminal49-light.png`; the dark variant is
-available for clients that support theme-specific assets.
+Edit the [existing Terminal49 connector](https://claude.ai/directory/manage/terminal49).
+Use the [directory preflight](DIRECTORY_PREFLIGHT.md#update-claudes-published-listing)
+to check the tools and submit the listing edit for review. The connector,
+the [plugin bundle](https://github.com/Terminal49/agent-plugins) and the MCP
+Registry entry have separate release processes.
 
-### Publish for Copilot discovery
+### Publish for GitHub Copilot discovery
 
 GitHub's Copilot registry is a curated downstream discovery surface. The root
 `server.json` is the official MCP Registry entry

@@ -18,8 +18,8 @@ You need four things to get started.
 
 1. **A Bill of Lading (BOL) number.** Your carrier issues this number. You can find the BOL number on your [bill of lading](https://en.wikipedia.org/wiki/Bill_of_lading) document. Ideally, use a shipment that is currently on the water or in terminal, but this is not required.
 2. **The SCAC of the carrier that issued your bill of lading.** The Standard Carrier Alpha Code of your carrier is used to identify carriers in computer systems and in shipping documents. You can learn more about these [here](https://en.wikipedia.org/wiki/Standard_Carrier_Alpha_Code).
-3. **A Terminal49 Account.** If you don't have one yet, [sign up here.](https://app.terminal49.com/register)
-4. **An API key.** Sign in to your Terminal49 account and go to your [developer portal page](https://app.terminal49.com/developers/api-keys) to get your API key.
+3. **A Terminal49 account.** If you do not have one yet, [sign up for a free account](https://app.terminal49.com/register) with no credit card and no sales call.
+4. **An API key and full API access.** Sign in and open [Developers](https://app.terminal49.com/developers/api-keys) to generate an API key. Free accounts can call `POST /v2/tracking_requests`, while `GET` endpoints and webhooks return `401 Unauthorized` until full API access is enabled. To unlock full API access for 7 days in one click with no sales call, open [Developers](https://app.terminal49.com/developers) and click **Start trial**. See [Entitlements](/api-docs/useful-info/entitlements) for full plan and endpoint access rules.
 
 <Tip>
   Not sure which SCAC to use? The [Infer Tracking
@@ -56,6 +56,12 @@ Use the request example below as a starting point, or copy the same values into 
 ```
 
 ## Check your tracking request succeeded
+
+<Note>
+  **Free accounts return `401 Unauthorized` on `GET` endpoints**
+
+  `POST /v2/tracking_requests` works on a Free account, but `GET /tracking_requests`, `GET /shipments`, `GET /containers`, and webhooks require full API access. Open [Developers](https://app.terminal49.com/developers) and click **Start trial** for a one-click 7-day free API trial (no sales call, same 10-active-container limit), or upgrade to Pay-as-you-go, Essential, or Complete. See [Entitlements](/api-docs/useful-info/entitlements).
+</Note>
 
 If you have not set up a webhook to receive status updates from the Terminal49 API, you need to poll manually to check whether the tracking request succeeded or failed.
 
@@ -122,13 +128,11 @@ Use this request to list tracked containers. Replace `YOUR_API_KEY` in the `Auth
 
 ## Listening for updates with webhooks
 
-The real power of Terminal49's API is that it is asynchronous. You can register a webhook — a callback URL that Terminal49 sends HTTP POST requests to when updates occur.
+The real power of Terminal49's API is that it is asynchronous. You can register a webhook, a callback URL that Terminal49 sends HTTP POST requests to when updates occur.
 
-To try this, first set up a URL on the open web to receive POST requests. Once configured, you receive status updates from containers and shipments as they happen, so you do not need to poll for updates.
+To receive webhooks, provide a publicly reachable HTTPS endpoint URL that you control. For quick inspection during development, you can generate a unique temporary URL at a request-inspection tool and paste that unique URL instead of a root domain. Once configured, Terminal49 sends updates for your subscribed events (for example vessel departed, arrived, or discharged) as soon as they happen.
 
-Choose the events you want to subscribe to (for example vessel departed, arrived, or discharged). Terminal49 sends those events to your webhook endpoint as soon as they happen.
-
-You can test your endpoint before creating the actual webhook by sending a sample notification with the Trigger endpoint:
+You can test your endpoint before creating the actual webhook by sending a sample notification with the Trigger endpoint. Replace `https://example.com/webhooks/terminal49` with your own HTTPS webhook URL:
 
 ```json POST /webhooks/trigger
 {
@@ -139,7 +143,7 @@ You can test your endpoint before creating the actual webhook by sending a sampl
     "Authorization": "Token YOUR_API_KEY"
   },
   "body": {
-    "url": "https://webhook.site/",
+    "url": "https://example.com/webhooks/terminal49",
     "event": "container.transport.vessel_arrived",
     "secret": "optional-test-secret"
   }
@@ -148,7 +152,7 @@ You can test your endpoint before creating the actual webhook by sending a sampl
 
 Trigger sends an example payload for the event you choose.
 
-Once tested, create the actual webhook to receive the real notifications as they happen:
+Once tested, create the actual webhook pointing to your own HTTPS endpoint URL to receive live notifications as they happen:
 
 ```json POST /webhooks
 {
@@ -162,7 +166,7 @@ Once tested, create the actual webhook to receive the real notifications as they
     "data": {
       "type": "webhook",
       "attributes": {
-        "url": "https://webhook.site/",
+        "url": "https://example.com/webhooks/terminal49",
         "active": true,
         "events": ["container.transport.vessel_arrived"]
       }
