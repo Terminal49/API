@@ -1797,6 +1797,21 @@
                       ]
                     }
                   },
+                  "Bill of lading number on a non-container request": {
+                    "value": {
+                      "errors": [
+                        {
+                          "status": "422",
+                          "source": {
+                            "pointer": "/data/attributes/user_provided_mbl_number"
+                          },
+                          "title": "Unprocessable Entity",
+                          "detail": "User provided mbl number can only be sent when request_type is 'container'",
+                          "code": "container_requests_only"
+                        }
+                      ]
+                    }
+                  },
                   "Party from another account": {
                     "value": {
                       "errors": [
@@ -1895,6 +1910,20 @@
                             "description": "Set to `true` to have Terminal49 infer the carrier SCAC from `request_number` when `scac` is not supplied. Detection is asynchronous: the tracking request is created immediately (HTTP `201`) with `status: \"pending\"` and `scac: null`. If a carrier is inferred, the request transitions to `status: \"created\"` with the detected `scac` populated. If no supported carrier can be inferred, it transitions to `status: \"failed\"` with `failed_reason: \"scac_auto_detect_failed\"` and no shipment is created. Poll the tracking request or use webhooks to observe the outcome \u2014 the create response does not include the detected `scac`.",
                             "default": false,
                             "example": true
+                          },
+                          "user_provided_mbl_number": {
+                            "type": "string",
+                            "nullable": true,
+                            "maxLength": 255,
+                            "example": "MEDUFR030802",
+                            "description": "Master bill of lading number that the container is on. Accepted only when `request_type` is `container`. Terminal49 searches the carrier by this number first and uses the result only if it includes the requested container. Otherwise it searches by container number. Spaces are removed and letters are uppercased; the result must contain only letters and digits and cannot be a container number. `null` or a blank string means not provided. Ignored for sandbox (`TEST`) requests."
+                          },
+                          "user_provided_booking_number": {
+                            "type": "string",
+                            "nullable": true,
+                            "maxLength": 255,
+                            "example": "BK123456",
+                            "description": "Booking number that the container is on. Works like `user_provided_mbl_number` and follows the same rules. If you send both, Terminal49 searches by `user_provided_mbl_number` and does not search by the booking number."
                           },
                           "ref_numbers": {
                             "type": "array",
@@ -2221,6 +2250,19 @@
                             "type": "party"
                           }
                         }
+                      },
+                      "type": "tracking_request"
+                    }
+                  }
+                },
+                "Example: Container with its bill of lading": {
+                  "value": {
+                    "data": {
+                      "attributes": {
+                        "request_type": "container",
+                        "request_number": "MSCU1234567",
+                        "scac": "MSCU",
+                        "user_provided_mbl_number": "MEDUFR030802"
                       },
                       "type": "tracking_request"
                     }
@@ -18478,6 +18520,18 @@
                 "example": "ONEY",
                 "minLength": 4,
                 "maxLength": 4
+              },
+              "user_provided_mbl_number": {
+                "type": "string",
+                "nullable": true,
+                "example": "MEDUFR030802",
+                "description": "Master bill of lading number you sent with a `container` request, uppercased and without spaces. `null` when not provided. Copied to the shipment's `user_provided_mbl_number`."
+              },
+              "user_provided_booking_number": {
+                "type": "string",
+                "nullable": true,
+                "example": "BK123456",
+                "description": "Booking number you sent with a `container` request, uppercased and without spaces. `null` when not provided. Copied to the shipment's `user_provided_booking_number`."
               },
               "created_at": {
                 "type": "string",
