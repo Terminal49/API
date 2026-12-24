@@ -197,11 +197,24 @@ function applyDeclaredExamples(collection, spec) {
   }
 }
 
+// The sample body tracks a bill of lading, and the API rejects these attributes
+// unless request_type is container.
+function omitContainerOnlyAttributes(specText) {
+  const spec = JSON.parse(specText);
+  const { properties } =
+    spec.paths['/tracking_requests'].post.requestBody.content[
+      'application/json'
+    ].schema.properties.data.properties.attributes;
+  delete properties.user_provided_mbl_number;
+  delete properties.user_provided_booking_number;
+  return JSON.stringify(spec);
+}
+
 export async function generatePostmanCollection(specText) {
   random = seededRandom(SEED);
   let collection;
   try {
-    collection = await convert(specText);
+    collection = await convert(omitContainerOnlyAttributes(specText));
   } finally {
     random = nativeRandom;
   }
