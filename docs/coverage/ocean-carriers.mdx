@@ -37,6 +37,17 @@ These carriers are live in production but are not part of the public default set
 
 <CarrierCoverageExplorer layout="shipping" carriers={carriers} features={shippingLineFeatures} coverage={shippingLineCoverage} summaryKeys={["billOfLading", "bookingNumber", "containerNumber", "podEta"]} access="account" carrierLabel="Shipping line" updatedOn={coverageUpdatedOn} />
 
+## If your carrier is not listed
+
+If a carrier is in neither table, Terminal49 has no integration with it and cannot track its shipments. A tracking request for that carrier returns `422` with one of these codes:
+
+| Code | Meaning | What to do |
+| --- | --- | --- |
+| `not_recognized` | The SCAC does not match a carrier that Terminal49 knows. | Check the SCAC, or use [Infer Tracking Number](/api-docs/in-depth-guides/auto-detect-carrier) to find it. |
+| `no_integration` | Terminal49 knows the carrier but has no integration with it. | Contact [support@terminal49.com](mailto:support@terminal49.com) to request the carrier. |
+
+If the company that issued your bill of lading is a freight forwarder, ask it for the master bill of lading. The ocean carrier on that bill may be in the table. See [choose how to track](/api-docs/in-depth-guides/choose-how-to-track) for the numbers you can use.
+
 ## Data interpretation
 
 Tracking identifier support shows which number types you can use to start tracking. Other features describe data available through the carrier integration for tracked shipments.
