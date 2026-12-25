@@ -82,10 +82,11 @@ Sometimes it takes a few minutes for a new tracking request to appear as a shipm
 Copy the response into a text editor so you can inspect it while continuing the tutorial.
 
 <Info>
-  Responses follow the JSON:API format, which is why they are larger and more
-  structured than plain JSON. See the JSON:API note in [Track Shipments and
-  Containers](/api-docs/getting-started/tracking-shipments-and-containers#anatomy-of-a-tracking-request-response)
-  for tips on parsing it.
+  Responses follow the [JSON:API](https://jsonapi.org/) format, so related
+  records arrive as links between objects rather than nested data. For
+  production use, a [JSON:API client
+  library](https://jsonapi.org/implementations/#client-libraries) can turn the
+  response into plain objects for you.
 </Info>
 
 ## Inspect the shipment response

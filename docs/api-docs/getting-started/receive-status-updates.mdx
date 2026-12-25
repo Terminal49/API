@@ -64,6 +64,8 @@ curl -X POST "https://api.terminal49.com/v2/webhooks" \
 
 The response includes the webhook `id` and `secret`. Store the `secret` securely; you use it to verify webhook signatures.
 
+To test your endpoint before a real event arrives, send it a sample notification with [Trigger a webhook](/api-docs/api-reference/webhooks/trigger-a-webhook).
+
 ## Receive the first event
 
 After Terminal49 detects a change for one of your tracked shipments or containers, it sends a `POST` request to your endpoint.

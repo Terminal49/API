@@ -1,0 +1,397 @@
+---
+title: "Choose how to track a shipment"
+sidebarTitle: "Choose How to Track"
+description: "Pick the right Terminal49 tracking request for the number you have: bill of lading, booking, container, unknown carrier, or a bulk import of shipments."
+keywords:
+  - "Terminal49 API"
+  - "container tracking API"
+  - "developer guide"
+  - "tracking request"
+  - "bill of lading tracking"
+  - "booking number tracking"
+  - "container number tracking"
+  - "auto detect carrier"
+  - "bulk import"
+---
+The number you have decides which tracking request to send. Find your situation below, copy the request, and see what to expect when the carrier does not have the shipment yet. If you have never sent a request, start with [Track your first shipment](/api-docs/getting-started/tracking-shipments-and-containers).
+
+## Find your situation
+
+<CardGroup cols={2}>
+  <Card title="Master bill of lading" icon="file-lines" href="#master-bill-of-lading">
+    You have the carrier's bill of lading number. Best choice for most shipments.
+  </Card>
+  <Card title="Booking number only" icon="calendar-check" href="#booking-number-only">
+    The carrier has not issued the bill of lading yet.
+  </Card>
+  <Card title="Container number only" icon="box" href="#container-number-only">
+    You know the container but not the bill of lading or booking.
+  </Card>
+  <Card title="Container and bill of lading" icon="boxes-stacked" href="#container-with-a-bill-of-lading-or-booking">
+    You want one container, and you know its bill of lading or booking number.
+  </Card>
+  <Card title="Unknown carrier" icon="circle-question" href="#unknown-carrier">
+    You have a number but do not know which carrier it belongs to.
+  </Card>
+  <Card title="Many shipments" icon="layer-group" href="#many-shipments-at-once">
+    You are importing a list or syncing from another system.
+  </Card>
+</CardGroup>
+
+The number also decides which containers you get, and what happens when the carrier does not recognize it:
+
+| You send | You get | If the carrier does not recognize it |
+| --- | --- | --- |
+| Master bill of lading | Every container on the bill | Terminal49 keeps checking |
+| Booking number | Every container on the booking | Terminal49 keeps checking |
+| Container number | That container only | The request fails straight away |
+| Container number with a bill of lading or booking | That container only | Terminal49 tries the container number, then the request fails |
+
+## Before you start
+
+Every request on this page needs:
+
+- **An API key** from the [developer portal](https://app.terminal49.com/developers/api-keys). To read results or receive webhooks, you also need [full API access](/api-docs/useful-info/entitlements#free-plan-and-api-access).
+- **The carrier's Standard Carrier Alpha Code (SCAC)**, sent as `scac`. Look it up in the [ocean carrier list](/coverage/ocean-carriers), or see [Unknown carrier](#unknown-carrier).
+
+Replace `YOUR_API_KEY` and the sample numbers before you run an example.
+
+## Master bill of lading
+
+Use the master bill of lading (BOL) number whenever you have it. One request gives you the shipment and every container on it.
+
+```bash
+curl -X POST "https://api.terminal49.com/v2/tracking_requests" \
+  -H "Content-Type: application/vnd.api+json" \
+  -H "Authorization: Token YOUR_API_KEY" \
+  -d '{
+    "data": {
+      "type": "tracking_request",
+      "attributes": {
+        "request_type": "bill_of_lading",
+        "request_number": "MEDUFR030802",
+        "scac": "MSCU"
+      }
+    }
+  }'
+```
+
+**What comes back:** `201 Created` with `status: "pending"`. When the carrier returns the shipment, the status changes to `created`.
+
+<AccordionGroup>
+  <Accordion title="The carrier does not have the bill of lading yet" icon="hourglass-half">
+    This is common. The status changes to `awaiting_manifest`, and Terminal49 checks again about every 6 hours. You do not need to send the request again. If nothing appears before the [time limit](/api-docs/in-depth-guides/tracking-request-lifecycle#when-a-waiting-request-expires), the request fails with `expired`.
+  </Accordion>
+  <Accordion title="You only have a house bill of lading" icon="house">
+    Carriers do not recognize house bill of lading numbers, which come from a freight forwarder. Ask the forwarder for the master bill of lading, booking, or container number. Customs entry, seal, and purchase order numbers do not work either.
+  </Accordion>
+  <Accordion title="The number is rejected with a 422" icon="circle-xmark">
+    Read `errors[0].code`. `invalid_format` and `invalid_check_digit` mean that the number does not fit the carrier's format, so check it for a missing or mistyped character. Terminal49 also rejects a container number sent as a bill of lading.
+  </Accordion>
+</AccordionGroup>
+
+## Booking number only
+
+Use the booking number when the carrier has not issued the bill of lading. The `request_type` is `booking_number`, not `booking`.
+
+```bash
+curl -X POST "https://api.terminal49.com/v2/tracking_requests" \
+  -H "Content-Type: application/vnd.api+json" \
+  -H "Authorization: Token YOUR_API_KEY" \
+  -d '{
+    "data": {
+      "type": "tracking_request",
+      "attributes": {
+        "request_type": "booking_number",
+        "request_number": "BK123456",
+        "scac": "MSCU"
+      }
+    }
+  }'
+```
+
+**What comes back:** `201 Created` with `status: "pending"`. An early booking often has no containers yet. The status is then `awaiting_manifest` until the carrier publishes them, and changes to `created` after that.
+
+<AccordionGroup>
+  <Accordion title="The request expires before the carrier has containers" icon="calendar-xmark">
+    A waiting request fails with `expired` after 14 days on paid plans, or 7 days on the Free plan and trials. Check that the booking is still valid on the carrier's website, then send a new request. If you often book further ahead, contact support@terminal49.com to extend the limit.
+  </Accordion>
+  <Accordion title="The bill of lading arrives later" icon="file-circle-plus">
+    Keep using the shipment you already have. A second request with the bill of lading number for the same shipment is a [duplicate](#the-shipment-is-already-tracked).
+  </Accordion>
+  <Accordion title="The booking is cancelled" icon="ban">
+    The request fails with `booking_cancelled`. If the carrier issued a replacement booking, track that number instead.
+  </Accordion>
+</AccordionGroup>
+
+## Container number only
+
+Use the container number when it is all you have. Not every carrier supports it, so check the **Container** badge in the [ocean carrier list](/coverage/ocean-carriers) first.
+
+```bash
+curl -X POST "https://api.terminal49.com/v2/tracking_requests" \
+  -H "Content-Type: application/vnd.api+json" \
+  -H "Authorization: Token YOUR_API_KEY" \
+  -d '{
+    "data": {
+      "type": "tracking_request",
+      "attributes": {
+        "request_type": "container",
+        "request_number": "MSCU1234566",
+        "scac": "MSCU"
+      }
+    }
+  }'
+```
+
+**What comes back:** `201 Created` with `status: "pending"`, then a shipment with only the container you asked for. Other containers on the same bill of lading are not added.
+
+<AccordionGroup>
+  <Accordion title="The carrier does not recognize the container" icon="magnifying-glass">
+    The request fails straight away with `not_found`, and Terminal49 does not retry. Check that the `scac` is the carrier moving the container. The prefix on the container shows who owns it, which can be a different company. If the carrier is right, track by bill of lading or booking number instead.
+  </Accordion>
+  <Accordion title="The carrier does not support container tracking" icon="circle-xmark">
+    Terminal49 returns `422` with the code `no_container_request_type_support`. Track by bill of lading or booking number instead. To check support in code, read `container_number_tracking_support` from [`GET /shipping_lines`](/api-docs/api-reference/shipping-lines/shipping-lines).
+  </Accordion>
+  <Accordion title="The container is being reused for a new trip" icon="rotate">
+    You can track a container again after tracking stops on its earlier shipment. If the carrier still returns the earlier trip, the request fails with `duplicate`, and [`failed_reason_message`](/api-docs/in-depth-guides/tracking-request-lifecycle#failed-reason-message) explains what to do.
+  </Accordion>
+</AccordionGroup>
+
+## Container with a bill of lading or booking
+
+Use this when you want one container and also know its bill of lading or booking number. Some carriers return different or fuller data for a bill of lading or booking than for a container. Send `user_provided_mbl_number`, or `user_provided_booking_number` if you only have the booking.
+
+```bash
+curl -X POST "https://api.terminal49.com/v2/tracking_requests" \
+  -H "Content-Type: application/vnd.api+json" \
+  -H "Authorization: Token YOUR_API_KEY" \
+  -d '{
+    "data": {
+      "type": "tracking_request",
+      "attributes": {
+        "request_type": "container",
+        "request_number": "MSCU1234566",
+        "scac": "MSCU",
+        "user_provided_mbl_number": "MEDUFR030802"
+      }
+    }
+  }'
+```
+
+**What comes back:** `201 Created` with both numbers on the tracking request, then a shipment with only the container you asked for. Terminal49 looks up the bill of lading first and uses the result only if it includes your container.
+
+<AccordionGroup>
+  <Accordion title="The bill of lading does not include the container" icon="link-slash">
+    Terminal49 ignores that result and looks up the container number instead. A wrong bill of lading does not fail the request by itself. If the container lookup finds nothing either, the request fails with `not_found`.
+  </Accordion>
+  <Accordion title="You have both a bill of lading and a booking number" icon="clone">
+    Send both if you like. Terminal49 looks up the bill of lading and stores the booking number without searching for it.
+  </Accordion>
+  <Accordion title="The extra number is rejected with a 422" icon="circle-xmark">
+    Both fields work only when `request_type` is `container`. They accept letters and digits, and cannot hold a container number. See [the full rules](/api-docs/api-reference/tracking-requests/create-a-tracking-request#adding-a-bill-of-lading-or-booking-number-to-a-container-request).
+  </Accordion>
+</AccordionGroup>
+
+## Unknown carrier
+
+Use one of these options when you have a number but no SCAC. Choose by whether a person can confirm the carrier.
+
+<Tabs>
+  <Tab title="Let Terminal49 choose" icon="wand-magic-sparkles">
+    Best for imports and background jobs. Leave out `scac` and set `auto_detect_vocc_scac` to `true`.
+
+    ```bash
+    curl -X POST "https://api.terminal49.com/v2/tracking_requests" \
+      -H "Content-Type: application/vnd.api+json" \
+      -H "Authorization: Token YOUR_API_KEY" \
+      -d '{
+        "data": {
+          "type": "tracking_request",
+          "attributes": {
+            "request_type": "bill_of_lading",
+            "request_number": "MEDUFR030802",
+            "auto_detect_vocc_scac": true
+          }
+        }
+      }'
+    ```
+
+    **What comes back:** `201 Created` with `status: "pending"` and `scac: null`. Terminal49 fills in `scac` after it identifies the carrier. If it cannot, the request fails with `scac_auto_detect_failed`. Find the carrier yourself, then send a new request with its `scac`.
+  </Tab>
+  <Tab title="Confirm it first" icon="user-check">
+    Best for forms, where a person can confirm the suggestion. This call does not start tracking.
+
+    ```bash
+    curl -X POST "https://api.terminal49.com/v2/tracking_requests/infer_number" \
+      -H "Content-Type: application/json" \
+      -H "Authorization: Token YOUR_API_KEY" \
+      -d '{ "number": "MEDUFR030802" }'
+    ```
+
+    **What comes back:** the number type and the most likely carrier. Read `shipping_line.decision`:
+
+    - `auto_select`: use `shipping_line.selected.scac`.
+    - `needs_confirmation`: show the suggested carrier and ask the user to confirm.
+    - `no_prediction`: ask the user to choose the carrier.
+
+    Then send the tracking request with that `scac`. If the number is a booking, set `request_type` to `booking_number`. See [Infer Tracking Number](/api-docs/in-depth-guides/auto-detect-carrier) for the full response and code samples.
+  </Tab>
+</Tabs>
+
+<Warning>
+  Do not take the SCAC from the first four letters of a container number. They identify the owner of the container, not the carrier moving it.
+</Warning>
+
+## Many shipments at once
+
+The API creates one tracking request at a time. Send one request per shipment, and make your import safe to run again.
+
+<Steps>
+  <Step title="Prepare the list">
+    Remove repeated numbers and choose the best number for each shipment. If you have the bill of lading, send one request for it, not one for each container. Add your own reference in `ref_numbers` so you can match the shipment to your order later.
+  </Step>
+  <Step title="Send at a steady pace">
+    You can create up to 100 tracking requests per minute. At one request every 650 milliseconds, you stay under the limit. If you receive `429 Too Many Requests`, wait for the number of seconds in the `Retry-After` header.
+  </Step>
+  <Step title="Handle each response">
+    | Response | What to do |
+    | --- | --- |
+    | `201` | Save the tracking request `id` with your record. |
+    | `422` with code `duplicate` | Count it as done. The error includes the IDs of the [existing request and shipment](#the-shipment-is-already-tracked). |
+    | `422` with code `tracking_slot_limit_reached` | Stop. Your account has no tracking slots left. |
+    | `422` with another code | Fix the row. The same request will fail again. |
+    | `429` | Wait, then send it again. |
+    | Timeout or `5xx` | Send it again. If the first attempt worked, you receive `duplicate`. |
+  </Step>
+  <Step title="Collect the results with webhooks">
+    Subscribe to the `tracking_request` events instead of polling each request. See [Check the result](#check-the-result).
+  </Step>
+</Steps>
+
+This script follows those steps. It needs Node.js 18 or later and an API key in the `T49_API_KEY` environment variable.
+
+```javascript import-shipments.mjs expandable
+const shipments = [
+  {
+    request_type: "bill_of_lading",
+    request_number: "MEDUFR030802",
+    scac: "MSCU",
+    ref_numbers: ["PO-1001"]
+  },
+  {
+    request_type: "container",
+    request_number: "MSCU1234566",
+    scac: "MSCU",
+    ref_numbers: ["PO-1002"]
+  }
+];
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function track(attributes, attempt = 1) {
+  let response;
+
+  try {
+    response = await fetch("https://api.terminal49.com/v2/tracking_requests", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/vnd.api+json",
+        "Authorization": `Token ${process.env.T49_API_KEY}`
+      },
+      body: JSON.stringify({ data: { type: "tracking_request", attributes } }),
+      signal: AbortSignal.timeout(30_000)
+    });
+  } catch {
+    // Timeout or network error: the request may have worked, so send it again.
+  }
+
+  if (!response || response.status === 429 || response.status >= 500) {
+    if (attempt === 5) return { result: "gave_up" };
+
+    const seconds = Number(response?.headers.get("Retry-After")) || 2 ** attempt;
+    await wait(seconds * 1000);
+    return track(attributes, attempt + 1);
+  }
+
+  const body = await response.json();
+
+  if (response.ok) {
+    return { result: "accepted", trackingRequestId: body.data.id };
+  }
+
+  const error = Array.isArray(body.errors) ? body.errors[0] : { detail: body.errors };
+
+  if (error.code === "duplicate") {
+    return {
+      result: "already_tracked",
+      trackingRequestId: error.meta?.tracking_request_id,
+      shipmentId: error.meta?.shipment_id
+    };
+  }
+
+  return { result: "rejected", code: error.code, detail: error.detail };
+}
+
+for (const shipment of shipments) {
+  const outcome = await track(shipment);
+  console.log(shipment.request_number, outcome);
+
+  if (outcome.code === "tracking_slot_limit_reached") break;
+
+  await wait(650);
+}
+```
+
+## Check the result
+
+A `201` means that Terminal49 accepted the request, not that the carrier has the shipment. Most requests that succeed do so within a minute. Subscribe to [webhook events](/api-docs/webhooks/event-catalog) to learn the result:
+
+- <Badge color="green">created</Badge> sends `tracking_request.succeeded`. Read the [shipment ID](/api-docs/getting-started/tracking-shipments-and-containers#find-the-shipment-id) from the event.
+- <Badge color="yellow">awaiting_manifest</Badge> sends `tracking_request.awaiting_manifest`. Wait. Terminal49 keeps checking.
+- <Badge color="red">failed</Badge> sends `tracking_request.failed`. Read `failed_reason` and see [what to do for each reason](/api-docs/in-depth-guides/tracking-request-lifecycle#permanent-reasons).
+
+Without webhooks, call [`GET /tracking_requests/{id}`](/api-docs/api-reference/tracking-requests/get-a-single-tracking-request) with the `id` from the create response.
+
+### The shipment is already tracked
+
+If your account already tracks the shipment, Terminal49 returns `422` with the code `duplicate`. Use the IDs in `meta` to find what you already have:
+
+```json
+{
+  "errors": [
+    {
+      "status": "422",
+      "source": {
+        "pointer": "/data/attributes/request_number"
+      },
+      "title": "Unprocessable Entity",
+      "detail": "'MEDUFR030802' (MSCU) is already being tracked.",
+      "code": "duplicate",
+      "meta": {
+        "tracking_request_id": "ba4cb904-827f-4038-8e31-1e92b3356218",
+        "shipment_id": "6af82332-9bff-4b4a-a1e1-a382e0f82ca5"
+      }
+    }
+  ]
+}
+```
+
+`shipment_id` is `null` while the first request is still waiting for the carrier. If you stopped tracking a bill of lading or booking, [resume tracking the shipment](/api-docs/api-reference/shipments/resume-tracking-shipment) instead of sending a new request.
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Tracking request lifecycle" icon="arrows-spin" href="/api-docs/in-depth-guides/tracking-request-lifecycle">
+    Statuses, retry times, and every `failed_reason`.
+  </Card>
+  <Card title="Create a tracking request" icon="code" href="/api-docs/api-reference/tracking-requests/create-a-tracking-request">
+    All request fields, including tags, custom fields, and parties.
+  </Card>
+  <Card title="Ocean carrier coverage" icon="ship" href="/coverage/ocean-carriers">
+    Carriers, SCACs, and the number types each one supports.
+  </Card>
+  <Card title="Test numbers" icon="flask" href="/api-docs/useful-info/test-numbers">
+    Test success and failure without a live shipment.
+  </Card>
+</CardGroup>
