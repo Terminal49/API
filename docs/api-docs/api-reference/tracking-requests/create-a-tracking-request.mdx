@@ -22,6 +22,39 @@ openapi: post /tracking_requests
   This endpoint has its own rate-limit bucket: 100 tracking requests per minute per API key/account.
 </Info>
 
+## Adding a bill of lading or booking number to a container request
+
+Some carriers return different or fuller data for a bill of lading (BOL) or booking than for a container. When you track a container and know its master BOL or booking number, send that number too:
+
+- `user_provided_mbl_number`: the master BOL number
+- `user_provided_booking_number`: the booking number
+
+```json
+{
+  "data": {
+    "type": "tracking_request",
+    "attributes": {
+      "request_type": "container",
+      "request_number": "MSCU1234567",
+      "scac": "MSCU",
+      "user_provided_mbl_number": "MEDUFR030802"
+    }
+  }
+}
+```
+
+Both attributes are optional and accepted only when `request_type` is `container`. Terminal49 removes spaces and uppercases letters. The result must be 255 characters or fewer, contain only letters and digits, and not be a container number. A value that breaks these rules returns `422`. `null` or a blank string means not provided.
+
+How the search works:
+
+1. Terminal49 searches the carrier by the master BOL number, or by the booking number when you send no BOL number. If you send both, the booking number is not searched.
+2. If the result includes your container, Terminal49 creates the shipment with only that container.
+3. If the carrier does not recognize the number, returns other containers, or cannot be searched by that type of number, Terminal49 searches by container number instead. If that search does not find the container either, the request fails with `failed_reason: "not_found"`.
+
+If the carrier is unreachable, Terminal49 retries as it does for [any other request](/api-docs/in-depth-guides/tracking-request-lifecycle). Once a `pending` request is about an hour old, it searches by container number instead.
+
+The tracking request returns both numbers, and they are copied to the shipment's attributes of the same names. Resubmitting the request keeps them. Sandbox (`TEST`) requests ignore them.
+
 ## Setting custom field values before the shipment exists
 
 Use `initial_custom_fields` to stage custom field values at creation time, before the shipment and containers exist. Terminal49 applies `shipment` entries to the shipment and `containers` entries to their containers once the tracking request resolves.

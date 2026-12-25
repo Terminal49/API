@@ -127,6 +127,22 @@ test('schema-based webhook edit request bodies survive response example generati
   assert.equal(typeof body.data.attributes.url, 'string');
 });
 
+test('the tracking request body omits attributes its request_type rejects', () => {
+  const item = requests(collection.item).find(
+    (candidate) => candidate.name === 'Create a tracking request',
+  );
+  assert.ok(item, 'Missing generated tracking request');
+  for (const request of [
+    item.request,
+    ...item.response.map((response) => response.originalRequest),
+  ]) {
+    const { attributes } = JSON.parse(request.body.raw).data;
+    assert.equal(attributes.request_type, 'bill_of_lading');
+    assert.equal('user_provided_mbl_number' in attributes, false);
+    assert.equal('user_provided_booking_number' in attributes, false);
+  }
+});
+
 test('document type detail requests use the declared path example', () => {
   const item = requests(collection.item).find(
     (candidate) => candidate.name === 'Get a document type',
