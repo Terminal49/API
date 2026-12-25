@@ -14,6 +14,34 @@ Coverage changes as carriers and terminals come online. This page records what w
 
 For product and API changes, see the [API changelog](/updates/home).
 
+<Update label="December 24, 2026" description="Nine more ocean carriers opened, and Linea Messina listed">
+  You can now track shipments with Dongjin, King Ocean, Marfret, North Sea Container Line, Pasha Hawaii, PSL Navegação, Samudera, United Africa Feeder Line and Zhonggu. Linea Messina, already available, is now listed too. The public list now has 50 shipping lines, up from 40.
+
+  | Carrier | SCAC | Bill of lading | Booking number | Container number |
+  | --- | --- | --- | --- | --- |
+  | Dongjin Shipping | `DJSC` | Yes (`DJSC…`) | No | Yes |
+  | King Ocean Services | `KOSL` | Yes | Yes | No |
+  | Linea Messina | `LMCU` | No | No | Yes |
+  | Marfret | `MFTU` | Yes | Yes | Yes |
+  | North Sea Container Line | `NSCL` | No | Yes | Yes |
+  | Pasha Hawaii | `PSHI` | Yes | No | Yes |
+  | PSL Navegação | `PSLN` | No | No | Yes |
+  | Samudera Shipping Line | `SIKU` | Yes (`SSL…`) | No | No |
+  | United Africa Feeder Line | `UAFL` | No | Yes (`UFL…`) | No |
+  | Zhonggu Shipping | `ZGLU` | Yes (`ZGS…`) | No | Yes |
+
+  - Choose the carrier or send its SCAC with each request. Automatic carrier detection may suggest a different carrier for these numbers.
+  - King Ocean reports only the latest status of each container, so earlier moves may be missing.
+  - PSL Navegação and Zhonggu cover direct sailings only. Zhonggu does not report vessel discharge.
+  - Samudera bills with more than about 30 containers may not return results.
+  - United Africa Feeder Line does not report estimated departures or arrivals.
+  - North Sea Container Line does not report empty pickup, full return at origin or empty return.
+  - Linea Messina reports dates without times. Its estimated arrival is the planned discharge date.
+  - Marfret, North Sea Container Line, PSL Navegação and United Africa Feeder Line do not report container size or type, so the API can return default values: `equipment_length` of `0`, `equipment_type` of `dry` and `equipment_height` of `standard`.
+
+  See [ocean carriers](/coverage/ocean-carriers) for the fields and milestones available from each carrier. No API endpoint or schema changes are required.
+</Update>
+
 <Update label="December 24, 2026" description="Five ocean carriers added to the public carrier list">
   You can now track shipments with CK Line, Pan Continental Shipping, Sinokor, SITC and Tailwind Shipping Lines. The public list now has 40 shipping lines, up from 35.
 
