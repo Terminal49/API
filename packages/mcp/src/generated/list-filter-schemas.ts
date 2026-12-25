@@ -196,6 +196,7 @@ export const CONTAINER_FILTER_KEYS = [
   'destination',
   'pol_code',
   'pod_code',
+  'pod_country_code',
   'destination_code',
   'shipping_line_scac',
   'customer_id',
@@ -257,6 +258,7 @@ export const CONTAINER_FILTER_GRAMMAR: Partial<
   destination: 'exact',
   pol_code: 'exact',
   pod_code: 'exact',
+  pod_country_code: 'exact',
   destination_code: 'exact',
   shipping_line_scac: 'exact',
   customer_id: 'exact',
@@ -321,6 +323,12 @@ export const containerFilterShape = {
   pod_code: z
     .union([z.string().min(1), z.array(z.string().min(1)).min(1)])
     .describe('Port of discharge UN/LOCODE.')
+    .optional(),
+  pod_country_code: z
+    .union([z.string().min(1), z.array(z.string().min(1)).min(1)])
+    .describe(
+      'Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country.',
+    )
     .optional(),
   destination_code: z
     .union([z.string().min(1), z.array(z.string().min(1)).min(1)])

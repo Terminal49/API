@@ -6409,6 +6409,18 @@ export interface operations {
                  */
                 "filter[pod_code][]"?: string[];
                 /**
+                 * @description Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.
+                 * @example US
+                 */
+                "filter[pod_country_code]"?: string;
+                /**
+                 * @description Bracketed array form of filter[pod_country_code]. Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.
+                 * @example [
+                 *       "US"
+                 *     ]
+                 */
+                "filter[pod_country_code][]"?: string[];
+                /**
                  * @description Destination UN/LOCODE. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.
                  * @example USLAX
                  */
@@ -7052,6 +7064,11 @@ export interface operations {
                  * @example USLAX
                  */
                 "filter[pod_code]"?: string;
+                /**
+                 * @description Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.
+                 * @example US
+                 */
+                "filter[pod_country_code]"?: string;
                 /**
                  * @description Destination UN/LOCODE. Exact match by default; optional =, @exists, or @not_exists. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported.
                  * @example USLAX
