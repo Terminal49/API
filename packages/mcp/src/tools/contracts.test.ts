@@ -1308,7 +1308,7 @@ describe('MCP tool contracts', () => {
     });
   });
 
-  it('get_container_route returns a NotFound soft result for an unknown container', async () => {
+  it('get_container_route scopes NotFound to the route', async () => {
     const client = asClient({
       containers: {
         route: vi.fn().mockRejectedValue(new NotFoundError('not found')),
@@ -1322,6 +1322,7 @@ describe('MCP tool contracts', () => {
 
     expect(result).toMatchObject({
       error: 'NotFound',
+      message: 'No route was found for this container ID.',
       alternative: expect.stringContaining('search_container'),
     });
   });
