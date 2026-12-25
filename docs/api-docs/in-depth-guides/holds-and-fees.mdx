@@ -303,6 +303,21 @@ Each item in `fees_at_pod_terminal` is a `terminal_fee` object:
   </Accordion>
 </AccordionGroup>
 
+### Demurrage and detention
+
+Both are daily charges that start when free time ends. The difference is where the container is.
+
+| | Demurrage | Detention (per diem) |
+| --- | --- | --- |
+| When it applies | The full container is still at the terminal. | The container has left the terminal, and the empty container has not been returned. |
+| What stops it | Picking up the full container. | Returning the empty container. |
+| Deadline in Terminal49 | `pickup_lfd` | The [`container.detention_lfd_line.changed`](/api-docs/webhooks/event-catalog) webhook event, for shipping lines that report a detention last free day. |
+| Amount in Terminal49 | The `demurrage` item in `fees_at_pod_terminal`. | Not available. `fees_at_pod_terminal` has no detention fee type. |
+
+Some shipping lines use these terms differently or combine the two charges. Check the shipping line's tariff for the exact rule.
+
+A container that may be accruing detention has a `current_status` of `picked_up` or `delivered`. The status changes to `empty_returned` when the empty container is returned. See [container statuses](/api-docs/in-depth-guides/container-statuses).
+
 ## Full example: container with multiple holds and fees
 
 ```json
