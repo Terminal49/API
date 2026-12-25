@@ -1,5 +1,5 @@
 {
-  "updatedOn": "2026-10-13",
+  "updatedOn": "2026-12-24",
   "featureCatalog": [
     {
       "key": "billOfLading",
@@ -2241,10 +2241,10 @@
         "weightLbs": "unsupported",
         "podArrivedAt": "unknown",
         "podDischargedAt": "unsupported",
-        "podFullOutAt": "supported",
+        "podFullOutAt": "limited",
         "destinationArrivedAt": "unsupported",
         "destinationFullOutAt": "unsupported",
-        "emptyTerminatedAt": "supported",
+        "emptyTerminatedAt": "limited",
         "emptyOut": "unsupported",
         "fullIn": "unsupported",
         "vesselLoaded": "unsupported",
@@ -2256,8 +2256,8 @@
         "vesselArrived": "limited",
         "vesselBerthed": "unknown",
         "vesselDischarged": "unsupported",
-        "fullOut": "supported",
-        "emptyReturned": "supported",
+        "fullOut": "limited",
+        "emptyReturned": "limited",
         "feederArrived": "unsupported",
         "feederDischarged": "unsupported",
         "feederLoaded": "unsupported",

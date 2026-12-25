@@ -25,11 +25,11 @@ For product and API changes, see the [API changelog](/updates/home).
   | SITC | `12PD` | Yes | No | No |
   | Tailwind Shipping Lines | `TSHG` | Yes (`TSHG…`) | No | Yes |
 
-  - Enter the full bill of lading, including its prefix.
+  - Enter the full bill of lading exactly as the carrier issued it, including any prefix.
   - CK Line, Pan Continental and SITC cover direct sailings only. Shipments with a transshipment are not supported yet.
-  - Sinokor reports vessel departures and arrivals as estimates. It does not report vessel loading or discharge.
-  - SITC reports container movements by date, without a time.
-  - CK Line does not report an estimated arrival. CK Line and Tailwind do not report container size or type.
+  - Sinokor reports vessel departures and arrivals as estimates. It does not report vessel loading or discharge, or empty pickup and full return at origin. Import pickup and empty return are reported only for some full, carrier-owned containers.
+  - SITC reports container movements by date, without a time. It does not report full container pickup at the discharge port.
+  - CK Line does not report an estimated arrival. CK Line and Tailwind do not report container size or type, so the API can return default values: `equipment_length` of `0`, `equipment_type` of `dry` and `equipment_height` of `standard`.
 
   See [ocean carriers](/coverage/ocean-carriers) for the fields and milestones available from each carrier. No API endpoint or schema changes are required.
 </Update>
