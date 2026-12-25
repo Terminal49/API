@@ -19,7 +19,7 @@ const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
  * terminal zones. We special-case these so a date-only value is treated as that
  * literal calendar day in the terminal timezone, with no UTC midnight shift.
  */
-function isDateOnly(ts: string): boolean {
+export function isDateOnly(ts: string): boolean {
   return DATE_ONLY_RE.test(ts);
 }
 
