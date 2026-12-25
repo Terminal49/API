@@ -6422,7 +6422,7 @@
       "features": {
         "billOfLading": "supported",
         "bookingNumber": "supported",
-        "containerNumber": "unsupported",
+        "containerNumber": "supported",
         "polName": "supported",
         "polLocode": "supported",
         "polTimezone": "supported",
@@ -7266,7 +7266,7 @@
       "features": {
         "billOfLading": "supported",
         "bookingNumber": "supported",
-        "containerNumber": "unsupported",
+        "containerNumber": "supported",
         "polName": "supported",
         "polLocode": "supported",
         "polTimezone": "supported",
@@ -7476,7 +7476,7 @@
       "features": {
         "billOfLading": "supported",
         "bookingNumber": "supported",
-        "containerNumber": "unsupported",
+        "containerNumber": "supported",
         "polName": "supported",
         "polLocode": "supported",
         "polTimezone": "supported",
