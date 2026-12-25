@@ -10,6 +10,26 @@ rss: true
   This page contains updates to **Terminal49 API**, **MCP**, and **DataSync** only (not general product updates).
 </Info>
 
+<Update label="December 24, 2026" description="Nine more ocean carriers" rss="Track shipments with Dongjin, King Ocean, Marfret, North Sea Container Line, Pasha Hawaii, PSL Navegação, Samudera, United Africa Feeder Line and Zhonggu.">
+  ### Nine more ocean carriers
+
+  You can now track shipments with nine more ocean carriers. Create a [tracking request](/api-docs/getting-started/tracking-shipments-and-containers) with the carrier's SCAC and a number it supports.
+
+  - **Dongjin Shipping** (`DJSC`): bill of lading or container number
+  - **King Ocean Services** (`KOSL`): bill of lading or booking number
+  - **Marfret** (`MFTU`): bill of lading, booking number or container number
+  - **North Sea Container Line** (`NSCL`): booking number or container number
+  - **Pasha Hawaii** (`PSHI`): bill of lading or container number
+  - **PSL Navegação** (`PSLN`): container number
+  - **Samudera Shipping Line** (`SIKU`): bill of lading
+  - **United Africa Feeder Line** (`UAFL`): booking number
+  - **Zhonggu Shipping** (`ZGLU`): bill of lading or container number
+
+  The carriers are available on all accounts, and your integration needs no changes. Send the SCAC with each request, because automatic carrier detection may suggest a different carrier. The [coverage changelog](/coverage/changelog) lists the current limits.
+
+  [See ocean carrier coverage](/coverage/ocean-carriers)
+</Update>
+
 <Update label="December 24, 2026" description="Five new ocean carriers" rss="Track shipments with CK Line, Pan Continental Shipping, Sinokor, SITC and Tailwind Shipping Lines.">
   ### Five new ocean carriers
 
