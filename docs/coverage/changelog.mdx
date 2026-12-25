@@ -14,6 +14,16 @@ Coverage changes as carriers and terminals come online. This page records what w
 
 For product and API changes, see the [API changelog](/updates/home).
 
+<Update label="December 25, 2026" description="Container number tracking for Matson, Seth Shipping and SM Line">
+  You can now track Matson (`MATS`), Seth Shipping (`SSPH`) and SM Line (`SMLM`) shipments by container number.
+
+  - A bill of lading still gives the most complete data. Add one to a container tracking request when you have it.
+  - Seth Shipping doesn't name the destination port in a container search, so the port of discharge appears once the container reaches it.
+  - A Matson container picked up directly at Long Beach can show its pickup late, unless the terminal reports it first.
+
+  No API endpoint or schema changes are required.
+</Update>
+
 <Update label="December 24, 2026" description="Nine more ocean carriers opened, and Linea Messina listed">
   You can now track shipments with Dongjin, King Ocean, Marfret, North Sea Container Line, Pasha Hawaii, PSL Navegação, Samudera, United Africa Feeder Line and Zhonggu. Linea Messina, already available, is now listed too. The public list now has 50 shipping lines, up from 40.
 
