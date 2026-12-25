@@ -44,22 +44,33 @@ function assertEqual(label, actual, expected) {
   }
 }
 
+const mcpDocsSections = ['MCP', 'MCP & Agents'];
+const sdkDocsSections = ['SDK Docs', 'SDK', 'TypeScript SDK'];
+
 export function collectDocsRoutes(navigation) {
   function pages(value) {
     if (typeof value === 'string') return [value];
     if (Array.isArray(value)) return value.flatMap(pages);
     if (value && typeof value === 'object') {
-      return [...pages(value.pages), ...pages(value.groups)];
+      return [
+        ...pages(value.pages),
+        ...pages(value.groups),
+        ...pages(value.menu),
+      ];
     }
     return [];
   }
-  return (navigation.tabs ?? []).flatMap((tab) => {
-    if (tab.tab === 'MCP') return pages(tab);
-    if (tab.tab === 'SDK Docs') {
-      return pages(tab).filter((route) => !route.startsWith('sdk/reference/'));
+  function sectionRoutes(section) {
+    const name = section.tab ?? section.item;
+    if (mcpDocsSections.includes(name)) return pages(section);
+    if (sdkDocsSections.includes(name)) {
+      return pages(section).filter(
+        (route) => !route.startsWith('sdk/reference/'),
+      );
     }
-    return [];
-  });
+    return (section.menu ?? []).flatMap(sectionRoutes);
+  }
+  return (navigation.tabs ?? []).flatMap(sectionRoutes);
 }
 
 export function checkSdkEntrypoints(sdkEntrypoints, sdkExports) {
