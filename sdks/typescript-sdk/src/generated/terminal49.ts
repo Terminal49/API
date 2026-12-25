@@ -2250,6 +2250,16 @@ export interface components {
                 request_type: "bill_of_lading" | "booking_number" | "container";
                 /** @example ONEY */
                 scac: string;
+                /**
+                 * @description Master bill of lading number you sent with a `container` request, uppercased and without spaces. `null` when not provided. Copied to the shipment's `user_provided_mbl_number`.
+                 * @example MEDUFR030802
+                 */
+                user_provided_mbl_number?: string | null;
+                /**
+                 * @description Booking number you sent with a `container` request, uppercased and without spaces. `null` when not provided. Copied to the shipment's `user_provided_booking_number`.
+                 * @example BK123456
+                 */
+                user_provided_booking_number?: string | null;
                 /** Format: date-time */
                 created_at: string;
                 /** Format: date-time */
@@ -5409,6 +5419,16 @@ export interface operations {
                              * @example true
                              */
                             auto_detect_vocc_scac?: boolean;
+                            /**
+                             * @description Master bill of lading number that the container is on. Accepted only when `request_type` is `container`. Terminal49 searches the carrier by this number first and uses the result only if it includes the requested container. Otherwise it searches by container number. Spaces are removed and letters are uppercased; the result must contain only letters and digits and cannot be a container number. `null` or a blank string means not provided. Ignored for sandbox (`TEST`) requests.
+                             * @example MEDUFR030802
+                             */
+                            user_provided_mbl_number?: string | null;
+                            /**
+                             * @description Booking number that the container is on. Works like `user_provided_mbl_number` and follows the same rules. If you send both, Terminal49 searches by `user_provided_mbl_number` and does not search by the booking number.
+                             * @example BK123456
+                             */
+                            user_provided_booking_number?: string | null;
                             /** @description Optional list of reference numbers to be added to the shipment when tracking request completes */
                             ref_numbers?: string[];
                             /** @description Optional list of tags to be added to the shipment when tracking request completes */

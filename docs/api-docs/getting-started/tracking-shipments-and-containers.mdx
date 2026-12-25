@@ -106,6 +106,28 @@ console.log(await response.json());
   Rate limiting: You can create up to 100 tracking requests per minute.
 </Info>
 
+## Track a container with its bill of lading or booking number
+
+Some carriers return different or fuller data for a BOL or booking than for a container. If you track by container number and also know the master BOL number, add it as `user_provided_mbl_number`. If you only have the booking number, use `user_provided_booking_number`.
+
+```json
+{
+  "data": {
+    "type": "tracking_request",
+    "attributes": {
+      "request_type": "container",
+      "request_number": "MSCU1234567",
+      "scac": "MSCU",
+      "user_provided_mbl_number": "MEDUFR030802"
+    }
+  }
+}
+```
+
+Terminal49 searches the carrier by that number first and tracks only the container you asked for. If the container is not found that way, Terminal49 searches by container number. You can send these numbers through the API, but not in the dashboard form.
+
+See [Create a tracking request](/api-docs/api-reference/tracking-requests/create-a-tracking-request#adding-a-bill-of-lading-or-booking-number-to-a-container-request) for the full rules.
+
 ## Anatomy of a tracking request response
 
 The response confirms that Terminal49 accepted the request. A new request usually starts with `status: "pending"` while Terminal49 checks the carrier.

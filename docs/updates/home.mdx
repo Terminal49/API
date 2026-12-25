@@ -26,6 +26,16 @@ rss: true
   [See ocean carrier coverage](/coverage/ocean-carriers)
 </Update>
 
+<Update label="December 24, 2026" description="Bill of lading and booking numbers on container tracking requests" rss="December 24, 2026: POST /v2/tracking_requests accepts user_provided_mbl_number and user_provided_booking_number when request_type is container.">
+  ### Bill of lading and booking numbers on container tracking requests
+
+  `POST /v2/tracking_requests` accepts two optional attributes when `request_type` is `container`: `user_provided_mbl_number` and `user_provided_booking_number`. Terminal49 searches the carrier by that number first, and by container number if the container is not found that way. Some carriers return different or fuller data for a bill of lading or booking than for a container.
+
+  Tracking requests now return both attributes. They are `null` when not provided. No action required.
+
+  [Create a tracking request](/api-docs/api-reference/tracking-requests/create-a-tracking-request#adding-a-bill-of-lading-or-booking-number-to-a-container-request)
+</Update>
+
 <Update label="December 16, 2026" description="Terminal49 MCP for Microsoft 365 Copilot" rss="Install Terminal49 MCP from Microsoft Marketplace to ask about your shipments in Microsoft 365 Copilot.">
   ### Terminal49 MCP for Microsoft 365 Copilot
 
