@@ -738,6 +738,34 @@
     {
       "source": "/sdk/reference/types/models/interfaces/Route",
       "destination": "/sdk/reference/types/models/interfaces/ContainerRoute"
+    },
+    {
+      "source": "/sdk/typescript/authentication",
+      "destination": "/sdk/introduction"
+    },
+    {
+      "source": "/sdk/typescript/available-methods",
+      "destination": "/sdk/methods"
+    },
+    {
+      "source": "/sdk/typescript/error-handling",
+      "destination": "/sdk/error-handling"
+    },
+    {
+      "source": "/sdk/typescript/filtering",
+      "destination": "/sdk/filtering-pagination"
+    },
+    {
+      "source": "/sdk/typescript/installation",
+      "destination": "/sdk/introduction"
+    },
+    {
+      "source": "/sdk/typescript/pagination",
+      "destination": "/sdk/filtering-pagination"
+    },
+    {
+      "source": "/sdk/typescript/quickstart",
+      "destination": "/sdk/quickstart"
     }
   ],
   "contextual": {
