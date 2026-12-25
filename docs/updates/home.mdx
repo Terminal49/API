@@ -10,6 +10,22 @@ rss: true
   This page contains updates to **Terminal49 API**, **MCP**, and **DataSync** only (not general product updates).
 </Info>
 
+<Update label="December 24, 2026" description="Five new ocean carriers" rss="Track shipments with CK Line, Pan Continental Shipping, Sinokor, SITC and Tailwind Shipping Lines.">
+  ### Five new ocean carriers
+
+  You can now track shipments with five more ocean carriers. Create a [tracking request](/api-docs/getting-started/tracking-shipments-and-containers) with the carrier's SCAC and a number it supports.
+
+  - **CK Line** (`CKLU`): bill of lading or booking number
+  - **Pan Continental Shipping** (`PCLU`): bill of lading, booking number or container number
+  - **Sinokor** (`SKLU`): bill of lading
+  - **SITC** (`12PD`): bill of lading
+  - **Tailwind Shipping Lines** (`TSHG`): bill of lading or container number
+
+  The carriers are available on all accounts, and your integration needs no changes. Available milestones vary by carrier. The [coverage changelog](/coverage/changelog) lists the current limits.
+
+  [See ocean carrier coverage](/coverage/ocean-carriers)
+</Update>
+
 <Update label="December 24, 2026" description="Bill of lading and booking numbers on container tracking requests" rss="December 24, 2026: POST /v2/tracking_requests accepts user_provided_mbl_number and user_provided_booking_number when request_type is container.">
   ### Bill of lading and booking numbers on container tracking requests
 
