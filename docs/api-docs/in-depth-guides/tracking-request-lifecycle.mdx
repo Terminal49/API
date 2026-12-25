@@ -1,6 +1,6 @@
 ---
 title: "Tracking request lifecycle"
-description: "Learn how Terminal49 processes tracking requests through pending, created, and failed states, including retry logic and awaiting_manifest handling."
+description: "Understand Terminal49 tracking request statuses, how long Terminal49 retries, when a waiting request expires, and what each failed_reason means."
 keywords:
   - "Terminal49 API"
   - "container tracking API"
@@ -11,49 +11,82 @@ keywords:
   - "retry logic"
   - "failed tracking request"
 ---
-When you submit a tracking request, your request is added to a queue to be checked with the shipping line. What happens if the request does not go through correctly?
+A tracking request is asynchronous. Terminal49 accepts it, asks the shipping line for the shipment, then creates the shipment, keeps checking, or fails the request.
 
-If Terminal49 has difficulty connecting to the shipping line or cannot parse the response, it retries up to 14 times.
+## Statuses
 
-This process can take up to approximately 24 hours. You will not receive a `tracking_request.failed` webhook notification until Terminal49 has exhausted the retries, and Terminal49 does not change the `status` field to `failed` until then.
+| Status | Meaning | What happens next |
+| --- | --- | --- |
+| <Badge color="blue">pending</Badge> | Terminal49 is asking the shipping line for the shipment, or retrying after a temporary problem. | Usually changes within a minute. |
+| <Badge color="yellow">awaiting_manifest</Badge> | The shipping line does not have the shipment yet, or has not published its containers. | Terminal49 keeps checking until the request succeeds or expires. |
+| <Badge color="green">created</Badge> | The shipment exists and Terminal49 is tracking it. | Read the shipment from `tracked_object`. |
+| <Badge color="red">failed</Badge> | Terminal49 stopped trying. | Read [`failed_reason`](#failed-reason). |
+| <Badge color="gray">cancelled</Badge> | You [cancelled](#cancelled) the request before it succeeded. | Nothing. |
+| <Badge color="gray">tracking_stopped</Badge> | The shipment is [no longer being updated](#stopped). | Resume tracking on the shipment if you need to. |
 
-## Request number not found / awaiting manifest
+## How Terminal49 retries
 
-If the shipping line returns a response that it cannot find the provided number, Terminal49 either immediately fails the tracking request or keeps trying, depending on the `request_type`:
+What happens after an unsuccessful lookup depends on the shipping line's answer and the type of number you sent.
 
-- **Containers** fail straight away after a not found response from the shipping line.
-- **Bill of lading** and **booking numbers** do not fail instantly. The `status` changes to `awaiting_manifest` and Terminal49 keeps checking your request daily. You receive a `tracking_request.awaiting_manifest` webhook notification the first time this happens. If the request number cannot be found after 7 days, the tracking request is marked as failed with the `status` set to `failed` and the `tracking_request.failed` event sent to your webhook.
-- To adjust the duration before marking tracking requests as failed, contact support@terminal49.com.
-- **Incorrect request number type** if the request number type (ex. booking number) is incorrect, the tracking request will still fail even though the request number is correct.
+| Shipping line's answer | Container number | Bill of lading or booking number |
+| --- | --- | --- |
+| Does not recognize the number | <Badge color="red">failed</Badge> straight away with `not_found` | <Badge color="yellow">awaiting_manifest</Badge>, checked again about every 6 hours |
+| Recognizes the number, but has no containers or movements yet | <Badge color="yellow">awaiting_manifest</Badge>, checked again about every 6 hours | <Badge color="yellow">awaiting_manifest</Badge>, checked again about every 6 hours |
+| No answer, or one Terminal49 cannot read | <Badge color="blue">pending</Badge>, with up to 14 retries, then `retries_exhausted` | <Badge color="blue">pending</Badge>, with up to 14 retries, then `retries_exhausted` |
+
+Bill of lading and booking numbers wait because they often appear at the shipping line later. A container number that the shipping line does not recognize rarely does.
+
+When the shipping line gives no usable answer, Terminal49 waits longer between attempts. The retries usually run out within a day.
+
+### When a waiting request expires
+
+A request that has not succeeded fails with `failed_reason: "expired"`. The limit counts from the time you created the request:
+
+- **Paid plans:** 14 days
+- **Free plan and trials:** 7 days
+
+Your account can have a different limit. To change it, contact support@terminal49.com.
+
+### Webhooks during retries
+
+Terminal49 sends `tracking_request.awaiting_manifest` once, the first time a request starts waiting. Later checks do not send it again. You receive `tracking_request.failed` only when Terminal49 stops trying, not after each unsuccessful attempt.
 
 <Tip>
-  To reduce tracking failures, use [Infer Tracking
+  To reduce failures, use [Infer Tracking
   Number](/api-docs/in-depth-guides/auto-detect-carrier) (Auto-Detect Carrier)
-  to validate numbers and identify the correct SCAC before submitting.
+  to check the number and find the Standard Carrier Alpha Code (SCAC) before
+  you submit. Set `request_type` to match the number, because a request with
+  the wrong type can fail even when the number is correct.
 </Tip>
 
 ## Failed reason
 
 ### Temporary reasons
 
-The `failed_reason` field can take one of the following temporary values:
+While the `status` is `pending`, `failed_reason` can show why the last attempt did not work. Terminal49 is still retrying, so you do not need to do anything.
 
-- `unrecognized_response` when Terminal49 could not parse the response from the shipping line,
-- `shipping_line_unreachable` if the shipping line was unreachable,
-- `internal_processing_error` when Terminal49 faced another issue,
-- `awaiting_manifest` if the shipping line indicates a bill of lading number is found but data is not yet available, or if the requested number could not be found.
+| `failed_reason` | Meaning |
+| --- | --- |
+| `shipping_line_unreachable` | Terminal49 could not reach the shipping line. |
+| `unrecognized_response` | Terminal49 could not read the shipping line's response. |
+| `internal_processing_error` | Terminal49 had another problem while processing the request. |
 
 ### Permanent reasons
 
-Temporary reasons can become permanent when the `status` changes to `failed`:
+When the `status` is `failed`, `failed_reason` shows why Terminal49 stopped.
 
-- `duplicate` when the shipment already existed,
-- `expired` when the tracking request was created more than 7 days ago and still has not succeeded,
-- `retries_exhausted` if Terminal49 tried 14 times to no avail,
-- `not_found` if the shipping line could not find the BL number.
-- `invalid_number` if the shipping line rejects the formatting of the number.
-- `booking_cancelled` if the shipping line indicates that the booking has been cancelled.
-- `data_unavailable` if the number is valid but the shipping line will not provide the data. Examples include shipments that are flagged as private or results that are removed due to data retention policies.
+| `failed_reason` | Meaning | What to do |
+| --- | --- | --- |
+| `not_found` | The shipping line does not recognize the container number. | Check the number and SCAC, or track by bill of lading or booking number. |
+| `expired` | The request did not succeed before its [time limit](#when-a-waiting-request-expires). | Check the number on the shipping line's website, then send a new request. |
+| `retries_exhausted` | Terminal49 could not get a usable response after 14 retries. | Send a new request later. Contact support if it fails again. |
+| `invalid_number` | The shipping line rejected the format of the number. | Check for missing or extra characters. |
+| `duplicate` | Your account already has this shipment. | Use the existing shipment. See [Failed reason message](#failed-reason-message) for one exception. |
+| `booking_cancelled` | The shipping line reports that the booking was cancelled. | Track the replacement booking, if there is one. |
+| `data_unavailable` | The number is valid, but the shipping line does not provide the data. Examples are private shipments and data removed under a retention policy. | Contact the shipping line. |
+| `scac_auto_detect_failed` | You set `auto_detect_vocc_scac`, and Terminal49 could not identify a supported shipping line. | Send a new request with the `scac`. |
+| `shipping_line_not_supported` | Terminal49 cannot track this shipping line. | Check the [ocean carrier list](/coverage/ocean-carriers). |
+| `tracking_slot_limit_reached` | Your account has used all its tracking slots. Active containers and pending requests both count. | Cancel a pending request, or contact Sales to raise the limit. |
 
 ### Failed reason message
 
@@ -101,4 +134,6 @@ Tracking is stopped at the **shipment level**, not on the tracking request or on
 
 ## Retrieving status
 
-If you want to see the status of your tracking request you can make a [GET request](/api-docs/api-reference/tracking-requests/get-a-single-tracking-request) on what the most recent failure reason was (`failed_reason` field).
+To check one request, call [Get a single tracking request](/api-docs/api-reference/tracking-requests/get-a-single-tracking-request) with its `id`. Read `status` for the current state and `failed_reason` for the latest problem. The API does not report the number of attempts, and `retry_count` is always `null`.
+
+For updates without polling, subscribe to the [`tracking_request` webhook events](/api-docs/webhooks/event-catalog).

@@ -88,8 +88,7 @@
               "api-docs/in-depth-guides/quickstart",
               "api-docs/useful-info/pricing",
               "api-docs/useful-info/entitlements",
-              "api-docs/useful-info/test-numbers",
-              "api-docs/useful-info/tracking-request-retrying"
+              "api-docs/useful-info/test-numbers"
             ]
           }
         ]
@@ -719,6 +718,10 @@
     {
       "source": "/api-docs/getting-started/sdk-quickstart",
       "destination": "/sdk/quickstart"
+    },
+    {
+      "source": "/api-docs/useful-info/tracking-request-retrying",
+      "destination": "/api-docs/in-depth-guides/tracking-request-lifecycle"
     },
     {
       "source": "/api-docs/useful-info/api-data-sources-availability",
