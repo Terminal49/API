@@ -45,6 +45,7 @@
                   "api-docs/in-depth-guides/choose-how-to-track",
                   "api-docs/in-depth-guides/tracking-request-lifecycle",
                   "api-docs/in-depth-guides/container-statuses",
+                  "api-docs/in-depth-guides/holds-and-fees",
                   "api-docs/in-depth-guides/event-timestamps",
                   "api-docs/in-depth-guides/auto-detect-carrier",
                   "api-docs/useful-info/test-numbers"
@@ -75,10 +76,8 @@
                 "group": "Use Case Guides",
                 "icon": "lightbulb",
                 "pages": [
-                  "api-docs/in-depth-guides/holds-and-fees",
                   "api-docs/webhooks/use-cases/lfd-alerts",
                   "api-docs/in-depth-guides/rail-integration-guide",
-                  "api-docs/in-depth-guides/terminal49-map",
                   "api-docs/in-depth-guides/routing",
                   "api-docs/webhooks/use-cases/milestone-tracking",
                   "api-docs/webhooks/use-cases/eta-monitoring"
@@ -105,6 +104,7 @@
                 "icon": "puzzle-piece",
                 "pages": [
                   "api-docs/in-depth-guides/terminal49-widget",
+                  "api-docs/in-depth-guides/terminal49-map",
                   "api-docs/in-depth-guides/dashboard-deep-linking",
                   "api-docs/in-depth-guides/excel-formula-reference"
                 ]
@@ -139,38 +139,6 @@
                   "sdk/methods",
                   "sdk/filtering-pagination",
                   "sdk/error-handling"
-                ]
-              }
-            ]
-          },
-          {
-            "item": "MCP & Agents",
-            "icon": "plug",
-            "description": "Connect AI assistants and agents to Terminal49.",
-            "groups": [
-              {
-                "group": "MCP Server",
-                "icon": "plug",
-                "pages": [
-                  "mcp/home",
-                  "mcp/filtering-worklists",
-                  "api-docs/in-depth-guides/mcp"
-                ]
-              },
-              {
-                "group": "Setup Guides",
-                "icon": "gear",
-                "pages": [
-                  "mcp/setup/claude",
-                  "mcp/setup/claude-code",
-                  "mcp/setup/chatgpt",
-                  "mcp/setup/cursor",
-                  "mcp/setup/microsoft-copilot",
-                  "mcp/setup/vs-code",
-                  "mcp/setup/gemini",
-                  "mcp/setup/antigravity",
-                  "mcp/setup/agent-plugins",
-                  "mcp/setup/other-clients"
                 ]
               }
             ]
@@ -230,6 +198,37 @@
                   "migrate/beacon"
                 ]
               }
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "MCP & Agents",
+        "icon": "plug",
+        "groups": [
+          {
+            "group": "MCP Server",
+            "icon": "plug",
+            "pages": [
+              "mcp/home",
+              "mcp/filtering-worklists",
+              "api-docs/in-depth-guides/mcp"
+            ]
+          },
+          {
+            "group": "Setup Guides",
+            "icon": "gear",
+            "pages": [
+              "mcp/setup/claude",
+              "mcp/setup/claude-code",
+              "mcp/setup/chatgpt",
+              "mcp/setup/cursor",
+              "mcp/setup/microsoft-copilot",
+              "mcp/setup/vs-code",
+              "mcp/setup/gemini",
+              "mcp/setup/antigravity",
+              "mcp/setup/agent-plugins",
+              "mcp/setup/other-clients"
             ]
           }
         ]

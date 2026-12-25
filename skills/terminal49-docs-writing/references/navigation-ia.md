@@ -4,17 +4,17 @@ Use this guide when editing `docs/docs.json`, landing pages, cards, cross-links,
 
 ## Navigation model
 
-The Documentation tab has one menu item per product: Platform, SDK, MCP & Agents, DataSync, and Migrate to T49. The API Reference tab holds REST API and TypeScript SDK. Data Coverage and Changelog are separate tabs.
+The Documentation tab has one menu item per product: Platform, SDK, DataSync, and Migrate to T49. The API Reference tab holds REST API and TypeScript SDK. MCP & Agents, Data Coverage, and Changelog are separate tabs.
 
 Groups in the Platform menu item:
 
 - Getting Started: tutorials and first success.
-- Tracking Fundamentals: concepts and core workflow explanations.
+- Tracking Fundamentals: concepts and core workflow explanations, including container statuses and holds, fees, and last free day.
 - Working with the API: related resources, filtering, and rate limits.
 - Webhooks & Events: webhook concept, setup how-to, event reference, payload reference, and best practices.
-- Use Case Guides: how-to guides for one outcome, such as holds and fees, rail data, maps, or ETA changes.
+- Use Case Guides: how-to guides for one outcome, such as last free day alerts, rail data, route data, or ETA changes.
 - Documents, and Customers & Parties: how-to guides for those objects.
-- Integrations & Embeds: widget, dashboard links, and Excel formulas.
+- Integrations & Embeds: tracking widget, container map, dashboard links, and Excel formulas.
 - Account & Billing: pricing and entitlements.
 
 API Reference pages are endpoint or SDK lookup only.
