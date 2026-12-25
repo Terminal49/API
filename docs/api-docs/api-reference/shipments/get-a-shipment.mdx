@@ -5,3 +5,5 @@ og:title: Get a Shipment | Terminal49 API Documentation
 og:description: Retrieve shipment details quickly with Terminal49's API. Enhance your shipping visibility and streamline tracking processes.
 openapi: get /shipments/{id}
 ---
+
+The shipment ID is not the tracking request ID. Read it from the tracking request's `relationships.tracked_object.data.id` once the request reaches `status: "created"`. See [Find the shipment ID](/api-docs/getting-started/tracking-shipments-and-containers#find-the-shipment-id).

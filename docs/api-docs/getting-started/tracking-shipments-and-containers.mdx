@@ -133,6 +133,8 @@ You need:
     }
     ```
 
+    The `tracking_request.succeeded` [webhook event](/api-docs/webhooks/event-catalog) carries the same ID. Pass it to [Get a shipment](/api-docs/api-reference/shipments/get-a-shipment). To find the IDs of shipments you already track, [list shipments](/api-docs/api-reference/shipments/list-shipments) and read each `data.id`.
+
     You are now tracking the shipment. You do not need to send the request again to get updates.
   </Step>
 </Steps>
