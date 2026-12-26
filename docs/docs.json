@@ -80,21 +80,9 @@
                   "api-docs/in-depth-guides/rail-integration-guide",
                   "api-docs/in-depth-guides/routing",
                   "api-docs/webhooks/use-cases/milestone-tracking",
-                  "api-docs/webhooks/use-cases/eta-monitoring"
-                ]
-              },
-              {
-                "group": "Documents",
-                "icon": "file",
-                "pages": [
+                  "api-docs/webhooks/use-cases/eta-monitoring",
                   "api-docs/in-depth-guides/document-processing-workflows",
-                  "api-docs/in-depth-guides/direct-upload-documents"
-                ]
-              },
-              {
-                "group": "Customers & Parties",
-                "icon": "users",
-                "pages": [
+                  "api-docs/in-depth-guides/direct-upload-documents",
                   "api-docs/in-depth-guides/adding-customer",
                   "api-docs/in-depth-guides/assigning-parties"
                 ]
@@ -211,8 +199,8 @@
             "icon": "plug",
             "pages": [
               "mcp/home",
-              "mcp/filtering-worklists",
-              "api-docs/in-depth-guides/mcp"
+              "api-docs/in-depth-guides/mcp",
+              "mcp/filtering-worklists"
             ]
           },
           {
@@ -260,10 +248,16 @@
                   "api-docs/api-reference/tracking-requests/edit-a-tracking-request",
                   "api-docs/api-reference/tracking-requests/cancel-a-tracking-request",
                   "api-docs/api-reference/tracking-requests/auto-detect-carrier",
-                  "api-docs/api-reference/tracking-requests/list-tracking-request-custom-fields",
-                  "api-docs/api-reference/tracking-requests/create-tracking-request-custom-field",
-                  "api-docs/api-reference/tracking-requests/update-tracking-request-custom-field",
-                  "api-docs/api-reference/tracking-requests/delete-tracking-request-custom-field"
+                  {
+                    "group": "Custom Fields",
+                    "icon": "input-text",
+                    "pages": [
+                      "api-docs/api-reference/tracking-requests/list-tracking-request-custom-fields",
+                      "api-docs/api-reference/tracking-requests/create-tracking-request-custom-field",
+                      "api-docs/api-reference/tracking-requests/update-tracking-request-custom-field",
+                      "api-docs/api-reference/tracking-requests/delete-tracking-request-custom-field"
+                    ]
+                  }
                 ]
               },
               {
@@ -273,12 +267,18 @@
                   "api-docs/api-reference/shipments/list-shipments",
                   "api-docs/api-reference/shipments/get-a-shipment",
                   "api-docs/api-reference/shipments/edit-a-shipment",
-                  "api-docs/api-reference/shipments/list-shipment-custom-fields",
-                  "api-docs/api-reference/shipments/create-shipment-custom-field",
-                  "api-docs/api-reference/shipments/update-shipment-custom-field",
-                  "api-docs/api-reference/shipments/delete-shipment-custom-field",
                   "api-docs/api-reference/shipments/stop-tracking-shipment",
-                  "api-docs/api-reference/shipments/resume-tracking-shipment"
+                  "api-docs/api-reference/shipments/resume-tracking-shipment",
+                  {
+                    "group": "Custom Fields",
+                    "icon": "input-text",
+                    "pages": [
+                      "api-docs/api-reference/shipments/list-shipment-custom-fields",
+                      "api-docs/api-reference/shipments/create-shipment-custom-field",
+                      "api-docs/api-reference/shipments/update-shipment-custom-field",
+                      "api-docs/api-reference/shipments/delete-shipment-custom-field"
+                    ]
+                  }
                 ]
               },
               {
@@ -286,16 +286,22 @@
                 "icon": "warehouse",
                 "pages": [
                   "api-docs/api-reference/containers/list-containers",
-                  "api-docs/api-reference/containers/edit-a-container",
                   "api-docs/api-reference/containers/get-a-container",
-                  "api-docs/api-reference/containers/list-container-custom-fields",
-                  "api-docs/api-reference/containers/create-container-custom-field",
-                  "api-docs/api-reference/containers/update-container-custom-field",
-                  "api-docs/api-reference/containers/delete-container-custom-field",
+                  "api-docs/api-reference/containers/edit-a-container",
                   "api-docs/api-reference/containers/refresh-container",
                   "api-docs/api-reference/containers/get-container-map-geojson",
                   "api-docs/api-reference/containers/get-a-containers-raw-events",
-                  "api-docs/api-reference/containers/get-a-containers-transport-events"
+                  "api-docs/api-reference/containers/get-a-containers-transport-events",
+                  {
+                    "group": "Custom Fields",
+                    "icon": "input-text",
+                    "pages": [
+                      "api-docs/api-reference/containers/list-container-custom-fields",
+                      "api-docs/api-reference/containers/create-container-custom-field",
+                      "api-docs/api-reference/containers/update-container-custom-field",
+                      "api-docs/api-reference/containers/delete-container-custom-field"
+                    ]
+                  }
                 ]
               },
               {
@@ -508,6 +514,7 @@
                   "sdk/reference/client/managers/interfaces/CreateDocumentParams",
                   "sdk/reference/client/managers/interfaces/CreateTrackingRequestFromInferOptions",
                   "sdk/reference/client/managers/interfaces/DocumentListFilters",
+                  "sdk/reference/client/managers/interfaces/IterateOptions",
                   "sdk/reference/client/managers/interfaces/ShipmentAddPartyRoleParams",
                   "sdk/reference/client/managers/interfaces/TrackingRequestListFilters",
                   "sdk/reference/client/managers/interfaces/UpdateDocumentParams",
@@ -535,7 +542,9 @@
                   "sdk/reference/client/managers/type-aliases/TradeIntelTopImporters",
                   "sdk/reference/client/managers/type-aliases/TradeIntelTopImportersRequest",
                   "sdk/reference/client/managers/type-aliases/TradeIntelTrends",
-                  "sdk/reference/client/managers/type-aliases/TradeIntelTrendsRequest"
+                  "sdk/reference/client/managers/type-aliases/TradeIntelTrendsRequest",
+                  "sdk/reference/client/managers/variables/DEFAULT_ITERATE_MAX_PAGES",
+                  "sdk/reference/client/managers/variables/DEFAULT_ITERATE_MAX_ROWS"
                 ]
               },
               {
@@ -544,9 +553,11 @@
                   "sdk/reference/client/classes/AuthenticationError",
                   "sdk/reference/client/classes/AuthorizationError",
                   "sdk/reference/client/classes/FeatureNotEnabledError",
+                  "sdk/reference/client/classes/NetworkError",
                   "sdk/reference/client/classes/NotFoundError",
                   "sdk/reference/client/classes/RateLimitError",
                   "sdk/reference/client/classes/Terminal49Error",
+                  "sdk/reference/client/classes/TimeoutError",
                   "sdk/reference/client/classes/UpstreamError",
                   "sdk/reference/client/classes/ValidationError"
                 ]
@@ -567,7 +578,8 @@
                   "sdk/reference/client/transport/index",
                   "sdk/reference/client/transport/classes/Transport",
                   "sdk/reference/client/transport/interfaces/TransportConfig",
-                  "sdk/reference/client/transport/type-aliases/ApiClient"
+                  "sdk/reference/client/transport/type-aliases/ApiClient",
+                  "sdk/reference/client/transport/variables/DEFAULT_REQUEST_TIMEOUT_MS"
                 ]
               },
               {
@@ -579,6 +591,7 @@
                   "sdk/reference/types/models/interfaces/CurrentAccount",
                   "sdk/reference/types/models/interfaces/CurrentCredential",
                   "sdk/reference/types/models/interfaces/CurrentUser",
+                  "sdk/reference/types/models/interfaces/CustomField",
                   "sdk/reference/types/models/interfaces/FeatureAvailability",
                   "sdk/reference/types/models/interfaces/PaginatedResult",
                   "sdk/reference/types/models/interfaces/PaginationLinks",
@@ -597,13 +610,29 @@
                 ]
               },
               {
-                "group": "Options",
+                "group": "Filters",
                 "pages": [
                   "sdk/reference/types/filters/index",
+                  "sdk/reference/types/filters/interfaces/ContainerListFilters",
+                  "sdk/reference/types/filters/interfaces/ShipmentListFilters",
+                  "sdk/reference/types/filters/type-aliases/ContainerStatus",
+                  "sdk/reference/types/filters/type-aliases/ContainerStatusFilter",
+                  "sdk/reference/types/filters/type-aliases/DateFilter",
+                  "sdk/reference/types/filters/type-aliases/PartyFilter",
+                  "sdk/reference/types/filters/type-aliases/PartyRole",
+                  "sdk/reference/types/filters/type-aliases/StringFilter",
+                  "sdk/reference/types/filters/variables/CONTAINER_STATUSES",
+                  "sdk/reference/types/filters/variables/PARTY_ROLES"
+                ]
+              },
+              {
+                "group": "Options",
+                "pages": [
                   "sdk/reference/types/options/index",
                   "sdk/reference/types/options/interfaces/CallOptions",
                   "sdk/reference/types/options/interfaces/ListOptions",
                   "sdk/reference/types/options/type-aliases/ContainerInclude",
+                  "sdk/reference/types/options/type-aliases/ContainerSummaryGroupBy",
                   "sdk/reference/types/options/type-aliases/IncludeParam",
                   "sdk/reference/types/options/type-aliases/ResponseFormat",
                   "sdk/reference/types/options/type-aliases/ShipmentInclude",

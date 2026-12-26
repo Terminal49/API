@@ -51,7 +51,7 @@ function frontmatterTitle(content, filePath) {
   }
 
   const h1 = content.match(/^#\s+(.+)$/m)?.[1]?.trim();
-  if (h1) return h1.replace(/`/g, '').replace(/\\([<>])/g, '$1');
+  if (h1) return h1.replace(/`/g, '').replace(/\\([<>_])/g, '$1');
 
   return basename;
 }

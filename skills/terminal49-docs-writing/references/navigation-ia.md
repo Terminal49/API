@@ -12,12 +12,22 @@ Groups in the Platform menu item:
 - Tracking Fundamentals: concepts and core workflow explanations, including container statuses and holds, fees, and last free day.
 - Working with the API: related resources, filtering, and rate limits.
 - Webhooks & Events: webhook concept, setup how-to, event reference, payload reference, and best practices.
-- Use Case Guides: how-to guides for one outcome, such as last free day alerts, rail data, route data, or ETA changes.
-- Documents, and Customers & Parties: how-to guides for those objects.
+- Use Case Guides: how-to guides for one outcome, such as last free day alerts, rail data, ETA changes, documents, or customers and parties.
 - Integrations & Embeds: tracking widget, container map, dashboard links, and Excel formulas.
 - Account & Billing: pricing and entitlements.
 
 API Reference pages are endpoint or SDK lookup only.
+
+In the REST API menu, endpoints for a sub-resource, such as custom fields or party roles, go in a nested group at the end of the parent group. Every generated page under `docs/sdk/reference/` belongs in the TypeScript SDK menu.
+
+## Sidebar labels
+
+The sidebar shows `sidebarTitle`, or `title` when a page has no `sidebarTitle`. Set `sidebarTitle` when the title is long.
+
+- Use sentence case, as in page titles. Keep feature names such as Infer Tracking Number capitalized.
+- Start guide labels with the task: "Set up webhooks", "Embed the container map".
+- Leave out words the menu already shows, such as "Terminal49", "with the API" or "guide".
+- Do not mark pages as new with an emoji. The marker stays after the page is no longer new.
 
 ## Canonical links
 
