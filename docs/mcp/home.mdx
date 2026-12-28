@@ -320,7 +320,7 @@ The response may also include `_metadata` with factual details such as `includes
 **Shipping line release and facility holds**
 
 - Check `shipping_line_release` to see whether the shipping line has released the container, even before arrival. `state` is `released`, `held`, `pending`, or `unknown`. The port of discharge terminal decides the state when it has reported. Otherwise the shipping line does. `reports` lists the latest status from each, and they can differ. `unknown` means neither has reported. `list_containers` returns the same field on each row.
-- Check `carrier_freight_releases` for the shipping line's report on freight charges per Bill of Lading. Match rows by `bill_of_lading_id`. `cleared` means the charges are settled. The shipping line can still hold the cargo, for example until the original Bill of Lading is surrendered.
+- Check `carrier_freight_releases` for the shipping line's report on freight charges per bill of lading. Match rows by `bill_of_lading_id`. `cleared` means the charges are settled. The shipping line can still hold the cargo, for example until the original bill of lading is surrendered.
 - Check `facility_holds` for the current state at each pickup facility, including cleared holds. Each hold lists the latest report from each source in `sources`, with the original wording in `detail` when available. The response omits earlier reports from the same source.
 - Only reports in `facility_holds.sources` include `observed_at`, the time the source supplied. A null value means the time is unknown.
 - In all three fields, `recorded_at` tells you when Terminal49 recorded the report. It cannot establish when the carrier released the freight or when a facility hold began or ended.
@@ -1236,7 +1236,7 @@ A skill only guides the AI. It grants no extra access, and a skill is listed onl
 | `trade-intelligence` | Researches US ocean imports: what a company imports, who imports a product, and how ports, carriers, and origins are trending. |
 | `container-risk-triage` | Finds containers at risk of demurrage or detention charges, explains why (last free day, holds, fees), and ranks what to do first. |
 | `portfolio-status-report` | Builds a status report across all tracked containers, or one customer's: where they are, what arrives this week, what is ready for pickup, and what is at risk. |
-| `start-tracking-a-list` | Cleans a pasted or attached list of container, Bill of Lading (BOL), or booking numbers, skips numbers already tracked, states the tracking cost, then tracks the rest. Needs the write tools, so read-only connections do not list it. |
+| `start-tracking-a-list` | Cleans a pasted or attached list of container, bill of lading (BOL), or booking numbers, skips numbers already tracked, states the tracking cost, then tracks the rest. Needs the write tools, so read-only connections do not list it. |
 
 Each skill is served at `skill://terminal49/<skill>/SKILL.md`. Claude Code runs a server skill as `/<server>:<skill>`, such as `/terminal49:container-tracking` when you named the server `terminal49`, or picks one when a question needs it.
 
