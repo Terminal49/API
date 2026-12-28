@@ -86,9 +86,10 @@ export class ShipmentManager extends BaseManager {
     return this.formatResult(raw, options?.format, mapCustomFields);
   }
 
+  /** Pass an AbortSignal in `options.signal` to cancel the page request, including retry waits. */
   async list(
     filters: ShipmentListFilters = {},
-    options?: ListOptions,
+    options?: ListOptions & { signal?: AbortSignal },
   ): Promise<any> {
     const defaultInclude =
       filters?.includeContainers === false
@@ -102,6 +103,7 @@ export class ShipmentManager extends BaseManager {
 
     const raw = await this.transport.execute(() =>
       this.transport.client.GET('/shipments', {
+        signal: options?.signal,
         params: { query },
         querySerializer: serializeListQuery,
       }),
