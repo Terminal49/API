@@ -1,12 +1,51 @@
 ---
-title: "Terminal49 for Excel: formula and field reference"
-sidebarTitle: "Excel formulas and fields"
-description: "Look up Terminal49 container and shipment data in Excel using supported formulas and field keys."
+title: "Terminal49 for Excel: setup, formulas, and fields"
+sidebarTitle: "Excel add-in"
+description: "Install the Terminal49 for Excel add-in, sign in, and look up container and shipment data with formulas and field keys."
 ---
 
 {/* Generated from the Terminal49 spreadsheet field registry and Excel formula metadata. */}
 
-Use the current Terminal49 for Excel add-in. Open the add-in and sign in to Terminal49. Put a tracked container, booking, or bill of lading (BOL) number in cell A4 to try the examples. Format the identifier column as text to preserve leading zeros.
+Terminal49 for Excel is an add-in that brings container and shipment data into your workbook. You enter a container number, booking number, or bill of lading (BOL) number, and `T49.*` formulas return data such as status, estimated time of arrival (ETA), and last free day (LFD).
+
+[Get Terminal49 for Excel from Microsoft Marketplace](https://marketplace.microsoft.com/en-us/product/WA200013989)
+
+## Before you start
+
+You need:
+
+- Excel on the web, Excel for Microsoft 365 on Windows or Mac, or Excel 2019 or later on Mac. The add-in does not work on iPad or with volume-licensed copies of Office.
+- A Terminal49 account. A free account works. Containers that you add from Excel count toward your account's limit. See [pricing](https://terminal49.com/pricing) for current limits.
+
+If you are new to Terminal49, [create an account](https://app.terminal49.com/register) and finish setup before you sign in from Excel.
+
+## Set up the add-in
+
+1. Add **Terminal49 for Excel** from [Microsoft Marketplace](https://marketplace.microsoft.com/en-us/product/WA200013989). A **Terminal49** button appears on the **Home** tab.
+2. Select the **Terminal49** button to open the panel, then select **Sign in with Terminal49**.
+3. In the window that opens, sign in with your Terminal49 login and approve Excel access.
+4. Enter a tracked container number in cell A4, then enter `=T49.STATUS(A4)` in an empty cell.
+
+Each person who looks up or refreshes data signs in with their own Terminal49 login. Sign-in details are not written to the worksheet.
+
+To check that the add-in's functions have loaded, enter [`=T49.PING()`](#t49-ping). It does not check your account access.
+
+## Track new numbers
+
+The add-in can start tracking numbers that your account does not track yet. Use either option in the Terminal49 panel:
+
+- Select the cells that contain the numbers, then select **Track selection**.
+- Turn on **Automatically track new numbers** so that formulas start tracking new numbers. This setting is off by default. If there are more than 25 new numbers at once, the add-in asks you to confirm.
+
+A new number can take a few minutes to fill in. You might need to select **Refresh workbook**.
+
+## Refresh data
+
+Formulas update when you reopen the workbook. While the workbook is open, select **Refresh workbook** in the Terminal49 panel to get the latest data. If you need a Google Sheet that updates every hour without a manual refresh, use [DataSync](/datasync/overview).
+
+## Look up data with formulas
+
+Put a tracked container, booking, or BOL number in cell A4 to try the examples. Format the identifier column as text to preserve leading zeros.
 
 To look up a container-specific field for a shipment with more than one container, use the container number or [return one row per container](#t49-containers). To find a field by its Containers dashboard label, use the add-in's field picker or the [field table](#supported-field-names).
 
