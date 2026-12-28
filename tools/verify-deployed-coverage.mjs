@@ -10,7 +10,18 @@ const pages = [
   ['rail', 'rail-carriers'],
   ['inland-rail-terminals', 'inland-rail-terminals'],
 ];
-const tableRows = (text) =>
+// Mintlify publishes root-relative guide links as absolute Markdown URLs.
+function normalizeGuideLinks(line, base) {
+  return line.replace(
+    /(?<!!)\[([^\]]+)\]\((https?:\/\/[^\s()?#]+)\.md\)/g,
+    (link, label, url) =>
+      url.startsWith(base.href + 'api-docs/')
+        ? `[${label}](/${url.slice(base.href.length)})`
+        : link,
+  );
+}
+
+const tableRows = (text, base) =>
   text
     .split('\n')
     .map((line) => line.trim())
@@ -20,7 +31,8 @@ const tableRows = (text) =>
         /^#{2,6} /.test(line) ||
         line.startsWith('SCAC `') ||
         line.includes('SMDG code:'),
-    );
+    )
+    .map((line) => normalizeGuideLinks(line, base));
 
 const markdownLinks = (body) =>
   [...body.matchAll(/(?<!!)\]\(([^)]+)\)/g)].map((match) => match[1]);
@@ -109,8 +121,8 @@ export async function verifyDeployedCoverage({
       async function verifyMarkdown(url, file, downloads) {
         const expected = await readFile(resolve(root, file), 'utf8');
         await check(url, (body) => {
-          const rows = tableRows(expected);
-          if (!rows.length || !isDeepStrictEqual(tableRows(body), rows))
+          const rows = tableRows(expected, base);
+          if (!rows.length || !isDeepStrictEqual(tableRows(body, base), rows))
             throw new Error('Literal feature tables differ from this checkout');
           const required = [
             ...new Set(
