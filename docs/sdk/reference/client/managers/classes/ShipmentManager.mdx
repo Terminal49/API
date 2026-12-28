@@ -130,12 +130,14 @@ Set `includeHolds: true` with `format: 'raw'` to include hold reports for the re
 
 > **list**(`filters?`, `options?`): `Promise`\<`any`\>
 
+Pass an AbortSignal in `options.signal` to cancel the page request, including retry waits.
+
 #### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
 | `filters?` | [`ShipmentListFilters`](/sdk/reference/types/filters/interfaces/ShipmentListFilters) |
-| `options?` | [`ListOptions`](/sdk/reference/types/options/interfaces/ListOptions) |
+| `options?` | [`ListOptions`](/sdk/reference/types/options/interfaces/ListOptions) & `object` |
 
 #### Returns
 

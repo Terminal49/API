@@ -1205,6 +1205,10 @@ function formatToolError(
   };
   const errorText = `${err.message ?? ''} ${safeStringify(err.details)}`;
 
+  if (toolName === 'list_shipments' && err.name === 'TimeoutError') {
+    return 'The shipment search timed out. Narrow the filters or try again later.';
+  }
+
   if (toolName === 'track_container') {
     if (!number?.trim() || /number is required/i.test(errorText)) {
       return 'number is required.';
@@ -1366,6 +1370,8 @@ export interface Terminal49McpServerOptions {
    * CALL_BUDGET_MS from when it starts.
    */
   writeDeadlineAt?: number;
+  /** Absolute HTTP deadline, including time spent resolving the caller. */
+  shipmentListDeadlineAt?: number;
 }
 
 export function createTerminal49McpServer(
@@ -1948,7 +1954,8 @@ export function createTerminal49McpServer(
           _metadata: listResponseMetadataSchema,
         }),
       },
-      async (args) => executeListShipments(args, client),
+      async (args) =>
+        executeListShipments(args, client, options.shipmentListDeadlineAt),
     ),
     list_containers: tool(
       {
