@@ -108,11 +108,13 @@ function apiCalls(requests: RecordedRequest[]): string[] {
 
 async function connect(
   credentialType: McpCredentialType = 'api_key',
+  shipmentListDeadlineAt?: number,
 ): Promise<Client> {
   const handler = createMcpHandler(
     () =>
       createTerminal49McpServer('TEST_KEY', 'https://api.test/v2', undefined, {
         credentialType,
+        shipmentListDeadlineAt,
       }),
     { legacy: 'stateless', responseMode: 'json' },
   );
@@ -144,6 +146,86 @@ const createdTrackingRequest = (body: any) => ({
     },
     relationships: { tracked_object: { data: null } },
   },
+});
+
+describe('list_shipments gateway deadline', () => {
+  it.each(['stalled read', 'retry wait'])(
+    'stops a %s within the remaining time and reports once',
+    async (scenario) => {
+      const fetch = vi.fn((request: Request, init?: RequestInit) => {
+        if (scenario === 'retry wait') {
+          return Promise.resolve(
+            new Response(null, {
+              status: 503,
+              headers: { 'Retry-After': '60' },
+            }),
+          );
+        }
+        const signal = init?.signal ?? request.signal;
+        return new Promise<Response>((_, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason), {
+            once: true,
+          });
+        });
+      });
+      vi.stubGlobal('fetch', fetch);
+      const client = await connect('api_key', Date.now() + 5_000);
+      vi.useFakeTimers();
+      try {
+        const pending = client.callTool({
+          name: 'list_shipments',
+          arguments: {},
+        });
+        await vi.advanceTimersByTimeAsync(5_001);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+        const result = await pending;
+        expect(result.isError).toBe(true);
+        expect(textOf(result)).toMatch(/timed out/i);
+        expect(textOf(result)).not.toContain('api.test');
+      } finally {
+        vi.useRealTimers();
+        await client.close();
+      }
+    },
+  );
+
+  it('does not start a read after the deadline', async () => {
+    const requests = stubApi({});
+    const client = await connect('api_key', Date.now() - 1);
+    try {
+      const result = await client.callTool({
+        name: 'list_shipments',
+        arguments: {},
+      });
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toMatch(/timed out/i);
+      expect(apiCalls(requests)).toEqual([]);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('returns a completed page without reporting an error', async () => {
+    const requests = stubApi({
+      'GET /shipments': () => ({ data: [], meta: { total: 0 } }),
+    });
+    const client = await connect('api_key', Date.now() + 20_000);
+    try {
+      const result = await client.callTool({
+        name: 'list_shipments',
+        arguments: {},
+      });
+      expect(result.structuredContent).toMatchObject({
+        items: [],
+        meta: { total: 0 },
+      });
+      expect(apiCalls(requests)).toEqual(['GET /v2/shipments']);
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+    } finally {
+      await client.close();
+    }
+  });
 });
 
 describe('track_container carrier selection', () => {

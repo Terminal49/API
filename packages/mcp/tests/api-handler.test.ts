@@ -591,8 +591,13 @@ describe('api/mcp handler lifecycle', () => {
       apiToken: 'Bearer terminal49-local-jwt',
       apiBaseUrl: 'https://api.test/v2',
       accountId: 'account-123',
-      options: { credentialType: 'user' },
+      options: {
+        credentialType: 'user',
+        shipmentListDeadlineAt: expect.any(Number),
+      },
     });
+    const options = mockState.serverCreateArgs[0].options;
+    expect(options?.shipmentListDeadlineAt).toBe(options?.writeDeadlineAt);
   });
 
   it('returns a metadata challenge when WorkOS MCP resolve fails', async () => {

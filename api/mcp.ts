@@ -790,6 +790,7 @@ export default async function handler(
             // secret: without this env var, tier C tools refuse to write.
             confirmationSecret: process.env.T49_MCP_CONFIRMATION_SECRET,
             writeDeadlineAt: deadlineAt,
+            shipmentListDeadlineAt: deadlineAt,
           },
         ),
       {

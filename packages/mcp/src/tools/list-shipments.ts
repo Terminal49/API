@@ -3,7 +3,7 @@
  * List shipments with filters + pagination
  */
 
-import { Terminal49Client } from '@terminal49/sdk';
+import { Terminal49Client, TimeoutError } from '@terminal49/sdk';
 import { logMcpEvent } from '../logging.js';
 
 const MAX_PAGE_SIZE = 25;
@@ -19,6 +19,7 @@ import {
 export async function executeListShipments(
   args: ListShipmentsArgs,
   client: Terminal49Client,
+  deadlineAt?: number,
 ): Promise<any> {
   args = shipmentListInputSchema.parse({
     ...args,
@@ -38,7 +39,17 @@ export async function executeListShipments(
     timestamp: new Date().toISOString(),
   });
 
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    // One deadline covers the initial fetch, retry waits and response body.
+    let signal: AbortSignal | undefined;
+    if (deadlineAt !== undefined) {
+      const remaining = deadlineAt - Date.now();
+      if (remaining <= 0) throw new TimeoutError();
+      const deadline = new AbortController();
+      signal = deadline.signal;
+      timer = setTimeout(() => deadline.abort(new TimeoutError()), remaining);
+    }
     const result = await client.shipments.list(
       {
         ...filters,
@@ -49,6 +60,7 @@ export async function executeListShipments(
         format: 'mapped',
         page: args.page,
         pageSize,
+        signal,
       },
     );
 
@@ -78,5 +90,7 @@ export async function executeListShipments(
       timestamp: new Date().toISOString(),
     });
     throw error;
+  } finally {
+    clearTimeout(timer);
   }
 }
