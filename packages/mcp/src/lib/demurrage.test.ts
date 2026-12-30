@@ -127,13 +127,17 @@ describe('evaluateDemurrageUrgency', () => {
     expect(result.suppression_reason).toContain('tracking');
   });
 
-  it('suppresses urgency when terminal was never checked', () => {
+  it('reports a missing terminal refresh timestamp', () => {
     const result = evaluateDemurrageUrgency(
       {
         pickup_lfd: '2026-02-05T00:00:00Z',
         terminal_checked_at: null,
       },
       NOW,
+    );
+
+    expect(result.suppression_reason).toBe(
+      'terminal refresh timestamp is missing',
     );
 
     expect(result.urgency).toBe('unknown');
