@@ -15,6 +15,7 @@ import {
 import {
   type DemurrageEvaluation,
   evaluateDemurrageUrgency,
+  pickupDeadline,
 } from '../lib/demurrage.js';
 import { logMcpEvent } from '../logging.js';
 import { formatTimeline, timelineEventSchema } from '../lib/event-timeline.js';
@@ -279,15 +280,16 @@ function formatContainerResponse(
     : undefined;
 
   const podTimezone: string | null = container.pod_timezone ?? null;
-  // Compute the LFD countdown in terminal-local days so "N days until LFD" never
-  // lands on the wrong calendar day near a UTC midnight boundary, then feed that
-  // same count into the urgency classifier — otherwise `urgency` (raw UTC delta)
-  // and the displayed `days_until_lfd` (terminal-local) could disagree at a
-  // threshold (e.g. 3 vs 4 days).
-  const localDaysUntilLfd = dayDeltaInZone(container.pickup_lfd, podTimezone);
+  const pickup = pickupDeadline(container);
+  const localDaysUntilLfd = dayDeltaInZone(pickup.value, pickup.zone);
   const demurrage: DemurrageEvaluation = evaluateDemurrageUrgency({
+    current_status: container.current_status,
+    pod_rail_departed_at: container.pod_rail_departed_at,
+    pod_timezone: podTimezone,
+    holds_at_pod_terminal: container.holds_at_pod_terminal,
+    import_deadlines: container.import_deadlines,
     fees_at_pod_terminal: container.fees_at_pod_terminal,
-    pickup_lfd: container.pickup_lfd ?? null,
+    pickup_lfd: pickup.value,
     terminal_checked_at: container.terminal_checked_at ?? null,
     // line_tracking_stopped_* lives on the SHIPMENT, not the container, so we
     // read it from the sideloaded shipment. When the shipment isn't included we
@@ -339,8 +341,8 @@ function formatContainerResponse(
     },
     ...indexHoldReports(included)(relationships),
     demurrage: {
-      pickup_lfd: container.pickup_lfd ?? null,
-      pickup_lfd_local: formatInZone(container.pickup_lfd, podTimezone),
+      pickup_lfd: pickup.value,
+      pickup_lfd_local: formatInZone(pickup.value, pickup.zone),
       last_free_days: {
         terminal: importDeadlines.pickup_lfd_terminal ?? null,
         rail: importDeadlines.pickup_lfd_rail ?? null,
