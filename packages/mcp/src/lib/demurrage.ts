@@ -6,8 +6,8 @@
  *   - surfaces the actual `fees_at_pod_terminal` (amount + currency) verbatim,
  *     inventing no per-day rate;
  *   - classifies LFD urgency from the real `pickup_lfd`; and
- *   - suppresses urgency when the underlying terminal data is stale, was never
- *     checked, or tracking has been stopped/closed — because in those cases we
+ *   - suppresses urgency when terminal data is stale, the refresh time is missing,
+ *     or tracking has been stopped/closed — because in those cases we
  *     cannot trust availability/LFD enough to push the user to act.
  */
 
@@ -97,7 +97,7 @@ function isStale(
   if (!terminalCheckedAt) {
     return {
       stale: true,
-      reason: 'terminal availability has never been checked',
+      reason: 'terminal refresh timestamp is missing',
     };
   }
   const checked = new Date(terminalCheckedAt);
