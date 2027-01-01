@@ -48,6 +48,7 @@ export function compactContainer(container: any) {
           bill_of_lading: shipment.billOfLading,
           shipping_line_scac: shipment.shippingLineScac,
           port_of_discharge: shipment.portOfDischargeName,
+          port_of_discharge_locode: shipment.portOfDischargeLocode,
           pod_vessel: shipment.podVesselName,
           pod_eta_at: shipment.podEtaAt,
           pod_ata_at: shipment.podAtaAt,

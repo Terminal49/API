@@ -203,7 +203,7 @@ export const containerListInputSchema = z.strictObject({
   view: z
     .enum(['compact', 'full'])
     .describe(
-      'compact: number, status, availability, POD terminal, key dates, LFD, holds, fees and the shipment BL, carrier and POD ETA. full: every attribute, for fields compact rows omit.',
+      'compact: number, status, availability, POD terminal, key dates, LFD, holds, fees and the shipment BL, carrier, POD LOCODE (when present, its first two letters are the country, such as US) and POD ETA. full: every attribute, for fields compact rows omit.',
     )
     .default('compact'),
   ...paginationShape,

@@ -20,6 +20,7 @@ const container = (
   shipment: {
     billOfLading: 'BL1',
     shippingLineScac: 'MAEU',
+    portOfDischargeLocode: 'USLAX',
     podEtaAt: '2026-10-11T00:00:00Z',
   },
 });
@@ -49,6 +50,7 @@ describe('compact container rows', () => {
       shipment: {
         bill_of_lading: 'BL1',
         shipping_line_scac: 'MAEU',
+        port_of_discharge_locode: 'USLAX',
         pod_eta_at: '2026-10-11T00:00:00Z',
       },
     });

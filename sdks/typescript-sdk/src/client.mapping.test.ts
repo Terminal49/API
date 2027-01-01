@@ -615,7 +615,10 @@ describe('Terminal49Client mapping helpers', () => {
       number: 'SYNX0000001',
       currentStatus: 'picked_up',
       equipment: expect.objectContaining({ type: 'tank' }),
-      shipment: expect.objectContaining({ id: 'shipment-1' }),
+      shipment: expect.objectContaining({
+        id: 'shipment-1',
+        portOfDischargeLocode: 'ZZDST',
+      }),
       terminals: expect.objectContaining({
         podTerminal: expect.objectContaining({ id: 'terminal-1' }),
         destinationTerminal: null,
