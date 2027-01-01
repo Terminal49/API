@@ -99,6 +99,7 @@ export const CONTAINER_FILTER_KINDS = {
   "destination": "string",
   "pol_code": "string",
   "pod_code": "string",
+  "pod_country_code": "string",
   "destination_code": "string",
   "shipping_line_scac": "string",
   "customer_id": "string",
@@ -164,6 +165,8 @@ destination?: StringFilter;
 pol_code?: StringFilter;
 /** Port of discharge UN/LOCODE. Exact match by default; optional =, `@exists`, or `@not_exists`. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported. */
 pod_code?: StringFilter;
+/** Port of discharge ISO 3166-1 alpha-2 country code, such as US. Matches only containers whose port of discharge is a known port; raw port text has no country. Exact match by default; optional =, `@exists`, or `@not_exists`. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported. */
+pod_country_code?: StringFilter;
 /** Destination UN/LOCODE. Exact match by default; optional =, `@exists`, or `@not_exists`. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported. */
 destination_code?: StringFilter;
 /** Shipping line Standard Carrier Alpha Code (SCAC). Obtain valid values from GET /shipping_lines; preserve their exact codes. Exact match by default; optional =, `@exists`, or `@not_exists`. Comma-separated literals mean OR. Arrays mean AND unless the parameter description says otherwise. ~ is not supported. */
