@@ -22,6 +22,7 @@ import {
   EmailSubmissionManager,
   ShipmentManager,
   ShippingLineManager,
+  TerminalScheduleManager,
   TrackingRequestManager,
   TradeIntelManager,
 } from './client/managers/index.js';
@@ -223,6 +224,7 @@ export class Terminal49Client {
   public containers: ContainerManager;
   public trackingRequests: TrackingRequestManager;
   public shippingLines: ShippingLineManager;
+  public terminalSchedules: TerminalScheduleManager;
   public documents: DocumentManager;
   public emailSubmissions: EmailSubmissionManager;
   public documentSchemas: DocumentSchemaManager;
@@ -377,6 +379,7 @@ export class Terminal49Client {
       defaultFormat,
     );
     this.shippingLines = new ShippingLineManager(this.transport, defaultFormat);
+    this.terminalSchedules = new TerminalScheduleManager(this.transport);
     this.documents = new DocumentManager(this.transport, defaultFormat);
     this.emailSubmissions = new EmailSubmissionManager(
       this.transport,

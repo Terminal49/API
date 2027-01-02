@@ -123,6 +123,16 @@ import {
   MAX_EXTRACTED_DATA_CHARS,
 } from './tools/get-document.js';
 import { executeSearchDocs } from './tools/search-docs.js';
+import {
+  executeListScheduleTerminals,
+  listScheduleTerminalsInputSchema,
+  listScheduleTerminalsOutputSchema,
+} from './tools/list-schedule-terminals.js';
+import {
+  executeListTerminalSchedules,
+  listTerminalSchedulesInputSchema,
+  listTerminalSchedulesOutputSchema,
+} from './tools/list-terminal-schedules.js';
 import { executeWhoami } from './tools/whoami.js';
 import {
   executeListAccountUsers,
@@ -1938,6 +1948,30 @@ export function createTerminal49McpServer(
         outputSchema: getVesselOutputSchema,
       },
       async (args) => executeGetVessel(args, client),
+    ),
+    list_schedule_terminals: tool(
+      {
+        description:
+          'Find terminals that publish current vessel schedules, optionally by port UN/LOCODE. Use the returned terminal_id with list_terminal_schedules. An empty list means no current schedule is available for that filter.',
+        inputSchema: z.preprocess(
+          stripLegacyIntent,
+          listScheduleTerminalsInputSchema,
+        ),
+        outputSchema: listScheduleTerminalsOutputSchema,
+      },
+      async (args) => executeListScheduleTerminals(args, client),
+    ),
+    list_terminal_schedules: tool(
+      {
+        description:
+          'List up to 25 vessel visits at one terminal, including voyages, receiving dates and cutoffs when published. Start with list_schedule_terminals. Keep repeat visits separate. Use the terminal time zone and preserve dates without a time. Respect cargo_type and line_scac restrictions. Terminal schedules do not confirm a booking or a container movement. Stop when next_page is null.',
+        inputSchema: z.preprocess(
+          stripLegacyIntent,
+          listTerminalSchedulesInputSchema,
+        ),
+        outputSchema: listTerminalSchedulesOutputSchema,
+      },
+      async (args) => executeListTerminalSchedules(args, client),
     ),
     list_shipments: tool(
       {

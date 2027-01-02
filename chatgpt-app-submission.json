@@ -224,6 +224,30 @@
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform irreversible actions."
       }
     },
+    "list_schedule_terminals": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Lists terminals with current schedules, optionally filtered by port.",
+        "open_world_justification": "Reads schedule data held by Terminal49 without contacting the terminal.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform irreversible actions."
+      }
+    },
+    "list_terminal_schedules": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads published vessel visits and cutoffs at a selected terminal.",
+        "open_world_justification": "Reads schedule data held by Terminal49 without contacting the terminal.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform irreversible actions."
+      }
+    },
     "list_custom_field_definitions": {
       "annotations": {
         "readOnlyHint": true,

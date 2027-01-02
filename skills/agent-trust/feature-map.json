@@ -38,6 +38,14 @@
       "implementation": "packages/mcp/src/tools/get-vessel.ts"
     },
     {
+      "name": "list_schedule_terminals",
+      "implementation": "packages/mcp/src/tools/list-schedule-terminals.ts"
+    },
+    {
+      "name": "list_terminal_schedules",
+      "implementation": "packages/mcp/src/tools/list-terminal-schedules.ts"
+    },
+    {
       "name": "list_shipments",
       "implementation": "packages/mcp/src/tools/list-shipments.ts"
     },

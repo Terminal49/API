@@ -239,3 +239,69 @@ describe('core reads over the MCP client transport', () => {
     });
   });
 });
+
+it('discovers a terminal and reads its schedule over the read-only MCP transport', async () => {
+  const source = {
+    time_zone: 'America/New_York',
+    observed_at: '2026-12-31T23:20:00Z',
+  };
+  const found = await callTool(
+    'list_schedule_terminals',
+    { port: 'USNYC' },
+    {
+      'GET /terminal_schedules/terminals': {
+        body: {
+          data: [
+            {
+              id: PORT_ID,
+              type: 'terminal',
+              attributes: {
+                name: 'East Wharf',
+                port_name: 'New York',
+                port_code: 'USNYC',
+                facility_code: 'ABCD',
+                ...source,
+              },
+            },
+          ],
+        },
+      },
+    },
+    { readOnly: true },
+  );
+  expect(found.structuredContent).toMatchObject({
+    terminals: [{ terminal_id: PORT_ID }],
+  });
+  const dates = [
+    { code: 'ETA', at: '2027-01-04', cargo_type: null, line_scac: null },
+  ];
+  const answer = await callTool(
+    'list_terminal_schedules',
+    { terminal_id: PORT_ID },
+    {
+      'GET /terminal_schedules': {
+        body: {
+          data: [
+            {
+              id: REQUEST_ID,
+              type: 'terminal_schedule',
+              attributes: {
+                terminal_id: PORT_ID,
+                vessel_name: 'RIVER',
+                voyages: [],
+                dates,
+                ...source,
+              },
+            },
+          ],
+          meta: { next_page: null },
+        },
+      },
+    },
+    { readOnly: true },
+  );
+  expect(answer.structuredContent).toMatchObject({
+    visits: [{ vessel_name: 'RIVER', dates }],
+    next_page: null,
+  });
+});

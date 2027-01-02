@@ -1682,6 +1682,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/terminal_schedules/terminals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List terminals with schedules
+         * @description List terminals with approved, current schedules. Use a returned terminal ID to list vessel visits.
+         */
+        get: operations["list-schedule-terminals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/terminal_schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List terminal schedules
+         * @description List up to 25 vessel visits at a terminal. Keep separate visits by the same vessel distinct. Use meta.next_page with the same filters until it is null.
+         */
+        get: operations["list-terminal-schedules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2149,6 +2189,46 @@ export interface components {
             /** @enum {string} */
             type: "metro_area";
             ""?: string;
+        };
+        schedule_terminal: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "terminal";
+            attributes: {
+                name: string;
+                port_code: string;
+                port_name: string;
+                facility_code: string;
+                time_zone: string;
+                /** Format: date-time */
+                observed_at: string;
+            };
+        };
+        terminal_schedule: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "terminal_schedule";
+            attributes: {
+                /** Format: uuid */
+                terminal_id: string;
+                vessel_name: string;
+                voyages: {
+                    direction: string;
+                    number: string;
+                }[];
+                dates: {
+                    code: string;
+                    /** @description A timestamp with a UTC offset or a local calendar date when no time was published. */
+                    at: string;
+                    cargo_type: string | null;
+                    line_scac: string | null;
+                }[];
+                time_zone: string;
+                /** Format: date-time */
+                observed_at: string;
+            };
         };
         /** Terminal model */
         terminal: {
@@ -11122,6 +11202,68 @@ export interface operations {
             429: components["responses"]["TradeIntelRateLimited"];
             502: components["responses"]["TradeIntelUnavailable"];
             504: components["responses"]["TradeIntelUnavailable"];
+        };
+    };
+    "list-schedule-terminals": {
+        parameters: {
+            query?: {
+                /** @description Port UN/LOCODE, such as USNYC. Omit to list all covered ports. */
+                port?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["schedule_terminal"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    "list-terminal-schedules": {
+        parameters: {
+            query: {
+                /** @description ID from GET /terminal_schedules/terminals. */
+                terminal_id: string;
+                /** @description A literal, case-insensitive part of the vessel name. */
+                vessel?: string;
+                /** @description Page number, starting at 1. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["terminal_schedule"][];
+                        meta: {
+                            next_page: number | null;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
 }

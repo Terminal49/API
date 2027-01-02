@@ -1,0 +1,71 @@
+---
+title: "Class: TerminalScheduleManager"
+---
+
+# Class: TerminalScheduleManager
+
+Read terminal vessel visits, including published gate dates and cutoffs.
+
+## Extends
+
+- [`BaseManager`](/sdk/reference/client/managers/classes/BaseManager)
+
+## Constructors
+
+### Constructor
+
+> **new TerminalScheduleManager**(`transport`, `defaultFormat?`): `TerminalScheduleManager`
+
+#### Parameters
+
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `transport` | [`Transport`](/sdk/reference/client/transport/classes/Transport) | `undefined` |
+| `defaultFormat?` | [`ResponseFormat`](/sdk/reference/types/options/type-aliases/ResponseFormat) | `'raw'` |
+
+#### Returns
+
+`TerminalScheduleManager`
+
+#### Inherited from
+
+[`BaseManager`](/sdk/reference/client/managers/classes/BaseManager).[`constructor`](/sdk/reference/client/managers/classes/BaseManager#constructor)
+
+## Methods
+
+### list()
+
+> **list**(`query`): `Promise`\<\{ `data`: `object`[]; `meta`: \{ `next_page`: `number` \| `null`; \}; \}\>
+
+List visits at one terminal. Pass meta.next_page to get the next 25 visits.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `query` | \{ `page?`: `number`; `terminal_id`: `string`; `vessel?`: `string`; \} | - |
+| `query.page?` | `number` | **Description** Page number, starting at 1. |
+| `query.terminal_id` | `string` | **Description** ID from GET /terminal_schedules/terminals. |
+| `query.vessel?` | `string` | **Description** A literal, case-insensitive part of the vessel name. |
+
+#### Returns
+
+`Promise`\<\{ `data`: `object`[]; `meta`: \{ `next_page`: `number` \| `null`; \}; \}\>
+
+***
+
+### terminals()
+
+> **terminals**(`port?`): `Promise`\<\{ `data`: `object`[]; \}\>
+
+Find terminals with current schedules, optionally by port UN/LOCODE.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `port?` | `string` |
+
+#### Returns
+
+`Promise`\<\{ `data`: `object`[]; \}\>

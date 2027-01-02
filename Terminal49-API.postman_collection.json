@@ -32893,6 +32893,569 @@
             ]
         },
         {
+            "name": "Terminal Schedules",
+            "description": "",
+            "item": [
+                {
+                    "id": "fbed0bd0-ee74-5225-a63a-e834755e3ccf",
+                    "name": "List terminals with schedules",
+                    "request": {
+                        "name": "List terminals with schedules",
+                        "description": {
+                            "content": "List terminals with approved, current schedules. Use a returned terminal ID to list vessel visits.",
+                            "type": "text/plain"
+                        },
+                        "url": {
+                            "path": [
+                                "terminal_schedules",
+                                "terminals"
+                            ],
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "query": [
+                                {
+                                    "disabled": true,
+                                    "description": {
+                                        "content": "Port UN/LOCODE, such as USNYC. Omit to list all covered ports.",
+                                        "type": "text/plain"
+                                    },
+                                    "key": "port",
+                                    "value": "QW7ZY"
+                                }
+                            ],
+                            "variable": []
+                        },
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "method": "GET",
+                        "body": {},
+                        "auth": null
+                    },
+                    "response": [
+                        {
+                            "id": "3115ae35-9476-5df6-ac35-800680fc4fa5",
+                            "name": "OK",
+                            "originalRequest": {
+                                "url": {
+                                    "path": [
+                                        "terminal_schedules",
+                                        "terminals"
+                                    ],
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "query": [
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "Port UN/LOCODE, such as USNYC. Omit to list all covered ports.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "port",
+                                            "value": "QW7ZY"
+                                        }
+                                    ],
+                                    "variable": []
+                                },
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "description": {
+                                            "content": "Added as a part of security scheme: apikey",
+                                            "type": "text/plain"
+                                        },
+                                        "key": "Authorization",
+                                        "value": "<API Key>"
+                                    }
+                                ],
+                                "method": "GET",
+                                "body": {}
+                            },
+                            "status": "OK",
+                            "code": 200,
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "body": "{\n  \"data\": [\n    {\n      \"id\": \"<uuid>\",\n      \"type\": \"terminal\",\n      \"attributes\": {\n        \"name\": \"<string>\",\n        \"port_code\": \"TA9VI\",\n        \"port_name\": \"<string>\",\n        \"facility_code\": \"<string>\",\n        \"time_zone\": \"<string>\",\n        \"observed_at\": \"<dateTime>\"\n      }\n    },\n    {\n      \"id\": \"<uuid>\",\n      \"type\": \"terminal\",\n      \"attributes\": {\n        \"name\": \"<string>\",\n        \"port_code\": \"RWOUP\",\n        \"port_name\": \"<string>\",\n        \"facility_code\": \"<string>\",\n        \"time_zone\": \"<string>\",\n        \"observed_at\": \"<dateTime>\"\n      }\n    }\n  ]\n}",
+                            "cookie": [],
+                            "_postman_previewlanguage": "json"
+                        },
+                        {
+                            "id": "fa346d4d-d565-54bb-84c0-9796b29faf23",
+                            "name": "Bad Request",
+                            "originalRequest": {
+                                "url": {
+                                    "path": [
+                                        "terminal_schedules",
+                                        "terminals"
+                                    ],
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "query": [
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "Port UN/LOCODE, such as USNYC. Omit to list all covered ports.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "port",
+                                            "value": "QW7ZY"
+                                        }
+                                    ],
+                                    "variable": []
+                                },
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "description": {
+                                            "content": "Added as a part of security scheme: apikey",
+                                            "type": "text/plain"
+                                        },
+                                        "key": "Authorization",
+                                        "value": "<API Key>"
+                                    }
+                                ],
+                                "method": "GET",
+                                "body": {}
+                            },
+                            "status": "Bad Request",
+                            "code": 400,
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "body": "{\n  \"errors\": [\n    {\n      \"detail\": \"<string>\",\n      \"title\": \"<string>\",\n      \"source\": {\n        \"pointer\": \"<string>\",\n        \"parameter\": \"<string>\"\n      },\n      \"code\": \"<string>\",\n      \"status\": \"<string>\",\n      \"meta\": {\n        \"key_0\": \"string\"\n      }\n    },\n    {\n      \"detail\": \"<string>\",\n      \"title\": \"<string>\",\n      \"source\": {\n        \"pointer\": \"<string>\",\n        \"parameter\": \"<string>\"\n      },\n      \"code\": \"<string>\",\n      \"status\": \"<string>\",\n      \"meta\": {\n        \"key_0\": 65,\n        \"key_1\": \"string\"\n      }\n    }\n  ]\n}",
+                            "cookie": [],
+                            "_postman_previewlanguage": "json"
+                        },
+                        {
+                            "id": "8ace22d9-4100-560a-a2e6-310caf747849",
+                            "name": "Unauthorized. The API token is missing or invalid, or the account may not perform this action.",
+                            "originalRequest": {
+                                "url": {
+                                    "path": [
+                                        "terminal_schedules",
+                                        "terminals"
+                                    ],
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "query": [
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "Port UN/LOCODE, such as USNYC. Omit to list all covered ports.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "port",
+                                            "value": "QW7ZY"
+                                        }
+                                    ],
+                                    "variable": []
+                                },
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "description": {
+                                            "content": "Added as a part of security scheme: apikey",
+                                            "type": "text/plain"
+                                        },
+                                        "key": "Authorization",
+                                        "value": "<API Key>"
+                                    }
+                                ],
+                                "method": "GET",
+                                "body": {}
+                            },
+                            "status": "Unauthorized",
+                            "code": 401,
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "body": "{\n  \"errors\": [\n    {\n      \"detail\": \"<string>\",\n      \"title\": \"<string>\",\n      \"source\": {\n        \"pointer\": \"<string>\",\n        \"parameter\": \"<string>\"\n      },\n      \"code\": \"<string>\",\n      \"status\": \"<string>\",\n      \"meta\": {\n        \"key_0\": \"string\"\n      }\n    },\n    {\n      \"detail\": \"<string>\",\n      \"title\": \"<string>\",\n      \"source\": {\n        \"pointer\": \"<string>\",\n        \"parameter\": \"<string>\"\n      },\n      \"code\": \"<string>\",\n      \"status\": \"<string>\",\n      \"meta\": {\n        \"key_0\": 65,\n        \"key_1\": \"string\"\n      }\n    }\n  ]\n}",
+                            "cookie": [],
+                            "_postman_previewlanguage": "json"
+                        }
+                    ],
+                    "event": [],
+                    "protocolProfileBehavior": {
+                        "disableBodyPruning": true
+                    }
+                },
+                {
+                    "id": "91a2546d-6122-58e6-9c5d-98031c0d6b64",
+                    "name": "List terminal schedules",
+                    "request": {
+                        "name": "List terminal schedules",
+                        "description": {
+                            "content": "List up to 25 vessel visits at a terminal. Keep separate visits by the same vessel distinct. Use meta.next_page with the same filters until it is null.",
+                            "type": "text/plain"
+                        },
+                        "url": {
+                            "path": [
+                                "terminal_schedules"
+                            ],
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "query": [
+                                {
+                                    "disabled": false,
+                                    "description": {
+                                        "content": "(Required) ID from GET /terminal_schedules/terminals.",
+                                        "type": "text/plain"
+                                    },
+                                    "key": "terminal_id",
+                                    "value": "<uuid>"
+                                },
+                                {
+                                    "disabled": true,
+                                    "description": {
+                                        "content": "A literal, case-insensitive part of the vessel name.",
+                                        "type": "text/plain"
+                                    },
+                                    "key": "vessel",
+                                    "value": "<string>"
+                                },
+                                {
+                                    "disabled": true,
+                                    "description": {
+                                        "content": "Page number, starting at 1.",
+                                        "type": "text/plain"
+                                    },
+                                    "key": "page",
+                                    "value": "1"
+                                }
+                            ],
+                            "variable": []
+                        },
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "method": "GET",
+                        "body": {},
+                        "auth": null
+                    },
+                    "response": [
+                        {
+                            "id": "7a703de8-206c-55b2-84a7-571d75c6d3f0",
+                            "name": "OK",
+                            "originalRequest": {
+                                "url": {
+                                    "path": [
+                                        "terminal_schedules"
+                                    ],
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "query": [
+                                        {
+                                            "disabled": false,
+                                            "description": {
+                                                "content": "(Required) ID from GET /terminal_schedules/terminals.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "terminal_id",
+                                            "value": "<uuid>"
+                                        },
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "A literal, case-insensitive part of the vessel name.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "vessel",
+                                            "value": "<string>"
+                                        },
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "Page number, starting at 1.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "page",
+                                            "value": "1"
+                                        }
+                                    ],
+                                    "variable": []
+                                },
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "description": {
+                                            "content": "Added as a part of security scheme: apikey",
+                                            "type": "text/plain"
+                                        },
+                                        "key": "Authorization",
+                                        "value": "<API Key>"
+                                    }
+                                ],
+                                "method": "GET",
+                                "body": {}
+                            },
+                            "status": "OK",
+                            "code": 200,
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "body": "{\n  \"data\": [\n    {\n      \"id\": \"<uuid>\",\n      \"type\": \"terminal_schedule\",\n      \"attributes\": {\n        \"terminal_id\": \"<uuid>\",\n        \"vessel_name\": \"<string>\",\n        \"voyages\": [\n          {\n            \"direction\": \"<string>\",\n            \"number\": \"<string>\"\n          },\n          {\n            \"direction\": \"<string>\",\n            \"number\": \"<string>\"\n          }\n        ],\n        \"dates\": [\n          {\n            \"code\": \"<string>\",\n            \"at\": \"<dateTime>\",\n            \"cargo_type\": \"<string>\",\n            \"line_scac\": \"<string>\"\n          },\n          {\n            \"code\": \"<string>\",\n            \"at\": \"<dateTime>\",\n            \"cargo_type\": \"<string>\",\n            \"line_scac\": \"<string>\"\n          }\n        ],\n        \"time_zone\": \"<string>\",\n        \"observed_at\": \"<dateTime>\"\n      }\n    },\n    {\n      \"id\": \"<uuid>\",\n      \"type\": \"terminal_schedule\",\n      \"attributes\": {\n        \"terminal_id\": \"<uuid>\",\n        \"vessel_name\": \"<string>\",\n        \"voyages\": [\n          {\n            \"direction\": \"<string>\",\n            \"number\": \"<string>\"\n          },\n          {\n            \"direction\": \"<string>\",\n            \"number\": \"<string>\"\n          }\n        ],\n        \"dates\": [\n          {\n            \"code\": \"<string>\",\n            \"at\": \"<dateTime>\",\n            \"cargo_type\": \"<string>\",\n            \"line_scac\": \"<string>\"\n          },\n          {\n            \"code\": \"<string>\",\n            \"at\": \"<dateTime>\",\n            \"cargo_type\": \"<string>\",\n            \"line_scac\": \"<string>\"\n          }\n        ],\n        \"time_zone\": \"<string>\",\n        \"observed_at\": \"<dateTime>\"\n      }\n    }\n  ],\n  \"meta\": {\n    \"next_page\": \"<integer>\"\n  }\n}",
+                            "cookie": [],
+                            "_postman_previewlanguage": "json"
+                        },
+                        {
+                            "id": "e963f9a0-4e01-5069-a294-1b7047c231f7",
+                            "name": "Bad Request",
+                            "originalRequest": {
+                                "url": {
+                                    "path": [
+                                        "terminal_schedules"
+                                    ],
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "query": [
+                                        {
+                                            "disabled": false,
+                                            "description": {
+                                                "content": "(Required) ID from GET /terminal_schedules/terminals.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "terminal_id",
+                                            "value": "<uuid>"
+                                        },
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "A literal, case-insensitive part of the vessel name.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "vessel",
+                                            "value": "<string>"
+                                        },
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "Page number, starting at 1.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "page",
+                                            "value": "1"
+                                        }
+                                    ],
+                                    "variable": []
+                                },
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "description": {
+                                            "content": "Added as a part of security scheme: apikey",
+                                            "type": "text/plain"
+                                        },
+                                        "key": "Authorization",
+                                        "value": "<API Key>"
+                                    }
+                                ],
+                                "method": "GET",
+                                "body": {}
+                            },
+                            "status": "Bad Request",
+                            "code": 400,
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "body": "{\n  \"errors\": [\n    {\n      \"detail\": \"<string>\",\n      \"title\": \"<string>\",\n      \"source\": {\n        \"pointer\": \"<string>\",\n        \"parameter\": \"<string>\"\n      },\n      \"code\": \"<string>\",\n      \"status\": \"<string>\",\n      \"meta\": {\n        \"key_0\": \"string\"\n      }\n    },\n    {\n      \"detail\": \"<string>\",\n      \"title\": \"<string>\",\n      \"source\": {\n        \"pointer\": \"<string>\",\n        \"parameter\": \"<string>\"\n      },\n      \"code\": \"<string>\",\n      \"status\": \"<string>\",\n      \"meta\": {\n        \"key_0\": 65,\n        \"key_1\": \"string\"\n      }\n    }\n  ]\n}",
+                            "cookie": [],
+                            "_postman_previewlanguage": "json"
+                        },
+                        {
+                            "id": "fe4a05d6-b13b-55e4-ab82-aa47f9ac6e23",
+                            "name": "Unauthorized. The API token is missing or invalid, or the account may not perform this action.",
+                            "originalRequest": {
+                                "url": {
+                                    "path": [
+                                        "terminal_schedules"
+                                    ],
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "query": [
+                                        {
+                                            "disabled": false,
+                                            "description": {
+                                                "content": "(Required) ID from GET /terminal_schedules/terminals.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "terminal_id",
+                                            "value": "<uuid>"
+                                        },
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "A literal, case-insensitive part of the vessel name.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "vessel",
+                                            "value": "<string>"
+                                        },
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "Page number, starting at 1.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "page",
+                                            "value": "1"
+                                        }
+                                    ],
+                                    "variable": []
+                                },
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "description": {
+                                            "content": "Added as a part of security scheme: apikey",
+                                            "type": "text/plain"
+                                        },
+                                        "key": "Authorization",
+                                        "value": "<API Key>"
+                                    }
+                                ],
+                                "method": "GET",
+                                "body": {}
+                            },
+                            "status": "Unauthorized",
+                            "code": 401,
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "body": "{\n  \"errors\": [\n    {\n      \"detail\": \"<string>\",\n      \"title\": \"<string>\",\n      \"source\": {\n        \"pointer\": \"<string>\",\n        \"parameter\": \"<string>\"\n      },\n      \"code\": \"<string>\",\n      \"status\": \"<string>\",\n      \"meta\": {\n        \"key_0\": \"string\"\n      }\n    },\n    {\n      \"detail\": \"<string>\",\n      \"title\": \"<string>\",\n      \"source\": {\n        \"pointer\": \"<string>\",\n        \"parameter\": \"<string>\"\n      },\n      \"code\": \"<string>\",\n      \"status\": \"<string>\",\n      \"meta\": {\n        \"key_0\": 65,\n        \"key_1\": \"string\"\n      }\n    }\n  ]\n}",
+                            "cookie": [],
+                            "_postman_previewlanguage": "json"
+                        },
+                        {
+                            "id": "35c1956c-2e22-564a-aa22-5b9e69aeb851",
+                            "name": "Not Found",
+                            "originalRequest": {
+                                "url": {
+                                    "path": [
+                                        "terminal_schedules"
+                                    ],
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "query": [
+                                        {
+                                            "disabled": false,
+                                            "description": {
+                                                "content": "(Required) ID from GET /terminal_schedules/terminals.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "terminal_id",
+                                            "value": "<uuid>"
+                                        },
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "A literal, case-insensitive part of the vessel name.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "vessel",
+                                            "value": "<string>"
+                                        },
+                                        {
+                                            "disabled": true,
+                                            "description": {
+                                                "content": "Page number, starting at 1.",
+                                                "type": "text/plain"
+                                            },
+                                            "key": "page",
+                                            "value": "1"
+                                        }
+                                    ],
+                                    "variable": []
+                                },
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "description": {
+                                            "content": "Added as a part of security scheme: apikey",
+                                            "type": "text/plain"
+                                        },
+                                        "key": "Authorization",
+                                        "value": "<API Key>"
+                                    }
+                                ],
+                                "method": "GET",
+                                "body": {}
+                            },
+                            "status": "Not Found",
+                            "code": 404,
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "body": "{\n  \"errors\": [\n    {\n      \"detail\": \"<string>\",\n      \"title\": \"<string>\",\n      \"source\": {\n        \"pointer\": \"<string>\",\n        \"parameter\": \"<string>\"\n      },\n      \"code\": \"<string>\",\n      \"status\": \"<string>\",\n      \"meta\": {\n        \"key_0\": \"string\"\n      }\n    },\n    {\n      \"detail\": \"<string>\",\n      \"title\": \"<string>\",\n      \"source\": {\n        \"pointer\": \"<string>\",\n        \"parameter\": \"<string>\"\n      },\n      \"code\": \"<string>\",\n      \"status\": \"<string>\",\n      \"meta\": {\n        \"key_0\": 65,\n        \"key_1\": \"string\"\n      }\n    }\n  ]\n}",
+                            "cookie": [],
+                            "_postman_previewlanguage": "json"
+                        }
+                    ],
+                    "event": [],
+                    "protocolProfileBehavior": {
+                        "disableBodyPruning": true
+                    }
+                }
+            ]
+        },
+        {
             "name": "Shipping Lines",
             "description": "",
             "item": [

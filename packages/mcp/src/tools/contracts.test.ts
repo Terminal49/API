@@ -19,6 +19,15 @@ import {
   USERS_AUTH_NOTE,
 } from './list-account-users.js';
 import { executeListContainers } from './list-containers.js';
+import { fakeApiClient } from '../test/fake-api.js';
+import {
+  executeListScheduleTerminals,
+  listScheduleTerminalsOutputSchema,
+} from './list-schedule-terminals.js';
+import {
+  executeListTerminalSchedules,
+  listTerminalSchedulesOutputSchema,
+} from './list-terminal-schedules.js';
 import { executeListShipments } from './list-shipments.js';
 import { executeListTrackingRequests } from './list-tracking-requests.js';
 import { executeResumeShipmentTracking } from './resume-shipment-tracking.js';
@@ -2148,5 +2157,145 @@ describe('send_feedback', () => {
     expect(result).toEqual({
       content: [{ type: 'text', text: 'Feedback queued.' }],
     });
+  });
+});
+
+describe('terminal schedules', () => {
+  const terminal_id = '123e4567-e89b-42d3-a456-426614174000';
+  const schedule_id = '123e4567-e89b-42d3-a456-426614174001';
+  const source = {
+    time_zone: 'America/New_York',
+    observed_at: '2026-12-31T23:20:00Z',
+  };
+  const terminal = {
+    name: 'East Wharf',
+    port_name: 'New York',
+    port_code: 'USNYC',
+    facility_code: 'ABCD',
+    ...source,
+  };
+  const attrs = {
+    terminal_id,
+    vessel_name: 'RIVER',
+    voyages: [{ direction: 'export', number: '007W' }],
+    dates: [
+      { code: 'ETA', at: '2027-01-02', cargo_type: null, line_scac: null },
+      {
+        code: 'FCO',
+        at: '2026-12-31T17:00:00-05:00',
+        cargo_type: 'REEFER',
+        line_scac: 'ABCD',
+      },
+    ],
+    ...source,
+  };
+  const record = {
+    id: schedule_id,
+    type: 'terminal_schedule',
+    attributes: attrs,
+  };
+  it('finds a terminal by port and preserves separate visits, qualifiers and date precision', async () => {
+    const { client, requests } = fakeApiClient({
+      'GET /terminal_schedules/terminals': {
+        body: {
+          data: [{ id: terminal_id, type: 'terminal', attributes: terminal }],
+        },
+      },
+      'GET /terminal_schedules': {
+        body: {
+          data: [
+            record,
+            {
+              ...record,
+              id: '123e4567-e89b-42d3-a456-426614174002',
+              attributes: { ...attrs, voyages: [], dates: [] },
+            },
+          ],
+          meta: { next_page: 3 },
+        },
+      },
+    });
+    const found = listScheduleTerminalsOutputSchema.parse(
+      await executeListScheduleTerminals({ port: 'USNYC' }, client),
+    );
+    expect(found.terminals).toEqual([{ terminal_id, ...terminal }]);
+    const results = listTerminalSchedulesOutputSchema.parse(
+      await executeListTerminalSchedules(
+        { terminal_id: found.terminals[0].terminal_id, vessel: 'Riv', page: 2 },
+        client,
+      ),
+    );
+    expect(requests.map((r) => Object.fromEntries(r.query))).toEqual([
+      { port: 'USNYC' },
+      { terminal_id, vessel: 'Riv', page: '2' },
+    ]);
+    expect(results.visits).toHaveLength(2);
+    expect(results.visits[0]).toEqual({ schedule_id, ...attrs });
+    expect(results.visits[1].voyages).toEqual([]);
+    expect(results.next_page).toBe(3);
+  });
+  it('lists all covered terminals without a port and preserves a final empty page', async () => {
+    const { client, requests } = fakeApiClient({
+      'GET /terminal_schedules/terminals': { body: { data: [] } },
+      'GET /terminal_schedules': {
+        body: { data: [], meta: { next_page: null } },
+      },
+    });
+    expect(await executeListScheduleTerminals({}, client)).toEqual({
+      terminals: [],
+    });
+    expect(await executeListTerminalSchedules({ terminal_id }, client)).toEqual(
+      { visits: [], next_page: null },
+    );
+    expect(requests.map((r) => Object.fromEntries(r.query))).toEqual([
+      {},
+      { terminal_id, page: '1' },
+    ]);
+  });
+  it('rejects invalid input without sending a request', async () => {
+    const { client, requests } = fakeApiClient({});
+    await expect(
+      executeListScheduleTerminals({ port: 'New York' }, client),
+    ).rejects.toThrow();
+    for (const args of [
+      { terminal_id: 'Y773' },
+      { terminal_id, vessel: ' ' },
+      { terminal_id, vessel: 'a'.repeat(101) },
+      { terminal_id, page: 0 },
+      { terminal_id, page: 1.2 },
+      { terminal_id, page: 1001 },
+      { terminal_id, other: true },
+    ])
+      await expect(
+        executeListTerminalSchedules(args, client),
+      ).rejects.toThrow();
+    expect(requests).toEqual([]);
+  });
+  it('keeps an unavailable terminal distinct from a published schedule with no matching visits', async () => {
+    const { client } = fakeApiClient({
+      'GET /terminal_schedules': { status: 404 },
+    });
+    await expect(
+      executeListTerminalSchedules({ terminal_id }, client),
+    ).rejects.toBeInstanceOf(NotFoundError);
+  });
+  it('rejects a different terminal and malformed published dates', async () => {
+    for (const attributes of [
+      { ...attrs, terminal_id: schedule_id },
+      { ...attrs, dates: [{ ...attrs.dates[0], at: '2027-02-30' }] },
+      { ...attrs, dates: [{ ...attrs.dates[1], at: '2026-12-31T17:00:00' }] },
+    ]) {
+      const { client } = fakeApiClient({
+        'GET /terminal_schedules': {
+          body: {
+            data: [{ ...record, attributes }],
+            meta: { next_page: null },
+          },
+        },
+      });
+      await expect(
+        executeListTerminalSchedules({ terminal_id }, client),
+      ).rejects.toThrow();
+    }
   });
 });
