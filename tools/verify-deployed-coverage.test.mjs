@@ -272,3 +272,47 @@ test('agent index requires exact link destinations, not host or path prefixes', 
     );
   }
 });
+
+const guide = '/api-docs/in-depth-guides/auto-detect-carrier';
+const publishedGuide = `https://terminal49.com/docs${guide}.md`;
+
+function verifyCarrierGuide(destination) {
+  return verifyDeployedCoverage({
+    fetchImpl: fetchFixture((body, url) =>
+      url.endsWith('/coverage/ocean-carriers.md')
+        ? body.replace(
+            `[Infer Tracking Number](${guide})`,
+            `[Infer Tracking Number](${destination})`,
+          )
+        : body,
+    ),
+  });
+}
+
+test('accepts the published Markdown URL for the internal carrier guide', async () => {
+  const report = await verifyCarrierGuide(publishedGuide);
+  assert.equal(
+    report.passed,
+    true,
+    JSON.stringify(report.checks.filter((check) => !check.passed)),
+  );
+});
+
+test('detects changed carrier guide destinations in the Markdown table', async () => {
+  for (const destination of [
+    publishedGuide.replace('terminal49.com', 'wrong.example'),
+    publishedGuide.replace('/docs/', '/other/'),
+    publishedGuide.replace('auto-detect-carrier', 'other-guide'),
+    publishedGuide + '?version=old',
+    publishedGuide + '#other',
+  ]) {
+    const report = await verifyCarrierGuide(destination);
+    assert.match(
+      report.checks.find((check) =>
+        check.url.endsWith('/coverage/ocean-carriers.md'),
+      ).error,
+      /Literal feature tables differ/,
+      destination,
+    );
+  }
+});
