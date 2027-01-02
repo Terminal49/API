@@ -131,6 +131,8 @@ Search for bill of lading 123456789
 | `get_container_route` | Get ports in route order with ETAs and the current vessel |
 | `get_location` | Get a port, terminal, or metro area |
 | `get_vessel` | Get a vessel's position and projected arrival |
+| `list_schedule_terminals` | Find terminals with current schedules at a port |
+| `list_terminal_schedules` | List vessel visits and cutoffs at the selected terminal |
 | `get_supported_shipping_lines` | List 40+ supported carriers |
 | `list_containers` | Browse all tracked containers |
 | `summarize_containers` | Count containers by terminal, status, carrier, port, hold, or date |

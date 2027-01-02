@@ -17,9 +17,9 @@
 
 ## 📦 What's Included
 
-### 🛠️ Tools (35 Available)
+### 🛠️ Tools (37 Available)
 
-The default toolsets, `core`, `documents`, `operations` and `trade`, serve these 32:
+The default toolsets, `core`, `documents`, `operations` and `trade`, serve these 34:
 
 | Tool | Description | Key Features |
 |------|-------------|--------------|
@@ -32,6 +32,8 @@ The default toolsets, `core`, `documents`, `operations` and `trade`, serve these
 | **`get_container_route`** | Get ports in route order with ETAs and the current vessel | Premium feature |
 | **`get_location`** | Get a port, terminal, or metro area | FIRMS code, address, time zone |
 | **`get_vessel`** | Get a vessel's position and, optionally, its projected track to a port | Projection is a premium feature |
+| **`list_schedule_terminals`** | Find terminals with published schedules by port UN/LOCODE | Read-only |
+| **`list_terminal_schedules`** | List vessel visits and cutoffs, optionally by vessel name | Use a terminal ID from `list_schedule_terminals` |
 | **`list_shipments`** | List shipments with filters and pagination | Fleet-level visibility |
 | **`list_containers`** | List containers with filters and pagination | Returns ResourceLinks ✨ |
 | **`summarize_containers`** | Count containers grouped by terminal, status, carrier, port, hold, or date | Same filters as `list_containers` |

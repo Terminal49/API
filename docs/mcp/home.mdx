@@ -793,6 +793,31 @@ If the account does not have vessel data, the tool returns `error: "FeatureNotEn
 
 ---
 
+### `list_schedule_terminals`
+
+Find terminals with current published schedules. Pass a port UN/LOCODE such as `USNYC` in `port`, or omit it to list all covered terminals.
+
+Each result includes the port, terminal name, facility code, time zone and observation time. Pass the selected `terminal_id` to [`list_terminal_schedules`](#list_terminal_schedules).
+
+[GET /terminal_schedules/terminals](/api-docs/api-reference/terminals/list-schedule-terminals)
+
+---
+
+### `list_terminal_schedules`
+
+Look up vessel visits for a required `terminal_id`. To find a particular vessel, pass part of its name in `vessel`. The filter ignores case and treats punctuation literally.
+
+Each page contains up to 25 visits. Use `next_page` as `page` with the same filters until it is `null`. The same vessel can make several visits. Check the voyage and dates before choosing one.
+
+- Keep a date without a time as a local calendar day.
+- Use `time_zone` to interpret timestamps. Check `observed_at` for freshness.
+- Look for the earliest receiving date (`EFC`), cargo cutoff (`FCO`) and dangerous goods cutoff (`DGC`). Honor any cargo type and shipping line restrictions.
+- A terminal schedule does not confirm that a booking or container is on a vessel.
+
+[GET /terminal_schedules](/api-docs/api-reference/terminals/list-terminal-schedules)
+
+---
+
 ### `list_custom_field_definitions`
 
 List the account's custom fields, such as PO number or project manager.

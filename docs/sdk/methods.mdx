@@ -62,6 +62,13 @@ The SDK exposes a `Terminal49Client` with methods grouped by resource type. Each
 | `client.containers.addPartyRole(id, { role, partyId }, options?)` | `POST /containers/{id}/party_roles`. Assign a party to the container in the given role. |
 | `client.containers.removePartyRole(id, partyRoleId, options?)` | `DELETE /containers/{id}/party_roles/{id}`. Remove a party role assignment from the container. |
 
+### Terminal schedules
+
+| Method | Description |
+|--------|-------------|
+| `client.terminalSchedules.terminals(port?)` | List terminals with current schedules. Pass a port UN/LOCODE such as `USNYC` or omit it to list all covered terminals. |
+| `client.terminalSchedules.list({ terminal_id, vessel?, page? })` | List up to 25 visits. Use a terminal ID from the first call. Pass `meta.next_page` as `page` until it is `null`. |
+
 ### Tracking requests
 
 | Method | Description |

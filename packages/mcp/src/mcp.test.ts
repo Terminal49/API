@@ -428,6 +428,8 @@ describe('MCP server wiring', () => {
       get_container_route: { id },
       get_location: { kind: 'port', id: 'USLAX' },
       get_vessel: { id },
+      list_schedule_terminals: {},
+      list_terminal_schedules: { terminal_id: id },
       list_shipments: {},
       list_containers: {},
       summarize_containers: { group_by: 'pod_terminal' },

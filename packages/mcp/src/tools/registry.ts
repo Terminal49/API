@@ -91,6 +91,8 @@ export const TOOL_REGISTRY = [
   readTool('get_container_route', 'Get Container Route'),
   readTool('get_location', 'Get Location'),
   readTool('get_vessel', 'Get Vessel'),
+  readTool('list_schedule_terminals', 'List Terminals With Schedules'),
+  readTool('list_terminal_schedules', 'List Terminal Schedules'),
   readTool('list_shipments', 'List Shipments'),
   readTool('list_containers', 'List Containers'),
   readTool('summarize_containers', 'Summarize Containers'),

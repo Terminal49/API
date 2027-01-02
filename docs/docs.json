@@ -429,6 +429,8 @@
                   "api-docs/api-reference/shipping-lines/get-a-single-shipping-line",
                   "api-docs/api-reference/ports/get-a-port-using-the-locode-or-the-id",
                   "api-docs/api-reference/terminals/get-a-terminal-using-the-id",
+                  "api-docs/api-reference/terminals/list-schedule-terminals",
+                  "api-docs/api-reference/terminals/list-terminal-schedules",
                   "api-docs/api-reference/metro-areas/get-a-metro-area-using-the-unlocode-or-the-id",
                   {
                     "group": "Vessels",
@@ -508,6 +510,7 @@
                   "sdk/reference/client/managers/classes/EmailSubmissionManager",
                   "sdk/reference/client/managers/classes/ShipmentManager",
                   "sdk/reference/client/managers/classes/ShippingLineManager",
+                  "sdk/reference/client/managers/classes/TerminalScheduleManager",
                   "sdk/reference/client/managers/classes/TrackingRequestManager",
                   "sdk/reference/client/managers/classes/TradeIntelManager",
                   "sdk/reference/client/managers/interfaces/ContainerAddPartyRoleParams",

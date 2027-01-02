@@ -16927,6 +16927,149 @@
           }
         }
       }
+    },
+    "/terminal_schedules/terminals": {
+      "get": {
+        "operationId": "list-schedule-terminals",
+        "summary": "List terminals with schedules",
+        "description": "List terminals with approved, current schedules. Use a returned terminal ID to list vessel visits.",
+        "tags": [
+          "Terminal Schedules"
+        ],
+        "parameters": [
+          {
+            "name": "port",
+            "in": "query",
+            "description": "Port UN/LOCODE, such as USNYC. Omit to list all covered ports.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}[A-Z0-9]{3}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/schedule_terminal"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/terminal_schedules": {
+      "get": {
+        "operationId": "list-terminal-schedules",
+        "summary": "List terminal schedules",
+        "description": "List up to 25 vessel visits at a terminal. Keep separate visits by the same vessel distinct. Use meta.next_page with the same filters until it is null.",
+        "tags": [
+          "Terminal Schedules"
+        ],
+        "parameters": [
+          {
+            "name": "terminal_id",
+            "in": "query",
+            "description": "ID from GET /terminal_schedules/terminals.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "vessel",
+            "in": "query",
+            "description": "A literal, case-insensitive part of the vessel name.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number, starting at 1.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/terminal_schedule"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "next_page"
+                      ],
+                      "properties": {
+                        "next_page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000,
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
     }
   },
   "x-tagGroups": [
@@ -16945,6 +17088,7 @@
         "Documents",
         "Email Submissions",
         "Document Schemas",
+        "Terminal Schedules",
         "Search"
       ]
     },
@@ -18241,6 +18385,162 @@
           "id",
           "type"
         ]
+      },
+      "schedule_terminal": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "attributes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "terminal"
+            ]
+          },
+          "attributes": {
+            "type": "object",
+            "required": [
+              "name",
+              "port_code",
+              "port_name",
+              "facility_code",
+              "time_zone",
+              "observed_at"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "port_code": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}[A-Z0-9]{3}$"
+              },
+              "port_name": {
+                "type": "string"
+              },
+              "facility_code": {
+                "type": "string"
+              },
+              "time_zone": {
+                "type": "string"
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      },
+      "terminal_schedule": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "attributes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "terminal_schedule"
+            ]
+          },
+          "attributes": {
+            "type": "object",
+            "required": [
+              "terminal_id",
+              "vessel_name",
+              "voyages",
+              "dates",
+              "time_zone",
+              "observed_at"
+            ],
+            "properties": {
+              "terminal_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "vessel_name": {
+                "type": "string"
+              },
+              "voyages": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "direction",
+                    "number"
+                  ],
+                  "properties": {
+                    "direction": {
+                      "type": "string"
+                    },
+                    "number": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "dates": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "at",
+                    "cargo_type",
+                    "line_scac"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "string",
+                          "format": "date"
+                        }
+                      ],
+                      "description": "A timestamp with a UTC offset or a local calendar date when no time was published."
+                    },
+                    "cargo_type": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "line_scac": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              },
+              "time_zone": {
+                "type": "string"
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
       },
       "terminal": {
         "title": "Terminal model",
@@ -24466,6 +24766,9 @@
     {
       "name": "Trade Intelligence",
       "description": "Trade intelligence answers questions about who imports what into the US, from where, on which carriers, and how that changes over time. The data is US import bill-of-lading records (US Customs vessel manifests): every ocean container landed at a US port (plus US-bound cargo landed at Vancouver, BC) from January 2022 to today, refreshed daily. It does not include air freight, exports, or domestic moves.\n\n**Access.** Trade intelligence is enabled per account. Accounts without it receive `403 Forbidden` with `{\"error\": \"Trade intelligence is not enabled for this account\"}`; contact sales@terminal49.com to enable it. Requests are limited to roughly 120 per minute per account (`429` with `{\"error\": \"Rate limit exceeded; retry in a minute\"}`).\n\n**Format.** These endpoints accept and return plain JSON, not JSON:API. Send `Content-Type: application/json` on `POST` requests and authenticate exactly like every other v2 endpoint (`Authorization: Token YOUR_API_KEY`).\n\n**Typical flow.** Resolve a name or product first, then analyze: `companies/search` or `commodities/search` give you the exact `company_name` or `hs4` to pass to `companies/profile`, `importers/top`, `trends`, or `breakdown`. Container and bill of lading numbers go straight to `containers/lookup` and `bills_of_lading/lookup`.\n\n**Reading the numbers.**\n\n- **Volume is physical containers.** Each box is counted once, even when it appears on several bills of lading. A container carrying several HS codes counts once per code and companies can share containers, so do not add volumes across HS codes or companies; take market totals from `trends` or `breakdown` without a company filter.\n- **Estimated value is a modelled USD estimate**, not the declared customs value.\n- **The current month is partial.** `trends` and `breakdown` include it by default; `companies/profile` and `importers/top` use full calendar months. Compare full months against the same months a year earlier.\n- **Absent volume is not small volume.** Importers can ask US Customs to withhold their name from manifests, and much large-retail freight is booked under forwarders or suppliers. Treat a company's figures as a floor, never as its size.\n- **One company, many names.** Company names are normalized but split by state, and large importers use several names (distribution, merchandising, and DC entities). Related entities are separate companies; report them separately. `companies/search` ranks by match quality, not by size.\n- **Companies are the consignee or notify party on the bill.** Forwarders, NVOCCs, and customs brokers appear alongside cargo owners. A high notify-party share, or LOGISTICS, FREIGHT, SHIPPING, CUSTOMS, or BROKERAGE in the name, usually indicates a logistics provider.\n- **Carriers, countries, and ports use the manifests' spellings**, and carriers appear under spelling variants (for example `CMA CGM` and `CMA CGM AMERICA LLC`). Filter with substrings and merge variants before computing shares.\n- **HS4 descriptions are truncated.** Check `common_goods` from `commodities/search` before relying on a code."
+    },
+    {
+      "name": "Terminal Schedules"
     }
   ],
   "security": [
