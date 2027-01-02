@@ -1,0 +1,50 @@
+---
+title: "Connect Automatio to Terminal49"
+sidebarTitle: "Automatio"
+description: "Add the Terminal49 MCP server to Automatio, sign in with your Terminal49 account, and query container and shipment tracking data in chat."
+keywords:
+  - "Terminal49 MCP server"
+  - "Automatio"
+  - "OAuth"
+  - "container tracking"
+---
+Connect [Automatio](https://automatio.ai), an AI agent for automation, coding and research, to the Terminal49 MCP server so it can answer questions with live container and shipment tracking data.
+
+<Note>
+**No API key required.** The Terminal49 MCP server supports OAuth 2.1. Automatio registers itself automatically, and you sign in with your Terminal49 credentials in the browser.
+</Note>
+
+## Add the server to Automatio
+
+<Steps>
+  <Step title="Add the server by URL">
+    In Automatio, open **Integrations > MCP** and click **Add by URL**. Enter:
+
+    | Field | Value |
+    | --- | --- |
+    | Name | `Terminal49` |
+    | URL | `https://mcp.terminal49.com` |
+    | Sign-in | **Sign in with the provider (OAuth)** |
+
+    Then click **Save and continue**.
+  </Step>
+  <Step title="Sign in to Terminal49">
+    The Terminal49 sign-in page opens. Log in, select your organization, and approve access.
+  </Step>
+  <Step title="Confirm the connection">
+    You return to **Integrations > MCP**, where Terminal49 shows the tools Automatio found. You can turn off the ones you don't want chats to use.
+  </Step>
+</Steps>
+
+## Test your connection
+
+Start a new chat in Automatio and ask:
+
+> "Using Terminal49, list 3 of my containers and their current status."
+
+See the [tools reference](/mcp/home#tools-reference) for the full list, and [Test Numbers](/api-docs/useful-info/test-numbers) for containers you can use during development.
+
+## Related guides
+
+- [MCP Overview](/mcp/home) – Tools, prompts, and resources reference
+- [Other MCP clients](/mcp/setup/other-clients) – Generic configuration for any client
