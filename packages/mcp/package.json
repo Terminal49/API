@@ -34,7 +34,7 @@
     "@modelcontextprotocol/server": "^2.4.0",
     "@posthog/mcp": "^0.16.4",
     "@sentry/node": "^10.76.2",
-    "@terminal49/sdk": "0.6.0",
+    "@terminal49/sdk": "0.7.0",
     "posthog-node": "^5.56.2",
     "zod": "~4.6.6"
   },
